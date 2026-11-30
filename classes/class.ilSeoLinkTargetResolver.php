@@ -86,9 +86,19 @@ class ilSeoLinkTargetResolver
             return "/" . $link_handler->getGotoRedirectTarget();
         }
 
-        $target = self::resolveTarget($href);
+        $target = self::resolveGotoTarget($href) ?? self::resolveSecondaryIdTarget($href);
         if ($target === null) {
-            return null;
+            // A listing row needs the object's type to be recognised; only an
+            // object with an SEO row is worth that lookup.
+            $row_ref_id = self::listingRowRefId($href);
+            if ($row_ref_id === null || $seo->fetchById($row_ref_id, 0, $lang) === null) {
+                return null;
+            }
+
+            $target = self::resolveListingRowTarget($href);
+            if ($target === null) {
+                return null;
+            }
         }
 
         $special_handler = HandlerFactory::forType($target["type"]);
@@ -113,6 +123,55 @@ class ilSeoLinkTargetResolver
         }
 
         return "/" . $permalink;
+    }
+
+    /**
+     * Load, ahead of the per-link lookups, the SEO rows of every object the
+     * given hrefs name: one query for all of them (ilSeo::prefetch()), plus one
+     * to preload the type of each listing-row object that has a row. Only
+     * reads the hrefs; a link it cannot attribute to an object is skipped, and
+     * resolvePermalinkPath() answers every link the same with or without this.
+     * @param string[] $hrefs decoded hrefs
+     * @param ilSeo $seo
+     * @param string $lang DB language key (ilSeoLanguage::toDbLang())
+     * @return void
+     */
+    public static function prefetchTargets(array $hrefs, ilSeo $seo, string $lang): void
+    {
+        global $DIC;
+
+        $keys = [];
+        $listing_ref_ids = [];
+        foreach ($hrefs as $href) {
+            if (!self::isSameSiteHref($href)) {
+                continue;
+            }
+
+            $target = self::resolveGotoTarget($href) ?? self::resolveSecondaryIdTarget($href);
+            if ($target !== null) {
+                // A special page has no ref id: nothing to load for it.
+                if ($target["ref_id"] > 0) {
+                    $keys[] = [$target["ref_id"], $target["secondary_id"]];
+                }
+                continue;
+            }
+
+            $ref_id = self::listingRowRefId($href);
+            if ($ref_id !== null) {
+                $keys[] = [$ref_id, 0];
+                $listing_ref_ids[$ref_id] = true;
+            }
+        }
+
+        $seo->prefetch($keys, $lang);
+
+        $with_row = array_filter(
+            array_keys($listing_ref_ids),
+            static fn (int $ref_id): bool => $seo->fetchById($ref_id, 0, $lang) !== null
+        );
+        if ($with_row !== []) {
+            $DIC["ilObjDataCache"]->preloadReferenceCache($with_row, false);
+        }
     }
 
     /**
@@ -165,6 +224,30 @@ class ilSeoLinkTargetResolver
      */
     public static function resolveListingRowTarget(string $href): ?array
     {
+        $ref_id = self::listingRowRefId($href);
+        if ($ref_id === null) {
+            return null;
+        }
+
+        parse_str((string) parse_url($href, PHP_URL_QUERY), $query);
+        $query = array_change_key_case($query);
+        $type = ilObject::_lookupType($ref_id, true);
+        if (!self::opensDefaultView($type, strtolower($query["cmd"] ?? ""), strtolower($query["cmdclass"] ?? ""))) {
+            return null;
+        }
+
+        return ["type" => $type, "ref_id" => $ref_id, "secondary_id" => 0];
+    }
+
+    /**
+     * The ref id of a repository-listing row link, from the link alone (no
+     * lookup): the conditions of resolveListingRowTarget() that read only the
+     * href. Null when the href is not such a link.
+     * @param string $href
+     * @return int|null
+     */
+    private static function listingRowRefId(string $href): ?int
+    {
         $parts = parse_url($href);
         if (
             $parts === false
@@ -192,13 +275,7 @@ class ilSeoLinkTargetResolver
             return null;
         }
 
-        $ref_id = (int) $query["ref_id"];
-        $type = (string) ilObject::_lookupType($ref_id, true);
-        if (!self::opensDefaultView($type, strtolower($query["cmd"] ?? ""), strtolower($query["cmdclass"] ?? ""))) {
-            return null;
-        }
-
-        return ["type" => $type, "ref_id" => $ref_id, "secondary_id" => 0];
+        return (int) $query["ref_id"];
     }
 
     /**
@@ -239,7 +316,8 @@ class ilSeoLinkTargetResolver
 
     /**
      * Match the goto.php/go/ static-URL scheme, /go/xyz/123, /goto.php/xyz/123,
-     * or /goto.php?target=xyz_123[_456].
+     * or /goto.php?target=xyz_123[_456]. The target parameter may follow
+     * others (/goto.php?client_id=abc&target=xyz_123).
      *
      * @api Signature is a contract for an outside consumer: do not
      * change or remove it casually.
@@ -256,7 +334,7 @@ class ilSeoLinkTargetResolver
             ];
         }
 
-        if (preg_match("/goto\.php\?target=([a-z]+)_([0-9]+)(?:_([0-9]+))?/", $href, $matches)) {
+        if (preg_match("/goto\.php\?(?:[^&#]*&)*target=([a-z]+)_([0-9]+)(?:_([0-9]+))?/", $href, $matches)) {
             return [
                 "type" => $matches[1],
                 "ref_id" => (int) $matches[2],

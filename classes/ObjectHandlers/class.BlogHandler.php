@@ -51,6 +51,9 @@ class BlogHandler extends AbstractHandler
                 \ilObjBlogGUI::class,
             ]);
             $_GET["cmdClass"] = strtolower(\ilObjBlogGUI::class);
+            // ilObjBlogGUI dispatches an empty cmd literally instead of falling back to its
+            // default, so the blog's own view command is named here.
+            $_GET["cmd"] = "render";
             return;
         }
 

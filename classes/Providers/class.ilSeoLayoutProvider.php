@@ -792,6 +792,16 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             return $footer;
         }
 
+        $entries = array_merge(
+            $footer->getAdditionalLinks(),
+            ...array_column($footer->getAdditionalLinkGroups(), 1)
+        );
+        $actions = array_map(
+            static fn (UIStandardLink $entry): string => $entry->getAction(),
+            array_filter($entries, static fn ($entry): bool => $entry instanceof UIStandardLink)
+        );
+        ilSeoLinkTargetResolver::prefetchTargets($actions, $seo, $lang);
+
         $changed = 0;
         $rewrite = static function (UIShy|UIStandardLink $entry) use ($ui_factory, $seo, $lang, &$changed): UIShy|UIStandardLink {
             $rewritten = $entry instanceof UIStandardLink

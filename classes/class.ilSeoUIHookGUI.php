@@ -22,6 +22,12 @@ use ilSeo\ObjectHandlers\HandlerFactory;
  */
 class ilSeoUIHookGUI extends ilUIHookPluginGUI
 {
+    /** @var string template id of the main menu */
+    private const MAINBAR_TEMPLATE = "components/ILIAS/UI/src/templates/default/MainControls/tpl.mainbar.html";
+
+    /** @var string template id of the breadcrumbs */
+    private const BREADCRUMBS_TEMPLATE = "components/ILIAS/UI/src/templates/default/Breadcrumbs/tpl.breadcrumbs.html";
+
     /** @var ilCtrlInterface */
     protected ilCtrlInterface $ctrl;
 
@@ -139,6 +145,10 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
             return $this->fixedMainPage($a_comp, $a_part, $a_par);
         }
 
+        if ($this->isLinkRegionTemplate($a_part, $a_par)) {
+            return $this->fixedLinkRegion($a_par);
+        }
+
         return parent::getHTML($a_comp, $a_part, $a_par);
     }
 
@@ -176,6 +186,50 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     ): bool {
         $tpl = "components/ILIAS/UI/src/templates/default/Layout/tpl.standardpage.html";
         return isset($a_par["tpl_id"]) && $a_par["tpl_id"] == $tpl && $a_part == "template_get";
+    }
+
+    /**
+     * Return true if the template is the main menu or the breadcrumbs: the
+     * page regions whose links are rewritten on every page, not only on one
+     * served at a permalink.
+     * @param string $a_part
+     * @param array<string, mixed> $a_par
+     * @return bool
+     */
+    protected function isLinkRegionTemplate(string $a_part, array $a_par = []): bool
+    {
+        $tpl_id = $a_par["tpl_id"] ?? null;
+
+        return $a_part === "template_get"
+            && ($tpl_id === self::MAINBAR_TEMPLATE || $tpl_id === self::BREADCRUMBS_TEMPLATE);
+    }
+
+    /**
+     * Rewrite the links of the main menu or the breadcrumbs to permalinks. On a
+     * page served at a permalink the whole-page pass rewrites them with the
+     * rest, so the region is left to it.
+     * @param array<string, mixed> $a_par
+     * @return array{mode: string, html: string}
+     */
+    protected function fixedLinkRegion(array $a_par): array
+    {
+        if (defined("IL_SEO_PERMALINK_REQUEST")) {
+            return parent::getHTML("", "template_get", $a_par);
+        }
+
+        try {
+            return [
+                "mode" => ilUIHookPluginGUI::REPLACE,
+                "html" => $this->rewriteAnchors((string) $a_par["html"], null),
+            ];
+        } catch (Throwable $e) {
+            // A rewriting failure must never take down the whole page: the
+            // region is served as core built it.
+            $this->plugin->logger->error(
+                "Seo: link rewriting of a page region failed, serving the original HTML: " . $e->getMessage()
+            );
+            return parent::getHTML("", "template_get", $a_par);
+        }
     }
 
     /**
@@ -241,28 +295,85 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
      */
     private function rewritePermalinks(string $html): string
     {
-        $seo = new ilSeo();
-        // Prime the static cache with one query: every fetchById() below then
-        // reads from memory, regardless of how many links are on the page.
-        $seo->fetchAll();
-        $lang = ilSeoLanguage::toDbLang($this->lng->getLangKey());
-
         $html = $this->ensureBaseHref($html);
 
-        $segments = preg_split(self::SCRIPT_ELEMENT_PATTERN, $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+        return $this->rewriteAnchors($html, fn (string $script): string => $this->neutralizeHashNavigation($script));
+    }
+
+    /**
+     * Rewrite the <a href> of every non-script region of the html, after
+     * loading the SEO rows of all their targets in one query. Script regions
+     * are passed through the given filter, or left as they are when there is
+     * none.
+     * @param string $html
+     * @param callable|null $script_filter takes one script region, returns it
+     * @return string
+     */
+    private function rewriteAnchors(string $html, ?callable $script_filter): string
+    {
+        if ($script_filter === null && stripos($html, "<a") === false) {
+            return $html;
+        }
+
+        $segments = ($script_filter === null && stripos($html, "<script") === false)
+            ? [$html]
+            : preg_split(self::SCRIPT_ELEMENT_PATTERN, $html, -1, PREG_SPLIT_DELIM_CAPTURE);
         if ($segments === false) {
             return $html;
         }
 
+        // Odd indices are the captured <script>...</script> delimiters; even
+        // indices are the non-script text between them.
+        $hrefs = [];
         foreach ($segments as $index => $segment) {
-            // Odd indices are the captured <script>...</script> delimiters;
-            // even indices are the non-script text between them.
-            $segments[$index] = ($index % 2 === 1)
-                ? $this->neutralizeHashNavigation($segment)
-                : $this->rewriteAnchorHrefs($segment, $seo, $lang);
+            if ($index % 2 === 0) {
+                array_push($hrefs, ...$this->collectAnchorHrefs($segment));
+            }
+        }
+        if ($hrefs === [] && $script_filter === null) {
+            return $html;
+        }
+
+        $seo = new ilSeo();
+        $lang = ilSeoLanguage::toDbLang($this->lng->getLangKey());
+        ilSeoLinkTargetResolver::prefetchTargets($hrefs, $seo, $lang);
+
+        foreach ($segments as $index => $segment) {
+            if ($index % 2 === 1) {
+                $segments[$index] = $script_filter !== null ? $script_filter($segment) : $segment;
+            } elseif ($hrefs !== []) {
+                $segments[$index] = $this->rewriteAnchorHrefs($segment, $seo, $lang);
+            }
         }
 
         return implode("", $segments);
+    }
+
+    /**
+     * The decoded href of every <a> in the html that has one. Reads only; the
+     * hrefs feed the prefetch, so a href this pattern misreads costs one
+     * lookup, never a wrong rewrite.
+     * @param string $html
+     * @return string[]
+     */
+    private function collectAnchorHrefs(string $html): array
+    {
+        $tag_count = preg_match_all(self::ANCHOR_OPEN_TAG_PATTERN, $html, $tags);
+        if ($tag_count === false || $tag_count === 0) {
+            return [];
+        }
+
+        $hrefs = [];
+        foreach ($tags[0] as $tag) {
+            if (preg_match('/\shref\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', $tag, $match)) {
+                $value = trim($match[1], "\"'");
+                if ($value !== "") {
+                    $hrefs[] = html_entity_decode($value, ENT_QUOTES | ENT_HTML5);
+                }
+            }
+        }
+
+        return $hrefs;
     }
 
     /**

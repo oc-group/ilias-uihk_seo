@@ -78,6 +78,13 @@ class ilSeoLinkTargetResolver
             return null;
         }
 
+        // A same-site ilCtrl link to a special page (e.g. the accessibility
+        // control concept) names it by class, with no ref id to resolve.
+        $link_handler = self::resolveSpecialPageLink($href);
+        if ($link_handler !== null) {
+            return "/" . $link_handler->getGotoRedirectTarget();
+        }
+
         $target = self::resolveTarget($href);
         if ($target === null) {
             return null;
@@ -105,6 +112,35 @@ class ilSeoLinkTargetResolver
         }
 
         return "/" . $permalink;
+    }
+
+    /**
+     * Match a same-site ilias.php link that opens a special page by its
+     * baseClass (and cmdClass), for the special pages with no goto target.
+     * The match is the handler's own (AbstractSpecialPageHandler::isBaseClass()).
+     * Extra query keys (cmdNode, cmd) do not matter: the page has no state.
+     * @param string $href
+     * @return AbstractSpecialPageHandler|null
+     */
+    private static function resolveSpecialPageLink(string $href): ?AbstractSpecialPageHandler
+    {
+        $parts = parse_url($href);
+        if (
+            $parts === false
+            || isset($parts["fragment"])
+            || !isset($parts["query"])
+            || !self::isIliasEntryPointPath($parts["path"] ?? "")
+        ) {
+            return null;
+        }
+
+        parse_str($parts["query"], $query);
+        $query = array_change_key_case($query);
+        if (!is_string($query["baseclass"] ?? null) || (isset($query["cmdclass"]) && !is_string($query["cmdclass"]))) {
+            return null;
+        }
+
+        return HandlerFactory::forBaseClass($query["baseclass"], $query["cmdclass"] ?? "");
     }
 
     /**

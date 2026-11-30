@@ -26,6 +26,9 @@ class AbstractHandler
     /** @var string */
     protected string $obj_type;
 
+    /** @var array<string,string> obj_type => default-view command, read once per request */
+    private static array $default_view_cmds = [];
+
     /**
      * @param string $obj_type
      * @return void
@@ -136,6 +139,64 @@ class AbstractHandler
     public function coreGotoUrl(int $ref_id, int $secondary_id): string
     {
         return \ilLink::_getStaticLink($ref_id, $this->obj_type);
+    }
+
+    /**
+     * The command a repository listing row uses to open the object type's
+     * default view, lower case, read from the "default" entry of the type's
+     * ilObj<class_name>Access::_getCommands(): the command the listing's
+     * title link carries. The command alone is ambiguous across types:
+     * "render" is the default view of a data collection or a category, but
+     * the Edit action of a blog, whose public view is "preview". Empty string
+     * when the type has no such command (an empty command in a link opens the
+     * default view of any type and needs no entry). Needs the object
+     * definition service, so it is for call sites after initILIAS().
+     * Read once per type and request.
+     * @return string
+     */
+    public function getDefaultViewCmd(): string
+    {
+        return self::$default_view_cmds[$this->obj_type] ??= $this->readDefaultViewCmd();
+    }
+
+    /**
+     * @return string
+     */
+    protected function readDefaultViewCmd(): string
+    {
+        global $DIC;
+
+        $class = "ilObj" . $DIC["objDefinition"]->getClassName($this->obj_type) . "Access";
+        if (!class_exists($class)) {
+            return "";
+        }
+
+        foreach ($class::_getCommands() as $command) {
+            if (!empty($command["default"])) {
+                return strtolower((string) ($command["cmd"] ?? ""));
+            }
+        }
+
+        return "";
+    }
+
+    /**
+     * Whether a cmdClass names the GUI class of the object type itself, as
+     * core's object definition registers it ("ilObj<class_name>GUI"),
+     * compared case-insensitively. Any other cmdClass in a link is a
+     * sub-screen of the object (export, learning progress, ...), which the
+     * listing-row rewrite must leave alone. False for a type the object
+     * definition does not know. Needs the object definition service, so it
+     * is for call sites after initILIAS().
+     * @param string $cmd_class
+     * @return bool
+     */
+    public function isOwnGuiClass(string $cmd_class): bool
+    {
+        global $DIC;
+
+        $class_name = $DIC["objDefinition"]->getClassName($this->obj_type);
+        return $class_name !== "" && strcasecmp("ilObj" . $class_name . "GUI", $cmd_class) === 0;
     }
 
     /**

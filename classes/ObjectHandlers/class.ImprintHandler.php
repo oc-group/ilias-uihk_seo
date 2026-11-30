@@ -54,11 +54,13 @@ class ImprintHandler extends AbstractSpecialPageHandler
     /**
      * Detect the imprint via its GUI baseClass, for call sites
      * (ilSeoLayoutProvider) that only have the requested "baseClass" query
-     * parameter to check, not a parsed goto-target.
+     * parameter to check, not a parsed goto-target. The command class plays
+     * no part: the imprint is a base class of its own.
      * @param string $base_class
+     * @param string $cmd_class
      * @return bool
      */
-    public function isBaseClass(string $base_class): bool
+    public function isBaseClass(string $base_class, string $cmd_class = ""): bool
     {
         return $base_class === \ilImprintGUI::class;
     }

@@ -116,7 +116,11 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
 
         // Check for a special page (e.g. imprint).
         if ($query->has("baseClass")) {
-            $special_handler = HandlerFactory::forBaseClass($query->retrieve("baseClass", $refinery->kindlyTo()->string()));
+            $string = $refinery->kindlyTo()->string();
+            $special_handler = HandlerFactory::forBaseClass(
+                $query->retrieve("baseClass", $string),
+                $query->retrieve("cmdClass", $refinery->byTrying([$string, $refinery->always("")]))
+            );
             if ($special_handler !== null) {
                 // Special page has no ref id.
                 $canonical_url = $special_handler->getCanonicalUrlOverride();

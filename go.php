@@ -145,6 +145,7 @@ $special_handler = HandlerFactory::forPermalink($page);
 if ($special_handler !== null) {
     $special_handler->prepareEarlyDispatch();
     ilSeoInitialisation::bootIlias($ilias_root);
+    $DIC->logger()->root()->debug("Seo: special page /{$page} dispatched to {$_GET["baseClass"]}");
     $DIC->globalScreen()->layout()->meta()->addMetaDatum(new ilSeoBaseTag());
     $DIC->ctrl()->callBaseClass($_GET["baseClass"]);
     $DIC["ilBench"]->save();

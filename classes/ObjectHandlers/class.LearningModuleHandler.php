@@ -39,6 +39,17 @@ class LearningModuleHandler extends AbstractHandler
     }
 
     /**
+     * "view", the listing link to the module itself. Core's default entry is
+     * "continue" (resume where the user left off), which a link opens at a
+     * position that is not the module's own page, so it is never rewritten.
+     * @return string
+     */
+    public function getDefaultViewCmd(): string
+    {
+        return "view";
+    }
+
+    /**
      * ilLMPresentationGUI is its own baseClass, so nothing is primed.
      * @return class-string|null
      */

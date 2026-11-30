@@ -32,29 +32,6 @@ class ilSeoLinkTargetResolver
     ];
 
     /**
-     * obj_type => the one non-empty command a listing row uses to open that type's
-     * default view on ILIAS 11 (the "default" entry of ilObj<Type>Access::_getCommands()).
-     * The command alone is ambiguous across types: "render" is the default view of a
-     * data collection or a category, but the Edit action of a blog, whose public view is
-     * "preview". An empty command opens the default view of any type and needs no entry.
-     * A type missing here is rewritten only for an empty command.
-     * @var array<string,string>
-     */
-    private const LISTING_VIEW_CMD = [
-        "blog" => "preview",
-        "cat" => "render",
-        "dcl" => "render",
-        "fold" => "view",
-        "glo" => "view",
-        "htlm" => "view",
-        "lm" => "view",
-        "poll" => "preview",
-        "root" => "render",
-        "sahs" => "view",
-        "wiki" => "view",
-    ];
-
-    /**
      * The only query keys a listing-row link may carry. A link with any other
      * key (rtoken, item_ref_id, sort_by, a secondary-id key, ...) carries state
      * or targets something finer than the object's default view, so it is left
@@ -140,8 +117,11 @@ class ilSeoLinkTargetResolver
      *  - the query holds only baseClass, cmdClass, cmdNode, ref_id and cmd
      *    (so no rtoken, item_ref_id, sort or secondary-id key);
      *  - ref_id is one positive integer;
-     *  - cmd is empty, or is the object type's own default-view command in
-     *    LISTING_VIEW_CMD (case-insensitive).
+     *  - cmdClass is absent or is the object type's own GUI class
+     *    (AbstractHandler::isOwnGuiClass(), case-insensitive), so a tab or
+     *    sub-screen link such as Export (cmdClass=ilexportgui) stays native;
+     *  - cmd is empty, or is the object type's own default-view command
+     *    (AbstractHandler::getDefaultViewCmd(), case-insensitive).
      * The secondary id is always 0: the row names the object itself. Whether
      * that object has a permalink is the caller's lookup.
      * @param string $href
@@ -178,12 +158,31 @@ class ilSeoLinkTargetResolver
 
         $ref_id = (int) $query["ref_id"];
         $type = (string) ilObject::_lookupType($ref_id, true);
-        $cmd = strtolower($query["cmd"] ?? "");
-        if ($cmd !== "" && $cmd !== (self::LISTING_VIEW_CMD[$type] ?? null)) {
+        if (!self::opensDefaultView($type, strtolower($query["cmd"] ?? ""), strtolower($query["cmdclass"] ?? ""))) {
             return null;
         }
 
         return ["type" => $type, "ref_id" => $ref_id, "secondary_id" => 0];
+    }
+
+    /**
+     * Whether a command and a command class, both lower case, open the
+     * object type's own default view: the command is empty or the type's
+     * default-view command, and the command class is empty or names the
+     * type's own GUI class (both decided by the type's handler).
+     * @param string $type
+     * @param string $cmd
+     * @param string $cmd_class
+     * @return bool
+     */
+    private static function opensDefaultView(string $type, string $cmd, string $cmd_class): bool
+    {
+        $handler = HandlerFactory::forType($type);
+        if ($cmd !== "" && $cmd !== $handler->getDefaultViewCmd()) {
+            return false;
+        }
+
+        return $cmd_class === "" || $handler->isOwnGuiClass($cmd_class);
     }
 
     /**

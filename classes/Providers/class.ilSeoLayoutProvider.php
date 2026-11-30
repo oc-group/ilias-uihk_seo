@@ -713,6 +713,9 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      * link whose target object has SEO metadata. Render-time only: the URL the
      * admin stored in gs_footer_items is never written to. Applies on every
      * page (the footer is site-wide), not only on web-intended content screens.
+     * Returns no modification while the test player runs in kiosk mode: core
+     * removes the footer there with a lower-priority modification, and a
+     * modification of this class would win over it and bring the footer back.
      * @see StandardPagePartProvider::getFooter (core builds the footer there)
      *
      * @param CalledContexts $screen_context_stack
@@ -721,6 +724,11 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
     public function getFooterModification(CalledContexts $screen_context_stack): ?FooterModification
     {
         if (!$this->plugin->isActive()) {
+            return null;
+        }
+
+        $additional_data = $screen_context_stack->current()->getAdditionalData();
+        if ($additional_data->is(ilTestPlayerLayoutProvider::TEST_PLAYER_KIOSK_MODE_ENABLED, true)) {
             return null;
         }
 

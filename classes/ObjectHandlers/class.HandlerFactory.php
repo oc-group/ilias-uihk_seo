@@ -22,6 +22,7 @@ class HandlerFactory
 {
     /** @var class-string<AbstractSpecialPageHandler>[] every ref_id-less "special page" handler */
     private const SPECIAL_PAGES = [
+        AccessibilityHandler::class,
         ImprintHandler::class,
     ];
 
@@ -32,6 +33,7 @@ class HandlerFactory
     public static function forType(string $obj_type): AbstractHandler
     {
         return match ($obj_type) {
+            "accessibility" => new AccessibilityHandler($obj_type),
             "blog" => new BlogHandler($obj_type),
             "dcl" => new DataCollectionHandler($obj_type),
             "frm" => new ForumHandler($obj_type),
@@ -47,16 +49,18 @@ class HandlerFactory
     /**
      * Resolve a special-page handler by its GUI baseClass, for call sites
      * (ilSeoLayoutProvider) that only have the requested "baseClass" query
-     * parameter to check, not a parsed goto-target. Safe to call before
-     * ilInitialisation::initILIAS() (no DIC/DB access).
+     * parameter to check, not a parsed goto-target, or a link's baseClass and
+     * cmdClass. Safe to call before ilInitialisation::initILIAS() (no DIC/DB
+     * access).
      * @param string $base_class
+     * @param string $cmd_class
      * @return AbstractSpecialPageHandler|null
      */
-    public static function forBaseClass(string $base_class): ?AbstractSpecialPageHandler
+    public static function forBaseClass(string $base_class, string $cmd_class = ""): ?AbstractSpecialPageHandler
     {
         foreach (self::SPECIAL_PAGES as $class) {
             $handler = new $class("");
-            if ($handler->isBaseClass($base_class)) {
+            if ($handler->isBaseClass($base_class, $cmd_class)) {
                 return $handler;
             }
         }

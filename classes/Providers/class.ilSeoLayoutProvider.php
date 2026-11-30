@@ -65,6 +65,40 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
     }
 
     /**
+     * True while core renders a restricted layout: test kiosk and test print,
+     * HTML exports, learning sequence kiosk, forced start-up step, LTI. Core
+     * hides or replaces the logo, the meta bar and the footer there with
+     * lower-priority modifications; a modification of this class would win over
+     * them, and the head tags, the canonical link and the URL rewrite make no
+     * sense on such a screen. Every modification of this class returns null
+     * then.
+     *
+     * @param CalledContexts $screen_context_stack
+     * @return bool
+     */
+    private function isLayoutRestricted(CalledContexts $screen_context_stack): bool
+    {
+        return ilSeoLayoutRestriction::find($screen_context_stack) !== null;
+    }
+
+    /**
+     * The secondary item id of the request (a blog posting, a wiki page, ...)
+     * for the object types that have one, 0 otherwise.
+     * @param ilObject $object
+     * @return int
+     */
+    private function getRequestedSecondaryId(ilObject $object): int
+    {
+        $secondary_id_key = ilSeo::SECONDARY_ID_KEYS[$object->getType()] ?? null;
+        $query = $this->dic->http()->wrapper()->query();
+        if ($secondary_id_key === null || !$query->has($secondary_id_key)) {
+            return 0;
+        }
+
+        return $query->retrieve($secondary_id_key, $this->dic->refinery()->kindlyTo()->int());
+    }
+
+    /**
      * Modify the page content.
      * @see ILIAS\Data\Meta\Html\OpenGraph\Factory::website
      *
@@ -73,7 +107,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      */
     public function getContentModification(CalledContexts $screen_context_stack): ?ContentModification
     {
-        if (!$this->plugin->isActive()) {
+        if (!$this->plugin->isActive() || $this->isLayoutRestricted($screen_context_stack)) {
             return null;
         }
 
@@ -113,17 +147,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             $this->globalScreen()->layout()->meta()->addOpenGraphMetaDatum($meta_tags);
             return null;
         }
-        $obj_type = $object->getType();
-
-        $secondary_id_key = ilSeo::SECONDARY_ID_KEYS[$obj_type] ?? null;
-
-        $secondary_id = 0;
-        if ($secondary_id_key !== null && $this->dic->http()->wrapper()->query()->has($secondary_id_key)) {
-            $secondary_id = $this->dic->http()->wrapper()->query()->retrieve(
-                $secondary_id_key,
-                $this->dic->refinery()->kindlyTo()->int()
-            );
-        }
+        $secondary_id = $this->getRequestedSecondaryId($object);
 
         $this->updateSeoMetadata($ref_id, $object, $secondary_id);
 
@@ -566,15 +590,14 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      */
     public function getLogoModification(CalledContexts $screen_context_stack): ?LogoModification
     {
-        $additional_data = $screen_context_stack->current()->getAdditionalData();
+        if ($this->isLayoutRestricted($screen_context_stack)) {
+            return null;
+        }
+
         return $this->globalScreen()->layout()->factory()->logo()->withModification(
-            static function (?ILIAS\UI\Component\Image\Image $current) use ($additional_data): ?ILIAS\UI\Component\Image\Image {
+            static function (?ILIAS\UI\Component\Image\Image $current): ?ILIAS\UI\Component\Image\Image {
                 if ($current == null) {
                     return null;
-                }
-
-                if ($additional_data->exists(\ilLMGSToolProvider::LM_OFFLINE)) {
-                    $current->withAction("javascript:void(0)");
                 }
 
                 return $current->withAction(ILIAS_HTTP_PATH);
@@ -611,7 +634,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      */
     public function getMetaBarModification(CalledContexts $screen_context_stack): ?MetaBarModification
     {
-        if (!$this->plugin->isActive()) {
+        if (!$this->plugin->isActive() || $this->isLayoutRestricted($screen_context_stack)) {
             return null;
         }
 
@@ -630,17 +653,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         if ($object == null) {
             return null;
         }
-        $obj_type = $object->getType();
-
-        $secondary_id_key = ilSeo::SECONDARY_ID_KEYS[$obj_type] ?? null;
-
-        $secondary_id = 0;
-        if ($secondary_id_key !== null && $this->dic->http()->wrapper()->query()->has($secondary_id_key)) {
-            $secondary_id = $this->dic->http()->wrapper()->query()->retrieve(
-                $secondary_id_key,
-                $this->dic->refinery()->kindlyTo()->int()
-            );
-        }
+        $secondary_id = $this->getRequestedSecondaryId($object);
 
         $permalinks = $this->resolveLangPermalinks($ref_id, $secondary_id);
         $ui_factory = $this->dic->ui()->factory();
@@ -713,8 +726,8 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      * link whose target object has SEO metadata. Render-time only: the URL the
      * admin stored in gs_footer_items is never written to. Applies on every
      * page (the footer is site-wide), not only on web-intended content screens.
-     * Returns no modification while the test player runs in kiosk mode: core
-     * removes the footer there with a lower-priority modification, and a
+     * Returns no modification on a restricted layout (see isLayoutRestricted):
+     * core removes the footer there with a lower-priority modification, and a
      * modification of this class would win over it and bring the footer back.
      * @see StandardPagePartProvider::getFooter (core builds the footer there)
      *
@@ -723,12 +736,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      */
     public function getFooterModification(CalledContexts $screen_context_stack): ?FooterModification
     {
-        if (!$this->plugin->isActive()) {
-            return null;
-        }
-
-        $additional_data = $screen_context_stack->current()->getAdditionalData();
-        if ($additional_data->is(ilTestPlayerLayoutProvider::TEST_PLAYER_KIOSK_MODE_ENABLED, true)) {
+        if (!$this->plugin->isActive() || $this->isLayoutRestricted($screen_context_stack)) {
             return null;
         }
 
@@ -946,17 +954,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         if ($object == null) {
             return null;
         }
-        $obj_type = $object->getType();
-
-        $secondary_id_key = ilSeo::SECONDARY_ID_KEYS[$obj_type] ?? null;
-
-        $secondary_id = 0;
-        if ($secondary_id_key !== null && $this->dic->http()->wrapper()->query()->has($secondary_id_key)) {
-            $secondary_id = $this->dic->http()->wrapper()->query()->retrieve(
-                $secondary_id_key,
-                $this->dic->refinery()->kindlyTo()->int()
-            );
-        }
+        $secondary_id = $this->getRequestedSecondaryId($object);
 
         // The default-language row is stored under the "-" sentinel, not its
         // language code.

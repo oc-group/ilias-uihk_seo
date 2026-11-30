@@ -285,18 +285,47 @@ class ilSeo
         return $data;
     }
 
+    /** @var int most keys one prefetch() query carries */
+    private const PREFETCH_CHUNK = 500;
+
     /**
-     * Fetch all object permalinks and save to cache.
+     * Load the rows of many keys for one language into the fetchById() cache,
+     * one query per chunk of PREFETCH_CHUNK keys instead of one per key. A key
+     * with no row is cached as absent, so the fetchById() that follows never
+     * queries for it. Keys already cached are not queried again.
+     *
+     * The query matches the ref ids and secondary ids as two independent
+     * lists, so it can return rows of key pairs nobody asked for; they are
+     * real rows and are cached as such.
+     * @param list<array{0: int, 1: int}> $keys [ref_id, secondary_id] pairs
+     * @param string $lang raw DB value, "-" for the default-language row
      * @return void
      */
-    public function fetchAll(): void
+    public function prefetch(array $keys, string $lang): void
     {
-        // Primes existing rows only; an absent key still costs one query on its
-        // first fetchById() before the null gets cached.
-        $res = $this->db->query("SELECT * FROM " . ilSeoPlugin::TABLE_DATA);
-        while ($data = $this->db->fetchAssoc($res)) {
-            $key = self::cacheKey((int) $data["ref_id"], (int) $data["secondary_id"], (string) $data["lang"]);
-            self::$pages[$key] = $data;
+        $missing = [];
+        foreach ($keys as [$ref_id, $secondary_id]) {
+            $key = self::cacheKey($ref_id, $secondary_id, $lang);
+            if (!array_key_exists($key, self::$pages)) {
+                $missing[$key] = [$ref_id, $secondary_id];
+            }
+        }
+
+        foreach (array_chunk($missing, self::PREFETCH_CHUNK, true) as $chunk) {
+            $res = $this->db->query(
+                "SELECT * FROM " . ilSeoPlugin::TABLE_DATA
+                . " WHERE lang = " . $this->db->quote($lang, "text")
+                . " AND " . $this->db->in("ref_id", array_unique(array_column($chunk, 0)), false, "integer")
+                . " AND " . $this->db->in("secondary_id", array_unique(array_column($chunk, 1)), false, "integer")
+            );
+            while ($data = $this->db->fetchAssoc($res)) {
+                self::$pages[self::cacheKey((int) $data["ref_id"], (int) $data["secondary_id"], (string) $data["lang"])] = $data;
+            }
+            foreach (array_keys($chunk) as $key) {
+                if (!array_key_exists($key, self::$pages)) {
+                    self::$pages[$key] = null;
+                }
+            }
         }
     }
 

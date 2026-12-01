@@ -23,15 +23,6 @@ use ilSeo\ObjectHandlers\HandlerFactory;
  */
 class ilSeoLinkTargetResolver
 {
-    /** @var array<string,string[]> obj_type => read-only view cmds, so an edit/moderate link is not taken for content */
-    private const SECONDARY_ID_VIEW_CMDS = [
-        "blog" => ["preview", "previewFullscreen"],
-        "dcl" => ["renderRecord"],
-        "frm" => ["viewThread"],
-        "lm" => ["resume"],
-        "wiki" => ["viewPage"],
-    ];
-
     /**
      * The query keys every listing-row link may carry. A link with any other
      * key (rtoken, item_ref_id, sort_by, a secondary-id key, ...) carries state
@@ -374,8 +365,9 @@ class ilSeoLinkTargetResolver
 
     /**
      * Match an in-page ilCtrl link carrying "ref_id" plus a
-     * ilSeo::SECONDARY_ID_KEYS param, gated by SECONDARY_ID_VIEW_CMDS so an
-     * edit/moderate action is never mistaken for the content view.
+     * ilSeo::SECONDARY_ID_KEYS param, gated by the type handler's view
+     * commands (AbstractHandler::getSecondaryViewCmds()) so an edit/moderate
+     * action is never mistaken for the content view.
      * @param string $href
      * @return array{type: string, ref_id: int, secondary_id: int}|null
      */
@@ -386,9 +378,8 @@ class ilSeoLinkTargetResolver
             return null;
         }
 
-        // Mirrors ilSeo::SECONDARY_ID_KEYS' keys; a mismatch surfaces as a
-        // static-analysis error, not a silent gap.
-        $allowed_cmds = array_map("strtolower", self::SECONDARY_ID_VIEW_CMDS[$link["target"]["type"]]);
+        $handler = HandlerFactory::forType($link["target"]["type"]);
+        $allowed_cmds = array_map("strtolower", $handler->getSecondaryViewCmds());
         // Not a read-only view cmd for this type (e.g. edit/moderate/delete):
         // never rewrite.
         return in_array($link["cmd"], $allowed_cmds, true) ? $link["target"] : null;

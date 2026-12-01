@@ -182,4 +182,13 @@ class BlogHandler extends AbstractHandler
 
         return \ilLink::_getStaticLink($ref_id, "blog", true, (string) $secondary_id);
     }
+
+    /**
+     * The posting's read-only views.
+     * @return string[]
+     */
+    public function getSecondaryViewCmds(): array
+    {
+        return ["preview", "previewFullscreen"];
+    }
 }

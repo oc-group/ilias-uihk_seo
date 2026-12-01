@@ -28,7 +28,7 @@ class ilSeoLinkTargetResolver
      * key (rtoken, item_ref_id, sort_by, a secondary-id key, ...) carries state
      * or targets something finer than the object's default view, so it is left
      * alone, except for the keys the object type's handler declares as
-     * navigation state (AbstractHandler::getIgnoredListingQueryKeys()).
+     * navigation state (AbstractHandler::acceptsListingQueryKeys()).
      * @var string[]
      */
     private const LISTING_QUERY_KEYS = ["baseclass", "cmdclass", "cmdnode", "ref_id", "cmd"];
@@ -230,7 +230,7 @@ class ilSeoLinkTargetResolver
         $query = array_change_key_case($query);
         $type = ilObject::_lookupType($row["ref_id"], true);
         $handler = HandlerFactory::forType($type);
-        if (array_diff($row["extra_keys"], $handler->getIgnoredListingQueryKeys()) !== []) {
+        if (!$handler->acceptsListingQueryKeys($row["extra_keys"])) {
             return null;
         }
 

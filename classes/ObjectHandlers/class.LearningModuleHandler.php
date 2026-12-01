@@ -184,4 +184,13 @@ class LearningModuleHandler extends AbstractHandler
 
         return \ilLink::_getStaticLink(null, $type, true, $secondary_id . "_" . $ref_id);
     }
+
+    /**
+     * The chapter or page's read-only view.
+     * @return string[]
+     */
+    public function getSecondaryViewCmds(): array
+    {
+        return ["resume"];
+    }
 }

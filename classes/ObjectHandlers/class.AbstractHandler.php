@@ -181,6 +181,18 @@ class AbstractHandler
     }
 
     /**
+     * The commands, as ilCtrl writes them, that open the read-only view of one
+     * of the type's secondary pages (a posting, a thread, a page), so that an
+     * edit or moderate link to the same page is never taken for content. None
+     * by default: a type without secondary pages has no such link.
+     * @return string[]
+     */
+    public function getSecondaryViewCmds(): array
+    {
+        return [];
+    }
+
+    /**
      * Query keys, lower case, that a repository listing-row link of this type
      * may carry besides the standard ones without changing which view it
      * opens: navigation state the type's default view ignores or merely

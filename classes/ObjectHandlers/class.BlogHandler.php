@@ -140,13 +140,19 @@ class BlogHandler extends AbstractHandler
     }
 
     /**
-     * The month the side navigation expands: navigation state of the blog's
+     * Navigation state of the blog's default view, each key on its own: the
+     * month the side navigation expands (bmn, on the breadcrumb) or the preview
+     * mode (prvm, which the preview sets on its own links, such as the way back
+     * from a posting). Both together are a month link of the side navigation
+     * shown with a posting, which selects that month's postings: not the
      * default view.
-     * @return string[]
+     * @param string[] $extra_keys
+     * @return bool
      */
-    public function getIgnoredListingQueryKeys(): array
+    public function acceptsListingQueryKeys(array $extra_keys): bool
     {
-        return ["bmn"];
+        sort($extra_keys);
+        return in_array($extra_keys, [[], ["bmn"], ["prvm"]], true);
     }
 
     /**

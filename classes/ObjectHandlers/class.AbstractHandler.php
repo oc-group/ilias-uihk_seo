@@ -193,15 +193,18 @@ class AbstractHandler
     }
 
     /**
-     * Query keys, lower case, that a repository listing-row link of this type
-     * may carry besides the standard ones without changing which view it
-     * opens: navigation state the type's default view ignores or merely
-     * pre-selects. None by default.
-     * @return string[]
+     * Whether a repository listing-row link of this type that carries these
+     * query keys besides the standard ones (lower case, unordered) still opens
+     * the type's default view: the keys are navigation state the default view
+     * ignores or merely pre-selects. The decision is on the whole set, since a
+     * key that is navigation state alone can select content together with
+     * another. By default only a link without extra keys qualifies.
+     * @param string[] $extra_keys
+     * @return bool
      */
-    public function getIgnoredListingQueryKeys(): array
+    public function acceptsListingQueryKeys(array $extra_keys): bool
     {
-        return [];
+        return $extra_keys === [];
     }
 
     /**

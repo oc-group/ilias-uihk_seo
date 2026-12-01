@@ -28,6 +28,12 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     /** @var string template id of the breadcrumbs */
     private const BREADCRUMBS_TEMPLATE = "components/ILIAS/UI/src/templates/default/Breadcrumbs/tpl.breadcrumbs.html";
 
+    /** @var string template id of the footer */
+    private const FOOTER_TEMPLATE = "components/ILIAS/UI/src/templates/default/MainControls/tpl.footer.html";
+
+    /** @var string prefix of the rewritten hrefs of the region being processed */
+    private string $href_prefix = "";
+
     /** @var ilCtrlInterface */
     protected ilCtrlInterface $ctrl;
 
@@ -189,9 +195,9 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Return true if the template is the main menu or the breadcrumbs: the
-     * page regions whose links are rewritten on every page, not only on one
-     * served at a permalink.
+     * Return true if the template is the main menu, the breadcrumbs or the
+     * footer: the page regions whose links are rewritten on every page, not
+     * only on one served at a permalink.
      * @param string $a_part
      * @param array<string, mixed> $a_par
      * @return bool
@@ -201,23 +207,29 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         $tpl_id = $a_par["tpl_id"] ?? null;
 
         return $a_part === "template_get"
-            && ($tpl_id === self::MAINBAR_TEMPLATE || $tpl_id === self::BREADCRUMBS_TEMPLATE);
+            && in_array($tpl_id, [self::MAINBAR_TEMPLATE, self::BREADCRUMBS_TEMPLATE, self::FOOTER_TEMPLATE], true);
     }
 
     /**
-     * Rewrite the links of the main menu or the breadcrumbs to permalinks. On a
-     * page served at a permalink the whole-page pass rewrites them with the
-     * rest, so the region is left to it.
+     * Rewrite the links of the main menu, the breadcrumbs or the footer to
+     * permalinks. On a page served at a permalink the whole-page pass rewrites
+     * the main menu and the breadcrumbs with the rest, so those are left to it;
+     * the footer is rewritten here on every page.
      * @param array<string, mixed> $a_par
      * @return array{mode: string, html: string}
      */
     protected function fixedLinkRegion(array $a_par): array
     {
-        if (defined("IL_SEO_PERMALINK_REQUEST")) {
+        $is_footer = ($a_par["tpl_id"] ?? null) === self::FOOTER_TEMPLATE;
+        if (defined("IL_SEO_PERMALINK_REQUEST") && !$is_footer) {
             return parent::getHTML("", "template_get", $a_par);
         }
 
         try {
+            // Region links are absolute permalink URLs.
+            $this->href_prefix = defined("ILIAS_HTTP_PATH")
+                ? rtrim((string) ILIAS_HTTP_PATH, "/")
+                : "";
             return [
                 "mode" => ilUIHookPluginGUI::REPLACE,
                 "html" => $this->rewriteAnchors((string) $a_par["html"], null),
@@ -229,6 +241,8 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
                 "Seo: link rewriting of a page region failed, serving the original HTML: " . $e->getMessage()
             );
             return parent::getHTML("", "template_get", $a_par);
+        } finally {
+            $this->href_prefix = "";
         }
     }
 
@@ -465,7 +479,9 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
      */
     private function resolveHrefTarget(string $href, ilSeo $seo, string $lang): ?string
     {
-        return ilSeoLinkTargetResolver::resolvePermalinkPath($href, $seo, $lang);
+        $path = ilSeoLinkTargetResolver::resolvePermalinkPath($href, $seo, $lang);
+
+        return $path === null ? null : $this->href_prefix . $path;
     }
 
     /**

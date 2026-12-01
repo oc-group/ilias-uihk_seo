@@ -259,14 +259,19 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         // Remove footer permalink.
         PageContentProvider::setPermaLink("");
 
-        // Emitted as a JS string literal: a permalink is normalized to a path,
-        // but nothing here may rely on that to keep the script well-formed.
-        $js_permalink = json_encode(
-            $permalink,
-            JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
-        );
-        $script = "history.replaceState({},'',{$js_permalink});";
-        $this->dic->ui()->mainTemplate()->addJavaScript("data:application/javascript;base64," . base64_encode($script));
+        // Only on the view the permalink renders: on an editing or settings
+        // screen of the same object the browser resolves the screen's relative
+        // links against the address bar, so that keeps the screen's own URL.
+        if ($this->requestShowsPermalinkView($ref_id, $secondary_id)) {
+            // Emitted as a JS string literal: a permalink is normalized to a path,
+            // but nothing here may rely on that to keep the script well-formed.
+            $js_permalink = json_encode(
+                $permalink,
+                JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+            );
+            $script = "history.replaceState({},'',{$js_permalink});";
+            $this->dic->ui()->mainTemplate()->addJavaScript("data:application/javascript;base64," . base64_encode($script));
+        }
 
         $meta_tags = $this->generateSeoMetadata(
             $permalink,
@@ -285,6 +290,32 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         );
 
         $this->globalScreen()->layout()->meta()->addOpenGraphMetaDatum($meta_tags);
+    }
+
+    /**
+     * Whether the current request shows the view its permalink renders, so the
+     * address bar may show the permalink: always on a permalink request;
+     * otherwise only when the request's own URL is a link the link resolver
+     * rewrites to this object and page (the object's default view or a
+     * secondary page's view command). An editing or settings screen of the
+     * same object is no such link.
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @return bool
+     */
+    private function requestShowsPermalinkView(int $ref_id, int $secondary_id): bool
+    {
+        if (defined("IL_SEO_PERMALINK_REQUEST")) {
+            return true;
+        }
+
+        $uri = $this->dic->http()->request()->getUri();
+        $query = $uri->getQuery();
+        $target = ilSeoLinkTargetResolver::resolveTarget($uri->getPath() . ($query === "" ? "" : "?" . $query));
+
+        return $target !== null
+            && $target["ref_id"] === $ref_id
+            && $target["secondary_id"] === $secondary_id;
     }
 
     /**

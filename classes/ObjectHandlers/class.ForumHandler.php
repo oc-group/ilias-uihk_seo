@@ -126,4 +126,13 @@ class ForumHandler extends AbstractHandler
 
         return \ilLink::_getStaticLink($ref_id, "frm", true, (string) $secondary_id);
     }
+
+    /**
+     * The thread's read-only view.
+     * @return string[]
+     */
+    public function getSecondaryViewCmds(): array
+    {
+        return ["viewThread"];
+    }
 }

@@ -168,4 +168,13 @@ class WikiHandler extends AbstractHandler
 
         return \ilObjWikiGUI::getGotoLink($ref_id, $title);
     }
+
+    /**
+     * The wiki page's read-only view.
+     * @return string[]
+     */
+    public function getSecondaryViewCmds(): array
+    {
+        return ["viewPage"];
+    }
 }

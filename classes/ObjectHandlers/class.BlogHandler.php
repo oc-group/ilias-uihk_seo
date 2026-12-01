@@ -144,6 +144,34 @@ class BlogHandler extends AbstractHandler
     }
 
     /**
+     * The month the side navigation expands: navigation state of the blog's
+     * default view.
+     * @return string[]
+     */
+    public function getIgnoredListingQueryKeys(): array
+    {
+        return ["bmn"];
+    }
+
+    /**
+     * The side navigation links every posting with the edit command. A user
+     * without write permission is answered with the posting's public view; a
+     * user with write permission edits, so that link stays.
+     * @param string $cmd_class
+     * @param string $cmd
+     * @param int $ref_id
+     * @return bool
+     */
+    public function opensViewForReader(string $cmd_class, string $cmd, int $ref_id): bool
+    {
+        global $DIC;
+
+        return $cmd_class === "ilblogpostinggui"
+            && $cmd === "edit"
+            && !$DIC->access()->checkAccess("write", "", $ref_id);
+    }
+
+    /**
      * Core's own posting permalink, handled by core's blog static-URL handler:
      * blog/<ref_id>/<posting_id>.
      * @param int $ref_id

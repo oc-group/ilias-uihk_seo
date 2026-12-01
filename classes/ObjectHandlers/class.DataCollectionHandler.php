@@ -257,4 +257,13 @@ class DataCollectionHandler extends AbstractHandler
             $params["table_id"] . "_" . ($params["tableview_id"] ?? 0) . "_" . $secondary_id
         );
     }
+
+    /**
+     * The record's read-only view.
+     * @return string[]
+     */
+    public function getSecondaryViewCmds(): array
+    {
+        return ["renderRecord"];
+    }
 }

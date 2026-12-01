@@ -12,6 +12,7 @@
 
 declare(strict_types=1);
 
+use ilSeo\ObjectHandlers\AbstractHandler;
 use ilSeo\ObjectHandlers\AbstractSpecialPageHandler;
 use ilSeo\ObjectHandlers\HandlerFactory;
 
@@ -22,20 +23,12 @@ use ilSeo\ObjectHandlers\HandlerFactory;
  */
 class ilSeoLinkTargetResolver
 {
-    /** @var array<string,string[]> obj_type => read-only view cmds, so an edit/moderate link is not taken for content */
-    private const SECONDARY_ID_VIEW_CMDS = [
-        "blog" => ["preview", "previewFullscreen"],
-        "dcl" => ["renderRecord"],
-        "frm" => ["viewThread"],
-        "lm" => ["resume"],
-        "wiki" => ["viewPage"],
-    ];
-
     /**
-     * The only query keys a listing-row link may carry. A link with any other
+     * The query keys every listing-row link may carry. A link with any other
      * key (rtoken, item_ref_id, sort_by, a secondary-id key, ...) carries state
      * or targets something finer than the object's default view, so it is left
-     * alone.
+     * alone, except for the keys the object type's handler declares as
+     * navigation state (AbstractHandler::getIgnoredListingQueryKeys()).
      * @var string[]
      */
     private const LISTING_QUERY_KEYS = ["baseclass", "cmdclass", "cmdnode", "ref_id", "cmd"];
@@ -86,7 +79,9 @@ class ilSeoLinkTargetResolver
             return "/" . $link_handler->getGotoRedirectTarget();
         }
 
-        $target = self::resolveGotoTarget($href) ?? self::resolveSecondaryIdTarget($href);
+        $target = self::resolveGotoTarget($href)
+            ?? self::resolveSecondaryIdTarget($href)
+            ?? self::resolveReaderViewTarget($href);
         if ($target === null) {
             // A listing row needs the object's type to be recognised; only an
             // object with an SEO row is worth that lookup.
@@ -147,7 +142,9 @@ class ilSeoLinkTargetResolver
                 continue;
             }
 
-            $target = self::resolveGotoTarget($href) ?? self::resolveSecondaryIdTarget($href);
+            $target = self::resolveGotoTarget($href)
+                ?? self::resolveSecondaryIdTarget($href)
+                ?? self::resolveReaderViewTarget($href);
             if ($target !== null) {
                 // A special page has no ref id: nothing to load for it.
                 if ($target["ref_id"] > 0) {
@@ -224,19 +221,24 @@ class ilSeoLinkTargetResolver
      */
     public static function resolveListingRowTarget(string $href): ?array
     {
-        $ref_id = self::listingRowRefId($href);
-        if ($ref_id === null) {
+        $row = self::listingRowCandidate($href);
+        if ($row === null) {
             return null;
         }
 
         parse_str((string) parse_url($href, PHP_URL_QUERY), $query);
         $query = array_change_key_case($query);
-        $type = ilObject::_lookupType($ref_id, true);
-        if (!self::opensDefaultView($type, strtolower($query["cmd"] ?? ""), strtolower($query["cmdclass"] ?? ""))) {
+        $type = ilObject::_lookupType($row["ref_id"], true);
+        $handler = HandlerFactory::forType($type);
+        if (array_diff($row["extra_keys"], $handler->getIgnoredListingQueryKeys()) !== []) {
             return null;
         }
 
-        return ["type" => $type, "ref_id" => $ref_id, "secondary_id" => 0];
+        if (!self::opensDefaultView($handler, strtolower($query["cmd"] ?? ""), strtolower($query["cmdclass"] ?? ""))) {
+            return null;
+        }
+
+        return ["type" => $type, "ref_id" => $row["ref_id"], "secondary_id" => 0];
     }
 
     /**
@@ -247,6 +249,20 @@ class ilSeoLinkTargetResolver
      * @return int|null
      */
     private static function listingRowRefId(string $href): ?int
+    {
+        return self::listingRowCandidate($href)["ref_id"] ?? null;
+    }
+
+    /**
+     * The conditions of a repository-listing row link that read only the
+     * href: the ref id, and the lower-case query keys beyond
+     * LISTING_QUERY_KEYS. Those extra keys are acceptable only when the object
+     * type's handler declares them navigation state, which needs the type and
+     * is decided by resolveListingRowTarget().
+     * @param string $href
+     * @return array{ref_id: int, extra_keys: string[]}|null
+     */
+    private static function listingRowCandidate(string $href): ?array
     {
         $parts = parse_url($href);
         if (
@@ -260,9 +276,13 @@ class ilSeoLinkTargetResolver
         }
 
         parse_str($parts["query"], $query);
+        $extra_keys = [];
         foreach ($query as $key => $value) {
-            if (!is_string($value) || !in_array(strtolower((string) $key), self::LISTING_QUERY_KEYS, true)) {
+            if (!is_string($value)) {
                 return null;
+            }
+            if (!in_array(strtolower((string) $key), self::LISTING_QUERY_KEYS, true)) {
+                $extra_keys[] = strtolower((string) $key);
             }
         }
 
@@ -275,7 +295,7 @@ class ilSeoLinkTargetResolver
             return null;
         }
 
-        return (int) $query["ref_id"];
+        return ["ref_id" => (int) $query["ref_id"], "extra_keys" => $extra_keys];
     }
 
     /**
@@ -283,14 +303,13 @@ class ilSeoLinkTargetResolver
      * object type's own default view: the command is empty or the type's
      * default-view command, and the command class is empty or names the
      * type's own GUI class (both decided by the type's handler).
-     * @param string $type
+     * @param AbstractHandler $handler
      * @param string $cmd
      * @param string $cmd_class
      * @return bool
      */
-    private static function opensDefaultView(string $type, string $cmd, string $cmd_class): bool
+    private static function opensDefaultView(AbstractHandler $handler, string $cmd, string $cmd_class): bool
     {
-        $handler = HandlerFactory::forType($type);
         if ($cmd !== "" && $cmd !== $handler->getDefaultViewCmd()) {
             return false;
         }
@@ -347,12 +366,55 @@ class ilSeoLinkTargetResolver
 
     /**
      * Match an in-page ilCtrl link carrying "ref_id" plus a
-     * ilSeo::SECONDARY_ID_KEYS param, gated by SECONDARY_ID_VIEW_CMDS so an
-     * edit/moderate action is never mistaken for the content view.
+     * ilSeo::SECONDARY_ID_KEYS param, gated by the type handler's view
+     * commands (AbstractHandler::getSecondaryViewCmds()) so an edit/moderate
+     * action is never mistaken for the content view.
      * @param string $href
      * @return array{type: string, ref_id: int, secondary_id: int}|null
      */
     public static function resolveSecondaryIdTarget(string $href): ?array
+    {
+        $link = self::secondaryIdLink($href);
+        if ($link === null) {
+            return null;
+        }
+
+        $handler = HandlerFactory::forType($link["target"]["type"]);
+        $allowed_cmds = array_map("strtolower", $handler->getSecondaryViewCmds());
+        // Not a read-only view cmd for this type (e.g. edit/moderate/delete):
+        // never rewrite.
+        return in_array($link["cmd"], $allowed_cmds, true) ? $link["target"] : null;
+    }
+
+    /**
+     * Match an in-page ilCtrl link to a secondary page that is not a view
+     * command, but through which the current user can only ever reach the
+     * public view of that same page (AbstractHandler::opensViewForReader(): a
+     * blog posting's edit link for a user without write permission). It
+     * depends on the current user, so it is not part of resolveTarget().
+     * @param string $href
+     * @return array{type: string, ref_id: int, secondary_id: int}|null
+     */
+    public static function resolveReaderViewTarget(string $href): ?array
+    {
+        $link = self::secondaryIdLink($href);
+        if ($link === null) {
+            return null;
+        }
+
+        $handler = HandlerFactory::forType($link["target"]["type"]);
+        return $handler->opensViewForReader($link["cmd_class"], $link["cmd"], $link["target"]["ref_id"])
+            ? $link["target"]
+            : null;
+    }
+
+    /**
+     * Read an in-page ilCtrl link carrying "ref_id" plus a
+     * ilSeo::SECONDARY_ID_KEYS param.
+     * @param string $href
+     * @return array{cmd: string, cmd_class: string, target: array{type: string, ref_id: int, secondary_id: int}}|null
+     */
+    private static function secondaryIdLink(string $href): ?array
     {
         $query_string = parse_url($href, PHP_URL_QUERY);
         if (!is_string($query_string) || $query_string === "") {
@@ -364,26 +426,19 @@ class ilSeoLinkTargetResolver
             return null;
         }
 
-        $cmd = strtolower((string) ($query["cmd"] ?? ""));
-
         foreach (ilSeo::SECONDARY_ID_KEYS as $type => $param_name) {
             if (!isset($query[$param_name]) || $query[$param_name] === "") {
                 continue;
             }
 
-            // Mirrors ilSeo::SECONDARY_ID_KEYS' keys; a mismatch surfaces as a
-            // static-analysis error, not a silent gap.
-            $allowed_cmds = array_map("strtolower", self::SECONDARY_ID_VIEW_CMDS[$type]);
-            if (!in_array($cmd, $allowed_cmds, true)) {
-                // Not a read-only view cmd for this type (e.g.
-                // edit/moderate/delete), so never rewrite.
-                return null;
-            }
-
             return [
-                "type" => $type,
-                "ref_id" => (int) $query["ref_id"],
-                "secondary_id" => (int) $query[$param_name],
+                "cmd" => strtolower((string) ($query["cmd"] ?? "")),
+                "cmd_class" => strtolower((string) ($query["cmdClass"] ?? "")),
+                "target" => [
+                    "type" => $type,
+                    "ref_id" => (int) $query["ref_id"],
+                    "secondary_id" => (int) $query[$param_name],
+                ],
             ];
         }
 

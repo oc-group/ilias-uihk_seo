@@ -181,6 +181,46 @@ class AbstractHandler
     }
 
     /**
+     * The commands, as ilCtrl writes them, that open the read-only view of one
+     * of the type's secondary pages (a posting, a thread, a page), so that an
+     * edit or moderate link to the same page is never taken for content. None
+     * by default: a type without secondary pages has no such link.
+     * @return string[]
+     */
+    public function getSecondaryViewCmds(): array
+    {
+        return [];
+    }
+
+    /**
+     * Query keys, lower case, that a repository listing-row link of this type
+     * may carry besides the standard ones without changing which view it
+     * opens: navigation state the type's default view ignores or merely
+     * pre-selects. None by default.
+     * @return string[]
+     */
+    public function getIgnoredListingQueryKeys(): array
+    {
+        return [];
+    }
+
+    /**
+     * Whether a link to one of the type's secondary pages, with this command
+     * class and command (both lower case), leads the current user to the
+     * public view of that same page, although the command is not a view
+     * command. Depends on the current user, so it is for call sites after
+     * initILIAS(). False by default.
+     * @param string $cmd_class
+     * @param string $cmd
+     * @param int $ref_id
+     * @return bool
+     */
+    public function opensViewForReader(string $cmd_class, string $cmd, int $ref_id): bool
+    {
+        return false;
+    }
+
+    /**
      * Whether a cmdClass names the GUI class of the object type itself, as
      * core's object definition registers it ("ilObj<class_name>GUI"),
      * compared case-insensitively. Any other cmdClass in a link is a

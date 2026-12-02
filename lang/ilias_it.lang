@@ -147,6 +147,8 @@ redirect_match_prefix#:#Prefisso
 redirect_not_found#:#La voce non esiste.
 redirect_note#:#Nota
 redirect_notice#:#Avviso
+redirect_page_wins_exact#:#L'indirizzo %1$s era nella lista dei redirect (%3$s): il redirect è stato disattivato e ora l'indirizzo apre questa pagina.
+redirect_page_wins_prefix#:#L'indirizzo %1$s rientra nella regola di redirect %2$s (%3$s): la regola resta attiva per gli altri indirizzi, questa pagina ne è esclusa e continua ad aprirsi al suo indirizzo.
 redirect_result_added#:#Aggiunta
 redirect_result_skipped#:#Saltata
 redirect_result_updated#:#Aggiornata
@@ -156,6 +158,8 @@ redirect_skip_unchanged#:#La voce non è cambiata.
 redirect_source#:#Sorgente
 redirect_source_info#:#Il vecchio indirizzo come percorso che inizia con /, per esempio /vecchia-pagina/ o /?et_blog. Un * finale ne fa una regola di prefisso. Viene salvato in minuscolo e senza barra finale.
 redirect_status#:#Stato
+redirect_summary_gone#:#410, eliminato
+redirect_summary_to#:#%s verso %s
 redirect_warn_chain#:#La destinazione %s è a sua volta una sorgente; viene seguito un solo passaggio.
 request_not_processed#:#L'operazione non è stata eseguita e nulla è stato modificato. Riapri le impostazioni SEO e riprova.
 reset_metadata#:#Elimina i dati SEO

@@ -21,9 +21,10 @@ declare(strict_types=1);
 final class ilSeoRedirectResponder
 {
     /**
-     * Answer the request and end it when an active entry matches; return
-     * silently otherwise. A failing lookup, such as a missing table before the
-     * plugin update ran, never takes the permalinks down with it.
+     * Answer the request and end it when an active entry matches and the
+     * address is no live permalink; return silently otherwise. A failing
+     * lookup, such as a missing table before the plugin update ran, never
+     * takes the permalinks down with it.
      * @param ilDBInterface $db
      * @param string $page the requested path as go.php holds it
      * @param string $query the visitor's query string, rewrite pair removed
@@ -36,7 +37,7 @@ final class ilSeoRedirectResponder
 
         try {
             $entry = $repository->findForRequest($page, ltrim($query, "?"));
-            if ($entry === null) {
+            if ($entry === null || self::isLivePermalink($db, $page)) {
                 return;
             }
 
@@ -60,6 +61,34 @@ final class ilSeoRedirectResponder
 
         header("Location: " . self::location((string) $entry["destination"], $http_path), true, $code);
         exit;
+    }
+
+    /**
+     * Whether the address is a live permalink or a special page: the page wins
+     * over any redirect, so routing carries on instead of answering the entry.
+     * @param ilDBInterface $db
+     * @param string $page the requested path as go.php holds it
+     * @return bool
+     */
+    private static function isLivePermalink(ilDBInterface $db, string $page): bool
+    {
+        $slug = trim(mb_strtolower($page, "UTF-8"), "/");
+        if ($slug === "") {
+            return false;
+        }
+
+        $permalink = $slug . "/";
+        if (\ilSeo\ObjectHandlers\HandlerFactory::forPermalink($permalink) !== null) {
+            return true;
+        }
+
+        $res = $db->queryF(
+            "SELECT permalink FROM " . ilSeoPlugin::TABLE_DATA . " WHERE permalink = %s",
+            ["text"],
+            [$permalink]
+        );
+
+        return $db->fetchAssoc($res) !== null;
     }
 
     /**

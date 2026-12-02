@@ -37,6 +37,9 @@ class ilSeo
     /** @var ilSeoPlugin */
     protected ilSeoPlugin $plugin;
 
+    /** @var array<int,array<string,mixed>> */
+    protected array $redirect_notices = [];
+
     /** @var array<string, array<string, mixed>|null> cache of web data */
     protected static array $pages = [];
 
@@ -588,6 +591,8 @@ class ilSeo
                 );
             }
 
+            $this->resolveRedirects($permalink, $ref_id, $title);
+
             return true;
         } catch (Exception $e) {
             // Distinguishable from the deliberate "permalink collides" return
@@ -595,6 +600,38 @@ class ilSeo
             ilLoggerFactory::getLogger(ilSeoPlugin::PLUGIN_ID)->error("ilSeo::save() failed: " . $e->getMessage());
             return false;
         }
+    }
+
+    /**
+     * The page wins over the redirect list: entries for the saved address are
+     * deactivated and the editor is told. A failure here never fails the save,
+     * since go.php already skips a redirect for a live permalink.
+     * @param string $permalink
+     * @param int $ref_id
+     * @param string $title
+     * @return void
+     */
+    private function resolveRedirects(string $permalink, int $ref_id, string $title): void
+    {
+        $this->redirect_notices = [];
+
+        try {
+            $label = ilObject::_lookupType($ref_id, true) . " " . $title . " (ref_id " . $ref_id . ")";
+            $this->redirect_notices = ilSeoRedirectConflicts::resolve($this->db, $permalink, $label);
+            ilSeoRedirectConflicts::announce($this->redirect_notices, $permalink);
+        } catch (Throwable $e) {
+            ilLoggerFactory::getLogger(ilSeoPlugin::PLUGIN_ID)->error("Seo: redirect list check failed: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * What the last save did to the redirect list: one entry per exact entry
+     * deactivated and per prefix rule that covers the saved address.
+     * @return array<int,array<string,mixed>>
+     */
+    public function getRedirectNotices(): array
+    {
+        return $this->redirect_notices;
     }
 
     /**

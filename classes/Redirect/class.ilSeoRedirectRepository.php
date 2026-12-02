@@ -85,6 +85,60 @@ class ilSeoRedirectRepository
     }
 
     /**
+     * The active exact entries of a path, without a query string.
+     * @param string $path a normalised path
+     * @return array<int,array<string,mixed>>
+     */
+    public function fetchActiveExact(string $path): array
+    {
+        $res = $this->db->queryF(
+            "SELECT * FROM " . self::TABLE . " WHERE is_active = 1 AND match_type = %s AND source_path = %s",
+            ["text", "text"],
+            [ilSeoRedirectPath::MATCH_EXACT, $path]
+        );
+        $rows = [];
+        while ($row = $this->db->fetchAssoc($res)) {
+            $rows[] = $row;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Every active prefix rule.
+     * @return array<int,array<string,mixed>>
+     */
+    public function fetchActivePrefixes(): array
+    {
+        $res = $this->db->queryF(
+            "SELECT * FROM " . self::TABLE . " WHERE is_active = 1 AND match_type = %s",
+            ["text"],
+            [ilSeoRedirectPath::MATCH_PREFIX]
+        );
+        $rows = [];
+        while ($row = $this->db->fetchAssoc($res)) {
+            $rows[] = $row;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Deactivate one entry and replace its note.
+     * @param int $id
+     * @param string $note
+     * @return void
+     */
+    public function deactivate(int $id, string $note): void
+    {
+        $this->db->update(
+            self::TABLE,
+            ["is_active" => ["integer", 0], "note" => ["text", $note]],
+            ["redirect_id" => ["integer", $id]]
+        );
+    }
+
+    /**
      * Count one answered request.
      * @param int $id
      * @return void

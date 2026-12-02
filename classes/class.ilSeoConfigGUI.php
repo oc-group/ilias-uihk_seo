@@ -13,21 +13,21 @@
 declare(strict_types=1);
 
 /**
- * Plugin configuration GUI: the classic ilCtrl container for the plugin's two
+ * Plugin configuration GUI: the classic ilCtrl container for the plugin's three
  * administration screens, reached the way a plugin with no promoted
  * Administration menu entry is reached (Administration > Plugins > Seo >
  * Configure, via core's ilObjComponentSettingsGUI forwarding).
  *
- * Registers two tabs, Overview first and Configuration second, and forwards
+ * Registers three tabs, Overview, Configuration and Redirect, and forwards
  * next_class to whichever screen the tab links to. The bare "configure"
  * command, reached with no next_class at all (what core's own Configure action
  * in the plugin list builds), defaults to Overview, the plugin's primary
- * screen. Neither screen sets its own page header: this class owns it. This
- * plugin has no Administration menu group of its own; a companion plugin's own
- * group links into these same two screens, through this exact route.
+ * screen. No screen sets its own page header: this class owns it. This plugin
+ * has no Administration menu group of its own; a companion plugin's own group
+ * links into the Overview and Configuration screens through this same route.
  *
  * @ilCtrl_isCalledBy ilSeoConfigGUI: ilObjComponentSettingsGUI
- * @ilCtrl_Calls ilSeoConfigGUI: ilSeoOverviewGUI, ilSeoSettingsGUI
+ * @ilCtrl_Calls ilSeoConfigGUI: ilSeoOverviewGUI, ilSeoSettingsGUI, ilSeoRedirectGUI
  */
 class ilSeoConfigGUI extends ilPluginConfigGUI
 {
@@ -39,6 +39,9 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
 
     /** @var string first-level tab identifier for the Configuration screen */
     private const TAB_CONFIGURATION = "tab_configuration";
+
+    /** @var string first-level tab identifier for the Redirect screen */
+    private const TAB_REDIRECT = "tab_redirect";
 
     /** @var ilCtrlInterface */
     private ilCtrlInterface $ctrl;
@@ -90,6 +93,11 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
             return;
         }
 
+        if ($next_class === strtolower(ilSeoRedirectGUI::class)) {
+            $this->forwardToRedirect();
+            return;
+        }
+
         switch ($cmd) {
             case self::CMD_CONFIGURE:
                 $this->forwardToOverview();
@@ -132,7 +140,24 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
     }
 
     /**
-     * Register both tabs, activate the one being shown, and restate the page
+     * Forward to the Redirect screen: page header, tabs, then the gate and the
+     * forward itself.
+     * @return void
+     */
+    private function forwardToRedirect(): void
+    {
+        $this->initHeader(
+            self::TAB_REDIRECT,
+            "screen_redirect_title",
+            "screen_redirect_desc",
+            ilUtil::getImagePath("standard/icon_adm.svg")
+        );
+        ilSeoAccess::requireAdminWrite();
+        $this->ctrl->forwardCommand(new ilSeoRedirectGUI());
+    }
+
+    /**
+     * Register the tabs, activate the one being shown, and restate the page
      * header: ilPluginConfigGUI::executeCommand() has already set a generic
      * "Plugin: Seo" title and an empty description before reaching here, so
      * both are replaced with the screen's own strings, plus a title icon
@@ -154,6 +179,11 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
             self::TAB_CONFIGURATION,
             $this->plugin->txt("screen_config_title"),
             $this->ctrl->getLinkTargetByClass([self::class, ilSeoSettingsGUI::class], ilSeoSettingsGUI::CMD_SHOW)
+        );
+        $this->tabs->addTab(
+            self::TAB_REDIRECT,
+            $this->plugin->txt("screen_redirect_title"),
+            $this->ctrl->getLinkTargetByClass([self::class, ilSeoRedirectGUI::class], ilSeoRedirectGUI::CMD_SHOW)
         );
         $this->tabs->activateTab($active_tab);
 

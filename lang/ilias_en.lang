@@ -79,6 +79,84 @@ plugin_description#:#Add SEO functionalities to ILIAS
 plugin_title#:#ILIAS SEO
 priority#:#Priority
 priority_info#:#The relative importance of the page for search engines.
+redirect_activate#:#Activate
+redirect_active#:#Active
+redirect_active_field#:#Active
+redirect_add#:#Add entry
+redirect_back#:#Back to the list
+redirect_code#:#HTTP code
+redirect_code_301#:#301 Moved permanently
+redirect_code_302#:#302 Found (temporary)
+redirect_code_410#:#410 Gone
+redirect_confirm_activate#:#Activate %s entry(ies)?
+redirect_confirm_deactivate#:#Deactivate %s entry(ies)?
+redirect_confirm_delete#:#Delete %s entry(ies)? This action cannot be undone.
+redirect_csv_apply#:#Apply import
+redirect_csv_counts#:#%s added, %s updated, %s skipped.
+redirect_csv_details#:#Details
+redirect_csv_expired#:#The uploaded file is no longer available. Please upload it again.
+redirect_csv_file#:#CSV file
+redirect_csv_file_info#:#UTF-8, comma or semicolon separated, with a header row naming the columns source, code, destination, note and active (source and code are required). A source ending in * is a prefix rule. At most 1 MB and 5000 lines.
+redirect_csv_header#:#The first line must name the columns source and code.
+redirect_csv_line#:#Line
+redirect_csv_mode#:#Import mode
+redirect_csv_mode_add_only#:#Add only, skip known sources
+redirect_csv_mode_add_update#:#Add or update by source
+redirect_csv_not_utf8#:#The file is not encoded as UTF-8.
+redirect_csv_preview#:#Preview
+redirect_csv_preview_info#:#Nothing has been written yet.
+redirect_csv_report#:#Import report
+redirect_csv_result#:#Result
+redirect_csv_too_large#:#The file is larger than 1 MB.
+redirect_csv_too_many#:#The file has more than 5000 lines.
+redirect_csv_unreadable#:#The file could not be read.
+redirect_deactivate#:#Deactivate
+redirect_destination#:#Destination
+redirect_destination_info#:#Required for 301 and 302, empty for 410. A path of this installation such as /new-page/, or an absolute http or https address.
+redirect_done_activate#:#The entries have been activated.
+redirect_done_deactivate#:#The entries have been deactivated.
+redirect_done_delete#:#The entries have been deleted.
+redirect_edit#:#Edit entry
+redirect_err_active#:#The active column holds an unknown value: %s.
+redirect_err_code#:#The code must be 301, 302 or 410.
+redirect_err_destination_invalid#:#The destination must be a path starting with / or an absolute http or https address without spaces or credentials.
+redirect_err_destination_required#:#A 301 or 302 needs a destination.
+redirect_err_duplicate#:#The source %s already exists.
+redirect_err_note_long#:#The note is longer than 255 characters.
+redirect_err_permalink#:#The source would hide the live permalink %s.
+redirect_err_prefix_query#:#A prefix rule cannot carry a query string.
+redirect_err_prefix_root#:#A prefix rule cannot cover the whole site.
+redirect_err_root#:#The start page cannot be redirected.
+redirect_err_self#:#The destination is the source itself.
+redirect_err_shortlink#:#The source would hide the core shortlink %s.
+redirect_err_source_invalid#:#The source must be a path starting with / without spaces, # or dot segments.
+redirect_err_source_long#:#The source is longer than 255 characters.
+redirect_err_static#:#%s is a generated file and cannot be redirected.
+redirect_export#:#Export CSV
+redirect_filter_search#:#Search
+redirect_hits#:#Hits
+redirect_import#:#Import CSV
+redirect_inactive#:#Inactive
+redirect_intro#:#An address is matched ignoring case and a trailing slash. A source ending in * covers every address below it; an exact entry wins over a prefix and the longest prefix wins. Only one hop is followed. Host and protocol redirects (http to https, www) belong to the web server.
+redirect_last_hit#:#Last hit
+redirect_list_title#:#Redirect entries
+redirect_match#:#Match
+redirect_match_exact#:#Exact
+redirect_match_info#:#Exact matches this address only; Prefix matches it and everything below it.
+redirect_match_prefix#:#Prefix
+redirect_not_found#:#The entry does not exist.
+redirect_note#:#Note
+redirect_notice#:#Notice
+redirect_result_added#:#Added
+redirect_result_skipped#:#Skipped
+redirect_result_updated#:#Updated
+redirect_saved#:#The entry has been saved.
+redirect_skip_exists#:#The source already exists.
+redirect_skip_unchanged#:#The entry is unchanged.
+redirect_source#:#Source
+redirect_source_info#:#The old address as a path starting with /, for example /old-page/ or /?et_blog. A trailing * makes it a prefix rule. It is stored lowercase and without a trailing slash.
+redirect_status#:#Status
+redirect_warn_chain#:#The destination %s is itself a redirect source; only one hop is followed.
 request_not_processed#:#That action was not carried out and nothing was changed. Please reopen the SEO settings and try again.
 reset_metadata#:#Delete SEO metadata
 reset_metadata_message#:#Delete the SEO metadata of this page in %s? Only that language goes; the page keeps its metadata in every other language. Its permalink stops working at once and this cannot be undone.
@@ -105,6 +183,8 @@ screen_config_desc#:#The installation's SEO settings: the website title, which l
 screen_config_title#:#SEO Configuration
 screen_overview_desc#:#Every page the plugin knows about, with the permalink, metadata and search-engine directives saved for it.
 screen_overview_title#:#SEO Overview
+screen_redirect_desc#:#Old addresses that answer with a redirect (301, 302) or as gone (410), before any permalink is looked up.
+screen_redirect_title#:#Redirects
 section_languages#:#Languages
 section_languages_info#:#Which of the installed languages the plugin publishes SEO metadata for. Tick a language to activate it; the note under each one counts the pages that already carry metadata in it.
 section_settings#:#Settings

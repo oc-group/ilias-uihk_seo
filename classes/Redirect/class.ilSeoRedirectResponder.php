@@ -29,9 +29,16 @@ final class ilSeoRedirectResponder
      * @param string $page the requested path as go.php holds it
      * @param string $query the visitor's query string, rewrite pair removed
      * @param string $http_path the installation's base address
+     * @param string $ilias_root absolute path of the ILIAS root, for the 410 page
      * @return void
      */
-    public static function answer(ilDBInterface $db, string $page, string $query, string $http_path): void
+    public static function answer(
+        ilDBInterface $db,
+        string $page,
+        string $query,
+        string $http_path,
+        string $ilias_root
+    ): void
     {
         $repository = new ilSeoRedirectRepository($db);
 
@@ -51,15 +58,33 @@ final class ilSeoRedirectResponder
 
         $code = (int) $entry["http_code"];
         if ($code === 410) {
-            http_response_code(410);
-            header("Content-Type: text/html; charset=utf-8");
             header("X-Robots-Tag: noindex");
-            echo "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>410 Gone</title></head>"
-                . "<body><h1>410 Gone</h1></body></html>";
-            exit;
+            self::respondGone($ilias_root);
         }
 
         header("Location: " . self::location((string) $entry["destination"], $http_path), true, $code);
+        exit;
+    }
+
+    /**
+     * Answer 410 through the ILIAS page, like a permalink whose object is gone.
+     * Only this path initialises ILIAS; should that fail, the request still
+     * ends with a plain 410 and no trace.
+     * @param string $ilias_root
+     * @return never
+     */
+    private static function respondGone(string $ilias_root): never
+    {
+        try {
+            ilSeoInitialisation::bootIlias($ilias_root);
+            ilSeoInitialisation::respondGone();
+        } catch (Throwable $e) {
+            error_log("Seo: redirect 410 page not available: " . $e->getMessage());
+        }
+
+        http_response_code(410);
+        header("Content-Type: text/plain; charset=utf-8");
+        echo "410 Gone";
         exit;
     }
 

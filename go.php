@@ -119,6 +119,11 @@ if ($shortlink_segment !== null) {
     }
 }
 
+// The administrator's redirect list answers an old address that no core shortlink claims,
+// before any permalink lookup and without initialising ILIAS. It ends the request when an
+// active entry matches.
+ilSeoRedirectResponder::answer($DIC->database(), $page, $visitor_query, $http_path, $ilias_root);
+
 // A permalink never contains a dot (PERMALINK_REGEXP), and neither does any other address
 // served here: the static files above are answered already, and shortlink aliases, special
 // pages and stored or historic slugs are all dot-free. A dotted path is therefore a missing

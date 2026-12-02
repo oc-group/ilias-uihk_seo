@@ -79,6 +79,88 @@ plugin_description#:#Funzionalità SEO in ILIAS
 plugin_title#:#ILIAS SEO
 priority#:#Priorità
 priority_info#:#L'importanza relativa della pagina per i motori di ricerca.
+redirect_activate#:#Attiva
+redirect_active#:#Attiva
+redirect_active_field#:#Attiva
+redirect_add#:#Aggiungi voce
+redirect_back#:#Torna all'elenco
+redirect_code#:#Codice HTTP
+redirect_code_301#:#301 Spostato in modo permanente
+redirect_code_302#:#302 Trovato (temporaneo)
+redirect_code_410#:#410 Eliminato
+redirect_confirm_activate#:#Attivare %s voce/i?
+redirect_confirm_deactivate#:#Disattivare %s voce/i?
+redirect_confirm_delete#:#Eliminare %s voce/i? Questa azione non può essere annullata.
+redirect_csv_apply#:#Applica importazione
+redirect_csv_counts#:#%s aggiunte, %s aggiornate, %s saltate.
+redirect_csv_details#:#Dettagli
+redirect_csv_expired#:#Il file caricato non è più disponibile. Caricalo di nuovo.
+redirect_csv_file#:#File CSV
+redirect_csv_file_info#:#UTF-8, separato da virgola o punto e virgola, con una riga di intestazione che nomina le colonne source, code, destination, note e active (source e code sono obbligatorie). Una sorgente che termina con * è una regola di prefisso. Al massimo 1 MB e 5000 righe.
+redirect_csv_header#:#La prima riga deve nominare le colonne source e code.
+redirect_csv_line#:#Riga
+redirect_csv_mode#:#Modalità di importazione
+redirect_csv_mode_add_only#:#Solo aggiunta, salta le sorgenti note
+redirect_csv_mode_add_update#:#Aggiungi o aggiorna per sorgente
+redirect_csv_not_utf8#:#Il file non è codificato in UTF-8.
+redirect_csv_preview#:#Anteprima
+redirect_csv_preview_info#:#Non è stato ancora scritto nulla.
+redirect_csv_report#:#Rapporto di importazione
+redirect_csv_result#:#Esito
+redirect_csv_too_large#:#Il file supera 1 MB.
+redirect_csv_too_many#:#Il file ha più di 5000 righe.
+redirect_csv_unreadable#:#Impossibile leggere il file.
+redirect_deactivate#:#Disattiva
+redirect_destination#:#Destinazione
+redirect_destination_info#:#Obbligatoria per 301 e 302, vuota per 410. Un percorso di questa installazione come /nuova-pagina/, oppure un indirizzo assoluto http o https.
+redirect_done_activate#:#Le voci sono state attivate.
+redirect_done_deactivate#:#Le voci sono state disattivate.
+redirect_done_delete#:#Le voci sono state eliminate.
+redirect_edit#:#Modifica voce
+redirect_err_active#:#La colonna active contiene un valore sconosciuto: %s.
+redirect_err_code#:#Il codice deve essere 301, 302 o 410.
+redirect_err_destination_invalid#:#La destinazione deve essere un percorso che inizia con / o un indirizzo assoluto http o https senza spazi né credenziali.
+redirect_err_destination_required#:#Un 301 o 302 richiede una destinazione.
+redirect_err_duplicate#:#La sorgente %s esiste già.
+redirect_err_note_long#:#La nota supera i 255 caratteri.
+redirect_err_permalink#:#La sorgente nasconderebbe il permalink attivo %s.
+redirect_err_prefix_query#:#Una regola di prefisso non può contenere una query string.
+redirect_err_prefix_root#:#Una regola di prefisso non può coprire l'intero sito.
+redirect_err_root#:#La pagina iniziale non può essere reindirizzata.
+redirect_err_self#:#La destinazione coincide con la sorgente.
+redirect_err_shortlink#:#La sorgente nasconderebbe lo shortlink %s del core.
+redirect_err_source_invalid#:#La sorgente deve essere un percorso che inizia con / senza spazi, # o segmenti punto.
+redirect_err_source_long#:#La sorgente supera i 255 caratteri.
+redirect_err_static#:#%s è un file generato e non può essere reindirizzato.
+redirect_export#:#Esporta CSV
+redirect_filter_search#:#Cerca
+redirect_hits#:#Accessi
+redirect_import#:#Importa CSV
+redirect_inactive#:#Non attiva
+redirect_intro#:#Un indirizzo viene confrontato senza distinguere maiuscole e barra finale. Una sorgente che termina con * copre tutti gli indirizzi sottostanti; una voce esatta prevale su un prefisso e vince il prefisso più lungo. Viene seguito un solo passaggio. I reindirizzamenti di host e protocollo (http verso https, www) spettano al web server.
+redirect_last_hit#:#Ultimo accesso
+redirect_list_title#:#Voci di reindirizzamento
+redirect_match#:#Corrispondenza
+redirect_match_exact#:#Esatta
+redirect_match_info#:#Esatta corrisponde solo a questo indirizzo; Prefisso corrisponde a questo e a tutto ciò che sta sotto.
+redirect_match_prefix#:#Prefisso
+redirect_not_found#:#La voce non esiste.
+redirect_note#:#Nota
+redirect_notice#:#Avviso
+redirect_page_wins_exact#:#L'indirizzo %1$s era nella lista dei redirect (%3$s): il redirect è stato disattivato e ora l'indirizzo apre questa pagina.
+redirect_page_wins_prefix#:#L'indirizzo %1$s rientra nella regola di redirect %2$s (%3$s): la regola resta attiva per gli altri indirizzi, questa pagina ne è esclusa e continua ad aprirsi al suo indirizzo.
+redirect_result_added#:#Aggiunta
+redirect_result_skipped#:#Saltata
+redirect_result_updated#:#Aggiornata
+redirect_saved#:#La voce è stata salvata.
+redirect_skip_exists#:#La sorgente esiste già.
+redirect_skip_unchanged#:#La voce non è cambiata.
+redirect_source#:#Sorgente
+redirect_source_info#:#Il vecchio indirizzo come percorso che inizia con /, per esempio /vecchia-pagina/ o /?et_blog. Un * finale ne fa una regola di prefisso. Viene salvato in minuscolo e senza barra finale.
+redirect_status#:#Stato
+redirect_summary_gone#:#410, eliminato
+redirect_summary_to#:#%s verso %s
+redirect_warn_chain#:#La destinazione %s è a sua volta una sorgente; viene seguito un solo passaggio.
 request_not_processed#:#L'operazione non è stata eseguita e nulla è stato modificato. Riapri le impostazioni SEO e riprova.
 reset_metadata#:#Elimina i dati SEO
 reset_metadata_message#:#Eliminare i dati SEO di questa pagina in %s? Viene eliminata solo quella lingua; la pagina conserva i dati in tutte le altre. Il suo permalink smette subito di funzionare e l'operazione non è reversibile.
@@ -105,6 +187,8 @@ screen_config_desc#:#Le impostazioni SEO dell'installazione: il titolo del sito,
 screen_config_title#:#Configurazione SEO
 screen_overview_desc#:#Tutte le pagine note al plugin, con il permalink, i metadati e le direttive per i motori di ricerca salvati per ciascuna.
 screen_overview_title#:#Panoramica SEO
+screen_redirect_desc#:#Vecchi indirizzi che rispondono con un reindirizzamento (301, 302) o come eliminati (410), prima della ricerca di qualsiasi permalink.
+screen_redirect_title#:#Reindirizzamenti
 section_languages#:#Lingue
 section_languages_info#:#Quali delle lingue installate il plugin pubblica con i metadati SEO. Spunta una lingua per attivarla; la nota sotto ciascuna conta le pagine che hanno già i metadati in quella lingua.
 section_settings#:#Impostazioni

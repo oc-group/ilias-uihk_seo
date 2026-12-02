@@ -143,3 +143,88 @@ if (!$ilDB->tableExists($table_history)) {
 }
 
 ?>
+<#2>
+<?php
+
+/**
+ * ui_uihk_seo_redirect: the administrator's redirect list. source_path is the
+ * normalised address (lowercase, no trailing slash, optional query string),
+ * unique; match_type is exact or prefix; http_code is 301, 302 or 410.
+ */
+$table_redirect = "ui_uihk_seo_redirect";
+
+if (!$ilDB->tableExists($table_redirect)) {
+    $ilDB->createTable(
+        $table_redirect,
+        [
+            "redirect_id" => [
+                "type" => "integer",
+                "length" => 8,
+                "notnull" => true,
+            ],
+            "source_path" => [
+                "type" => "text",
+                "length" => 255,
+                "fixed" => false,
+                "notnull" => true,
+            ],
+            "match_type" => [
+                "type" => "text",
+                "length" => 6,
+                "fixed" => false,
+                "notnull" => true,
+            ],
+            "http_code" => [
+                "type" => "integer",
+                "length" => 2,
+                "notnull" => true,
+            ],
+            // Empty for a 410.
+            "destination" => [
+                "type" => "text",
+                "length" => 1000,
+                "fixed" => false,
+                "notnull" => true,
+            ],
+            "note" => [
+                "type" => "text",
+                "length" => 255,
+                "fixed" => false,
+                "notnull" => true,
+            ],
+            "is_active" => [
+                "type" => "integer",
+                "length" => 1,
+                "notnull" => true,
+                "default" => 1,
+            ],
+            "hits" => [
+                "type" => "integer",
+                "length" => 8,
+                "notnull" => true,
+                "default" => 0,
+            ],
+            "last_hit" => [
+                "type" => "integer",
+                "length" => 8,
+                "notnull" => false,
+            ],
+            "created_at" => [
+                "type" => "integer",
+                "length" => 8,
+                "notnull" => true,
+            ],
+        ]
+    );
+    $ilDB->addPrimaryKey($table_redirect, ["redirect_id"]);
+}
+
+if (!$ilDB->sequenceExists($table_redirect)) {
+    $ilDB->createSequence($table_redirect);
+}
+
+if (!$ilDB->uniqueConstraintExists($table_redirect, ["source_path"])) {
+    $ilDB->addUniqueConstraint($table_redirect, ["source_path"], "i1");
+}
+
+?>

@@ -41,6 +41,9 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements JobProvider
     /** @var string */
     public const TABLE_HISTORY = "ui_uihk_seo_history";
 
+    /** @var string */
+    public const TABLE_REDIRECT = "ui_uihk_seo_redirect";
+
     /** @var self|null */
     protected static ?self $instance = null;
 
@@ -170,10 +173,13 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements JobProvider
             $this->logger->error("Seo: uninstall could not remove the sitemap files: {$e->getMessage()}");
         }
 
-        foreach ([self::TABLE_DATA, self::TABLE_HISTORY] as $table) {
+        foreach ([self::TABLE_DATA, self::TABLE_HISTORY, self::TABLE_REDIRECT] as $table) {
             try {
                 if ($this->db->tableExists($table)) {
                     $this->db->dropTable($table);
+                    if ($this->db->sequenceExists($table)) {
+                        $this->db->dropSequence($table);
+                    }
                     $this->logger->info("Seo: uninstall dropped table {$table}");
                 }
             } catch (Throwable $e) {

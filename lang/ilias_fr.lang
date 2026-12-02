@@ -143,6 +143,8 @@ redirect_match_prefix#:#Préfixe
 redirect_not_found#:#L'entrée n'existe pas.
 redirect_note#:#Note
 redirect_notice#:#Remarque
+redirect_page_wins_exact#:#L'adresse %1$s figurait dans la liste des redirections (%3$s) : la redirection a été désactivée et l'adresse ouvre désormais cette page.
+redirect_page_wins_prefix#:#L'adresse %1$s relève de la règle de redirection active %2$s (%3$s) : la règle reste active pour les autres adresses, cette page en est exclue et continue de s'ouvrir à son adresse.
 redirect_result_added#:#Ajoutée
 redirect_result_skipped#:#Ignorée
 redirect_result_updated#:#Mise à jour
@@ -152,6 +154,8 @@ redirect_skip_unchanged#:#L'entrée est inchangée.
 redirect_source#:#Source
 redirect_source_info#:#L'ancienne adresse sous forme de chemin commençant par /, par exemple /ancienne-page/ ou /?et_blog. Un * final en fait une règle de préfixe. Elle est enregistrée en minuscules et sans barre oblique finale.
 redirect_status#:#Statut
+redirect_summary_gone#:#410, disparu
+redirect_summary_to#:#%s vers %s
 redirect_warn_chain#:#La destination %s est elle-même une source de redirection ; un seul saut est suivi.
 request_not_processed#:#Cette action n'a pas été effectuée et rien n'a été modifié. Veuillez rouvrir les paramètres SEO et réessayer.
 reset_metadata#:#Supprimer les métadonnées SEO

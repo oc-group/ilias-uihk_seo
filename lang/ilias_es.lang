@@ -143,6 +143,8 @@ redirect_match_prefix#:#Prefijo
 redirect_not_found#:#La entrada no existe.
 redirect_note#:#Nota
 redirect_notice#:#Aviso
+redirect_page_wins_exact#:#La dirección %1$s estaba en la lista de redirecciones (%3$s): la redirección se ha desactivado y ahora la dirección abre esta página.
+redirect_page_wins_prefix#:#La dirección %1$s entra en la regla de redirección activa %2$s (%3$s): la regla sigue activa para las demás direcciones, esta página queda excluida y sigue abriéndose en su dirección.
 redirect_result_added#:#Añadida
 redirect_result_skipped#:#Omitida
 redirect_result_updated#:#Actualizada
@@ -152,6 +154,8 @@ redirect_skip_unchanged#:#La entrada no ha cambiado.
 redirect_source#:#Origen
 redirect_source_info#:#La dirección antigua como ruta que empieza por /, por ejemplo /pagina-antigua/ o /?et_blog. Un * final la convierte en regla de prefijo. Se guarda en minúsculas y sin barra final.
 redirect_status#:#Estado
+redirect_summary_gone#:#410, eliminado
+redirect_summary_to#:#%s hacia %s
 redirect_warn_chain#:#El destino %s es a su vez un origen de redirección; solo se sigue un salto.
 request_not_processed#:#Esa acción no se ha llevado a cabo y no se ha modificado nada. Vuelva a abrir la configuración SEO e inténtelo de nuevo.
 reset_metadata#:#Eliminar metadatos SEO

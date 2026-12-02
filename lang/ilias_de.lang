@@ -143,6 +143,8 @@ redirect_match_prefix#:#Präfix
 redirect_not_found#:#Der Eintrag existiert nicht.
 redirect_note#:#Notiz
 redirect_notice#:#Hinweis
+redirect_page_wins_exact#:#Die Adresse %1$s stand in der Weiterleitungsliste (%3$s). Die Weiterleitung wurde deaktiviert, die Adresse öffnet jetzt diese Seite.
+redirect_page_wins_prefix#:#Die Adresse %1$s fällt unter die aktive Weiterleitungsregel %2$s (%3$s). Die Regel bleibt für die anderen Adressen aktiv; diese Seite ist davon ausgenommen und öffnet sich weiter unter ihrer Adresse.
 redirect_result_added#:#Hinzugefügt
 redirect_result_skipped#:#Übersprungen
 redirect_result_updated#:#Aktualisiert
@@ -152,6 +154,8 @@ redirect_skip_unchanged#:#Der Eintrag ist unverändert.
 redirect_source#:#Quelle
 redirect_source_info#:#Die alte Adresse als Pfad mit / am Anfang, zum Beispiel /alte-seite/ oder /?et_blog. Ein * am Ende macht daraus eine Präfixregel. Sie wird in Kleinbuchstaben und ohne abschliessenden Schrägstrich gespeichert.
 redirect_status#:#Status
+redirect_summary_gone#:#410, entfernt
+redirect_summary_to#:#%s nach %s
 redirect_warn_chain#:#Das Ziel %s ist selbst eine Weiterleitungsquelle; es wird nur ein Schritt verfolgt.
 request_not_processed#:#Diese Aktion wurde nicht ausgeführt und nichts wurde geändert. Bitte öffnen Sie die SEO-Einstellungen erneut und versuchen Sie es noch einmal.
 reset_metadata#:#SEO-Metadaten löschen

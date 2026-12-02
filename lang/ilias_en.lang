@@ -143,6 +143,8 @@ redirect_match_prefix#:#Prefix
 redirect_not_found#:#The entry does not exist.
 redirect_note#:#Note
 redirect_notice#:#Notice
+redirect_page_wins_exact#:#The address %1$s was in the redirect list (%3$s). The redirect has been deactivated and the address now opens this page.
+redirect_page_wins_prefix#:#The address %1$s falls under the active redirect rule %2$s (%3$s). The rule stays active for the other addresses; this page is excluded from it and keeps opening at its address.
 redirect_result_added#:#Added
 redirect_result_skipped#:#Skipped
 redirect_result_updated#:#Updated
@@ -152,6 +154,8 @@ redirect_skip_unchanged#:#The entry is unchanged.
 redirect_source#:#Source
 redirect_source_info#:#The old address as a path starting with /, for example /old-page/ or /?et_blog. A trailing * makes it a prefix rule. It is stored lowercase and without a trailing slash.
 redirect_status#:#Status
+redirect_summary_gone#:#410, gone
+redirect_summary_to#:#%s to %s
 redirect_warn_chain#:#The destination %s is itself a redirect source; only one hop is followed.
 request_not_processed#:#That action was not carried out and nothing was changed. Please reopen the SEO settings and try again.
 reset_metadata#:#Delete SEO metadata

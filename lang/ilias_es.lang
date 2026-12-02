@@ -76,6 +76,83 @@ plugin_description#:#Añade funcionalidades SEO a ILIAS
 plugin_title#:#ILIAS SEO
 priority#:#Prioridad
 priority_info#:#La importancia relativa de la página para los motores de búsqueda.
+redirect_activate#:#Activar
+redirect_active#:#Activa
+redirect_active_field#:#Activa
+redirect_add#:#Añadir entrada
+redirect_back#:#Volver a la lista
+redirect_code#:#Código HTTP
+redirect_code_301#:#301 Movido permanentemente
+redirect_code_302#:#302 Encontrado (temporal)
+redirect_code_410#:#410 Eliminado
+redirect_confirm_activate#:#¿Activar %s entrada(s)?
+redirect_confirm_deactivate#:#¿Desactivar %s entrada(s)?
+redirect_confirm_delete#:#¿Eliminar %s entrada(s)? Esta acción no se puede deshacer.
+redirect_csv_apply#:#Aplicar importación
+redirect_csv_counts#:#%s añadidas, %s actualizadas, %s omitidas.
+redirect_csv_details#:#Detalles
+redirect_csv_expired#:#El archivo subido ya no está disponible. Vuelva a subirlo.
+redirect_csv_file#:#Archivo CSV
+redirect_csv_file_info#:#UTF-8, separado por comas o puntos y comas, con una fila de encabezado que nombre las columnas source, code, destination, note y active (source y code son obligatorias). Un origen que termina en * es una regla de prefijo. Como máximo 1 MB y 5000 líneas.
+redirect_csv_header#:#La primera línea debe nombrar las columnas source y code.
+redirect_csv_line#:#Línea
+redirect_csv_mode#:#Modo de importación
+redirect_csv_mode_add_only#:#Solo añadir, omitir los orígenes conocidos
+redirect_csv_mode_add_update#:#Añadir o actualizar por origen
+redirect_csv_not_utf8#:#El archivo no está codificado en UTF-8.
+redirect_csv_preview#:#Vista previa
+redirect_csv_preview_info#:#Todavía no se ha escrito nada.
+redirect_csv_report#:#Informe de importación
+redirect_csv_result#:#Resultado
+redirect_csv_too_large#:#El archivo supera 1 MB.
+redirect_csv_too_many#:#El archivo tiene más de 5000 líneas.
+redirect_csv_unreadable#:#No se pudo leer el archivo.
+redirect_deactivate#:#Desactivar
+redirect_destination#:#Destino
+redirect_destination_info#:#Obligatorio para 301 y 302, vacío para 410. Una ruta de esta instalación como /pagina-nueva/, o una dirección absoluta http o https.
+redirect_done_activate#:#Las entradas se han activado.
+redirect_done_deactivate#:#Las entradas se han desactivado.
+redirect_done_delete#:#Las entradas se han eliminado.
+redirect_edit#:#Editar entrada
+redirect_err_active#:#La columna active contiene un valor desconocido: %s.
+redirect_err_code#:#El código debe ser 301, 302 o 410.
+redirect_err_destination_invalid#:#El destino debe ser una ruta que empiece por / o una dirección absoluta http o https sin espacios ni credenciales.
+redirect_err_destination_required#:#Un 301 o 302 necesita un destino.
+redirect_err_duplicate#:#El origen %s ya existe.
+redirect_err_note_long#:#La nota supera los 255 caracteres.
+redirect_err_permalink#:#El origen ocultaría el enlace permanente activo %s.
+redirect_err_prefix_query#:#Una regla de prefijo no puede llevar una cadena de consulta.
+redirect_err_prefix_root#:#Una regla de prefijo no puede cubrir todo el sitio.
+redirect_err_root#:#La página de inicio no se puede redirigir.
+redirect_err_self#:#El destino es el propio origen.
+redirect_err_source_invalid#:#El origen debe ser una ruta que empiece por / sin espacios, # ni segmentos punto.
+redirect_err_source_long#:#El origen supera los 255 caracteres.
+redirect_err_static#:#%s es un archivo generado y no se puede redirigir.
+redirect_export#:#Exportar CSV
+redirect_filter_search#:#Buscar
+redirect_hits#:#Accesos
+redirect_import#:#Importar CSV
+redirect_inactive#:#Inactiva
+redirect_intro#:#Una dirección se compara sin distinguir mayúsculas ni la barra final. Un origen que termina en * cubre todas las direcciones inferiores; una entrada exacta prevalece sobre un prefijo y gana el prefijo más largo. Solo se sigue un salto. Las redirecciones de host y protocolo (http a https, www) corresponden al servidor web.
+redirect_last_hit#:#Último acceso
+redirect_list_title#:#Entradas de redirección
+redirect_match#:#Coincidencia
+redirect_match_exact#:#Exacta
+redirect_match_info#:#Exacta solo coincide con esta dirección; Prefijo coincide con ella y con todo lo que hay debajo.
+redirect_match_prefix#:#Prefijo
+redirect_not_found#:#La entrada no existe.
+redirect_note#:#Nota
+redirect_notice#:#Aviso
+redirect_result_added#:#Añadida
+redirect_result_skipped#:#Omitida
+redirect_result_updated#:#Actualizada
+redirect_saved#:#La entrada se ha guardado.
+redirect_skip_exists#:#El origen ya existe.
+redirect_skip_unchanged#:#La entrada no ha cambiado.
+redirect_source#:#Origen
+redirect_source_info#:#La dirección antigua como ruta que empieza por /, por ejemplo /pagina-antigua/ o /?et_blog. Un * final la convierte en regla de prefijo. Se guarda en minúsculas y sin barra final.
+redirect_status#:#Estado
+redirect_warn_chain#:#El destino %s es a su vez un origen de redirección; solo se sigue un salto.
 request_not_processed#:#Esa acción no se ha llevado a cabo y no se ha modificado nada. Vuelva a abrir la configuración SEO e inténtelo de nuevo.
 reset_metadata#:#Eliminar metadatos SEO
 reset_metadata_message#:#¿Eliminar los metadatos SEO de esta página en %s? Solo se elimina ese idioma; la página conserva sus metadatos en todos los demás idiomas. Su permalink deja de funcionar de inmediato y esta acción no se puede deshacer.
@@ -102,6 +179,8 @@ screen_config_desc#:#La configuración SEO de la instalación: el título del si
 screen_config_title#:#Configuración SEO
 screen_overview_desc#:#Todas las páginas que conoce el plugin, con el permalink, los metadatos y las directivas para motores de búsqueda guardados para cada una.
 screen_overview_title#:#Resumen SEO
+screen_redirect_desc#:#Direcciones antiguas que responden con una redirección (301, 302) o como eliminadas (410), antes de buscar cualquier enlace permanente.
+screen_redirect_title#:#Redirecciones
 section_languages#:#Idiomas
 section_languages_info#:#Para cuáles de los idiomas instalados publica el plugin metadatos SEO. Marque un idioma para activarlo; la nota bajo cada uno cuenta las páginas que ya tienen metadatos en ese idioma.
 section_settings#:#Configuración

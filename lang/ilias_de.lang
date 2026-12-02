@@ -76,6 +76,87 @@ plugin_description#:#Fügt ILIAS SEO-Funktionen hinzu
 plugin_title#:#ILIAS SEO
 priority#:#Priorität
 priority_info#:#Die relative Wichtigkeit der Seite für Suchmaschinen.
+redirect_activate#:#Aktivieren
+redirect_active#:#Aktiv
+redirect_active_field#:#Aktiv
+redirect_add#:#Eintrag hinzufügen
+redirect_back#:#Zurück zur Liste
+redirect_code#:#HTTP-Code
+redirect_code_301#:#301 Dauerhaft verschoben
+redirect_code_302#:#302 Gefunden (vorübergehend)
+redirect_code_410#:#410 Entfernt
+redirect_confirm_activate#:#%s Eintrag/Einträge aktivieren?
+redirect_confirm_deactivate#:#%s Eintrag/Einträge deaktivieren?
+redirect_confirm_delete#:#%s Eintrag/Einträge löschen? Diese Aktion kann nicht rückgängig gemacht werden.
+redirect_csv_apply#:#Import durchführen
+redirect_csv_counts#:#%s hinzugefügt, %s aktualisiert, %s übersprungen.
+redirect_csv_details#:#Details
+redirect_csv_expired#:#Die hochgeladene Datei ist nicht mehr verfügbar. Bitte erneut hochladen.
+redirect_csv_file#:#CSV-Datei
+redirect_csv_file_info#:#UTF-8, durch Komma oder Semikolon getrennt, mit einer Kopfzeile, die die Spalten source, code, destination, note und active benennt (source und code sind erforderlich). Eine Quelle mit * am Ende ist eine Präfixregel. Höchstens 1 MB und 5000 Zeilen.
+redirect_csv_header#:#Die erste Zeile muss die Spalten source und code benennen.
+redirect_csv_line#:#Zeile
+redirect_csv_mode#:#Importmodus
+redirect_csv_mode_add_only#:#Nur hinzufügen, bekannte Quellen überspringen
+redirect_csv_mode_add_update#:#Nach Quelle hinzufügen oder aktualisieren
+redirect_csv_not_utf8#:#Die Datei ist nicht UTF-8-kodiert.
+redirect_csv_preview#:#Vorschau
+redirect_csv_preview_info#:#Es wurde noch nichts geschrieben.
+redirect_csv_report#:#Importbericht
+redirect_csv_result#:#Ergebnis
+redirect_csv_too_large#:#Die Datei ist grösser als 1 MB.
+redirect_csv_too_many#:#Die Datei hat mehr als 5000 Zeilen.
+redirect_csv_unreadable#:#Die Datei konnte nicht gelesen werden.
+redirect_deactivate#:#Deaktivieren
+redirect_destination#:#Ziel
+redirect_destination_info#:#Erforderlich für 301 und 302, leer bei 410. Ein Pfad dieser Installation wie /neue-seite/ oder eine absolute http- oder https-Adresse.
+redirect_done_activate#:#Die Einträge wurden aktiviert.
+redirect_done_deactivate#:#Die Einträge wurden deaktiviert.
+redirect_done_delete#:#Die Einträge wurden gelöscht.
+redirect_edit#:#Eintrag bearbeiten
+redirect_err_active#:#Die Spalte active enthält einen unbekannten Wert: %s.
+redirect_err_code#:#Der Code muss 301, 302 oder 410 sein.
+redirect_err_destination_invalid#:#Das Ziel muss ein Pfad mit / am Anfang oder eine absolute http- oder https-Adresse ohne Leerzeichen und Zugangsdaten sein.
+redirect_err_destination_required#:#Ein 301 oder 302 braucht ein Ziel.
+redirect_err_duplicate#:#Die Quelle %s existiert bereits.
+redirect_err_note_long#:#Die Notiz ist länger als 255 Zeichen.
+redirect_err_permalink#:#Die Quelle würde den aktiven Permalink %s verdecken.
+redirect_err_prefix_query#:#Eine Präfixregel kann keinen Query-String enthalten.
+redirect_err_prefix_root#:#Eine Präfixregel kann nicht die ganze Website abdecken.
+redirect_err_root#:#Die Startseite kann nicht weitergeleitet werden.
+redirect_err_self#:#Das Ziel ist die Quelle selbst.
+redirect_err_source_invalid#:#Die Quelle muss ein Pfad mit / am Anfang sein, ohne Leerzeichen, # oder Punktsegmente.
+redirect_err_source_long#:#Die Quelle ist länger als 255 Zeichen.
+redirect_err_static#:#%s ist eine erzeugte Datei und kann nicht weitergeleitet werden.
+redirect_export#:#CSV exportieren
+redirect_filter_search#:#Suchen
+redirect_hits#:#Aufrufe
+redirect_import#:#CSV importieren
+redirect_inactive#:#Inaktiv
+redirect_intro#:#Eine Adresse wird ohne Beachtung von Gross- und Kleinschreibung und eines abschliessenden Schrägstrichs verglichen. Eine Quelle mit * am Ende deckt alle darunterliegenden Adressen ab; ein exakter Eintrag hat Vorrang vor einem Präfix, und das längste Präfix gewinnt. Es wird nur ein Schritt verfolgt. Weiterleitungen von Host und Protokoll (http auf https, www) gehören zum Webserver.
+redirect_last_hit#:#Letzter Aufruf
+redirect_list_title#:#Weiterleitungseinträge
+redirect_match#:#Übereinstimmung
+redirect_match_exact#:#Exakt
+redirect_match_info#:#Exakt trifft nur diese Adresse; Präfix trifft sie und alles darunter.
+redirect_match_prefix#:#Präfix
+redirect_not_found#:#Der Eintrag existiert nicht.
+redirect_note#:#Notiz
+redirect_notice#:#Hinweis
+redirect_page_wins_exact#:#Die Adresse %1$s stand in der Weiterleitungsliste (%3$s). Die Weiterleitung wurde deaktiviert, die Adresse öffnet jetzt diese Seite.
+redirect_page_wins_prefix#:#Die Adresse %1$s fällt unter die aktive Weiterleitungsregel %2$s (%3$s). Die Regel bleibt für die anderen Adressen aktiv; diese Seite ist davon ausgenommen und öffnet sich weiter unter ihrer Adresse.
+redirect_result_added#:#Hinzugefügt
+redirect_result_skipped#:#Übersprungen
+redirect_result_updated#:#Aktualisiert
+redirect_saved#:#Der Eintrag wurde gespeichert.
+redirect_skip_exists#:#Die Quelle existiert bereits.
+redirect_skip_unchanged#:#Der Eintrag ist unverändert.
+redirect_source#:#Quelle
+redirect_source_info#:#Die alte Adresse als Pfad mit / am Anfang, zum Beispiel /alte-seite/ oder /?et_blog. Ein * am Ende macht daraus eine Präfixregel. Sie wird in Kleinbuchstaben und ohne abschliessenden Schrägstrich gespeichert.
+redirect_status#:#Status
+redirect_summary_gone#:#410, entfernt
+redirect_summary_to#:#%s nach %s
+redirect_warn_chain#:#Das Ziel %s ist selbst eine Weiterleitungsquelle; es wird nur ein Schritt verfolgt.
 request_not_processed#:#Diese Aktion wurde nicht ausgeführt und nichts wurde geändert. Bitte öffnen Sie die SEO-Einstellungen erneut und versuchen Sie es noch einmal.
 reset_metadata#:#SEO-Metadaten löschen
 reset_metadata_message#:#SEO-Metadaten dieser Seite in %s löschen? Es wird nur diese Sprache gelöscht; die Seite behält ihre Metadaten in allen anderen Sprachen. Ihr Permalink funktioniert sofort nicht mehr, und dies kann nicht rückgängig gemacht werden.
@@ -102,6 +183,8 @@ screen_config_desc#:#Die SEO-Einstellungen der Installation: der Website-Titel, 
 screen_config_title#:#SEO-Konfiguration
 screen_overview_desc#:#Alle dem Plugin bekannten Seiten, mit dem für sie gespeicherten Permalink, den Metadaten und den Suchmaschinen-Direktiven.
 screen_overview_title#:#SEO-Übersicht
+screen_redirect_desc#:#Alte Adressen, die mit einer Weiterleitung (301, 302) oder als entfernt (410) antworten, noch bevor ein Permalink gesucht wird.
+screen_redirect_title#:#Weiterleitungen
 section_languages#:#Sprachen
 section_languages_info#:#Für welche der installierten Sprachen das Plugin SEO-Metadaten veröffentlicht. Aktivieren Sie eine Sprache, um sie einzuschalten; der Hinweis unter jeder Sprache zählt die Seiten, die bereits Metadaten in dieser Sprache haben.
 section_settings#:#Einstellungen

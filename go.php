@@ -104,7 +104,7 @@ if ($static_file !== null) {
 
 // The administrator's redirect list answers an old address before anything else is looked up,
 // without initialising ILIAS. It ends the request when an active entry matches.
-ilSeoRedirectResponder::answer($DIC->database(), $page, $visitor_query, $http_path);
+ilSeoRedirectResponder::answer($DIC->database(), $page, $visitor_query, $http_path, $ilias_root);
 
 // A permalink never contains a dot (PERMALINK_REGEXP), and neither does any other address
 // served here: the static files above are answered already, and special pages and stored or

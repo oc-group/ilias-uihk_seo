@@ -228,3 +228,30 @@ if (!$ilDB->uniqueConstraintExists($table_redirect, ["source_path"])) {
 }
 
 ?>
+<#3>
+<?php
+
+/**
+ * The first segment "go" belongs to core (StaticURL, /go/<namespace>/<id>), so
+ * a redirect entry whose source is /go, /go/... or /go?... can never fire:
+ * the web server hands the whole subtree to core. Deactivate such entries
+ * (kept, so the administrator sees them and can delete them). Only active
+ * rows are touched, so a second run, or an install without such rows, changes
+ * nothing. The same goes for the plugin's own error pages /404 and /410
+ * (exact addresses, see ilSeoPermalink::RESERVED_PERMALINKS). The addresses are
+ * literals on purpose: a step is a snapshot and must not follow later edits of
+ * ilSeoPermalink::RESERVED_FIRST_SEGMENTS or RESERVED_PERMALINKS.
+ */
+$table_redirect = "ui_uihk_seo_redirect";
+
+if ($ilDB->tableExists($table_redirect)) {
+    $ilDB->manipulate(
+        "UPDATE " . $table_redirect . " SET is_active = 0 WHERE is_active = 1 AND ("
+        . $ilDB->in("source_path", ["/go", "/404", "/410"], false, "text")
+        . " OR " . $ilDB->like("source_path", "text", "/go/%")
+        . " OR " . $ilDB->like("source_path", "text", "/go?%")
+        . ")"
+    );
+}
+
+?>

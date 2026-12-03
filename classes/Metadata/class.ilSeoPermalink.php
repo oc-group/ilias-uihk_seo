@@ -33,6 +33,9 @@ class ilSeoPermalink
     /** @var string shape of a valid permalink: one or more "/"-terminated segments, each starting with a letter or digit */
     public const PERMALINK_REGEXP = "/^([a-z0-9][a-z0-9-]*\/)+$/s";
 
+    /** @var string[] first segments owned by ILIAS core: its StaticURL short links (/go/<ns>/<id>) answer the whole subtree, so no permalink may start with one */
+    public const RESERVED_FIRST_SEGMENTS = ["go"];
+
     /** @var string regexp character class a normalized permalink may contain; clientRules() ships it to the browser too */
     public const ALLOWED_CHARS = "a-z0-9/";
 
@@ -130,13 +133,18 @@ class ilSeoPermalink
      * and can therefore never be a legitimate user-chosen permalink. Sourced
      * from HandlerFactory::getReservedPermalinks() rather than a duplicated
      * literal, so the reserved list and each special page's own permalink never
-     * drift apart.
+     * drift apart. Besides those exact permalinks, every permalink whose FIRST
+     * segment is in RESERVED_FIRST_SEGMENTS is reserved ("go/", "go/foo/"), since
+     * the web server hands that whole subtree to core.
      * @param string $permalink
      * @return bool
      */
     public static function isReserved(string $permalink): bool
     {
-        return in_array($permalink, HandlerFactory::getReservedPermalinks(), true);
+        $first = explode("/", $permalink, 2)[0];
+
+        return in_array($permalink, HandlerFactory::getReservedPermalinks(), true)
+            || in_array(strtolower($first), self::RESERVED_FIRST_SEGMENTS, true);
     }
 
     /**

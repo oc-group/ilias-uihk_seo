@@ -163,10 +163,15 @@ class ilSeoInitialValues
             $note = "permalink_suggested_numbered";
         }
 
-        return [
-            "permalink" => self::fit($prefix === "" ? $leaf : ilSeoPermalink::normalize($prefix . $leaf)),
-            "note" => $note,
-        ];
+        $permalink = self::fit($prefix === "" ? $leaf : ilSeoPermalink::normalize($prefix . $leaf));
+
+        // A reserved result (title "Go", or a container stored under "go/") is
+        // never offered: it would only be refused on save.
+        if (ilSeoPermalink::isReserved($permalink)) {
+            return ["permalink" => "", "note" => ""];
+        }
+
+        return ["permalink" => $permalink, "note" => $note];
     }
 
     /**

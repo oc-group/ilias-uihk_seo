@@ -38,8 +38,7 @@ final class ilSeoRedirectResponder
         string $query,
         string $http_path,
         string $ilias_root
-    ): void
-    {
+    ): void {
         $repository = new ilSeoRedirectRepository($db);
 
         try {

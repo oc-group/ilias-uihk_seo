@@ -181,6 +181,11 @@ composer du
   does not do this. Without it the affected screens display raw key names such as
   `screen_overview_title` instead of their labels.
 
+The generated web server rules are rewritten only when the plugin is activated or the configuration is
+saved, never by `git pull` or `composer du`. After updating, open the plugin's `Configure` screen and
+save the configuration so `assets/apache.conf` is regenerated, then reload the web server (Apache only
+reads the file at reload; nginx needs the regenerated block pasted again, as described above).
+
 When the update comes with a move from ILIAS 10 to ILIAS 11, also check the web server wiring
 under [Web Server Requirements](#web-server-requirements): on Apache the `IncludeOptional` line
 moves out of the `<Directory>` block, and on nginx a shortlink block from the ILIAS documentation

@@ -162,6 +162,11 @@ composer du
   does not do this. Without it the affected screens display raw key names such as
   `screen_overview_title` instead of their labels.
 
+The generated web server rules are rewritten only when the plugin is activated or the configuration is
+saved, never by `git pull` or `composer du`. After updating, open the plugin's `Configure` screen and
+save the configuration so `assets/apache.conf` is regenerated, then reload the web server (Apache only
+reads the file at reload; nginx needs the regenerated block pasted again, as described above).
+
 ## Administration
 
 Everything the plugin offers an administrator is reached the ordinary way ILIAS reaches any

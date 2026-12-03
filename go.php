@@ -163,7 +163,9 @@ $permalink_resolver = new ilSeoPermalinkResolver($DIC->database());
 $data = $permalink_resolver->fetchByPermalink($page);
 if ($data == null) {
     $new_permalink = $permalink_resolver->getPermalinkFromHistory($page);
-    if ($new_permalink != null) {
+    // A current permalink stored before the reservation ("go/x/") is no address
+    // of the object any more: the old slug answers 404 instead of redirecting there.
+    if ($new_permalink != null && !ilSeoPermalink::isReserved($new_permalink)) {
         header("Location: {$http_path}/{$new_permalink}{$visitor_query}", true, 301);
         exit;
     }

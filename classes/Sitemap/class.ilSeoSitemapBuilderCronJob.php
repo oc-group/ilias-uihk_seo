@@ -196,14 +196,16 @@ class ilSeoSitemapBuilderCronJob extends CronJob
             }
 
             // An active shortlink answers a shadowed permalink's address, so
-            // listing it would publish the shortlink target under this page.
+            // listing it would publish the shortlink target under this page;
+            // a reserved permalink (stored before the reservation) is
+            // answered by core or the plugin's error page the same way.
             $row = $candidates[$index] ?? null;
             if ($row === null) {
                 continue;
             }
 
             $shadowed = (string) $row["permalink"];
-            if ($shortlinks->isShadowed($shadowed)) {
+            if (ilSeoPermalink::isReserved($shadowed) || $shortlinks->isShadowed($shadowed)) {
                 continue;
             }
 

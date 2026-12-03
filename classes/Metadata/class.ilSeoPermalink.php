@@ -36,6 +36,9 @@ class ilSeoPermalink
     /** @var string[] first segments owned by ILIAS core: its StaticURL short links (/go/<ns>/<id>) answer the whole subtree, so no permalink may start with one */
     public const RESERVED_FIRST_SEGMENTS = ["go"];
 
+    /** @var string[] addresses of the plugin's own error pages (the web server template points its 404 handler at 404/; 410/ is kept for the same family): reserved exactly, not as a subtree, since only the page itself is the plugin's */
+    public const RESERVED_PERMALINKS = ["404/", "410/"];
+
     /** @var string regexp character class a normalized permalink may contain; clientRules() ships it to the browser too */
     public const ALLOWED_CHARS = "a-z0-9/";
 
@@ -133,7 +136,8 @@ class ilSeoPermalink
      * and can therefore never be a legitimate user-chosen permalink. Sourced
      * from HandlerFactory::getReservedPermalinks() rather than a duplicated
      * literal, so the reserved list and each special page's own permalink never
-     * drift apart. Besides those exact permalinks, every permalink whose FIRST
+     * drift apart. RESERVED_PERMALINKS (the plugin's own error pages) are
+     * reserved exactly too. Besides those exact permalinks, every permalink whose FIRST
      * segment is in RESERVED_FIRST_SEGMENTS is reserved ("go/", "go/foo/"), since
      * the web server hands that whole subtree to core.
      * @param string $permalink
@@ -144,6 +148,7 @@ class ilSeoPermalink
         $first = explode("/", $permalink, 2)[0];
 
         return in_array($permalink, HandlerFactory::getReservedPermalinks(), true)
+            || in_array($permalink, self::RESERVED_PERMALINKS, true)
             || in_array(strtolower($first), self::RESERVED_FIRST_SEGMENTS, true);
     }
 
@@ -152,7 +157,10 @@ class ilSeoPermalink
      * when it may not: no row, a stored permalink that is not valid, or one an
      * active core shortlink shadows (the shortlink answers that address, so
      * pointing at it would land on the shortlink target instead of this
-     * object). The stored row is untouched; only outgoing use is withheld.
+     * object), or one that is reserved (a row stored before the reservation
+     * existed, e.g. "go/x/": core or the plugin's error page answers that
+     * address, never this object). The stored row is untouched; only outgoing
+     * use is withheld.
      * @param array<string,mixed>|null $row a data row, null when there is none
      * @return string|null the permalink without a leading slash, "" for the
      *     homepage
@@ -166,7 +174,7 @@ class ilSeoPermalink
         }
 
         $permalink = (string) $row["permalink"];
-        if (!self::isValid($permalink, $permalink === "")) {
+        if (!self::isValid($permalink, $permalink === "") || self::isReserved($permalink)) {
             return null;
         }
 

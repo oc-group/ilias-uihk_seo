@@ -543,7 +543,7 @@ class ilSeo
         string $frequency,
         bool $is_homepage = false
     ): bool {
-        if (!ilSeoPermalink::isValid($permalink, $is_homepage)) {
+        if (!ilSeoPermalink::isValid($permalink, $is_homepage) || ilSeoPermalink::isReserved($permalink)) {
             return false;
         }
 

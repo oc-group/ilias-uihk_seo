@@ -120,9 +120,11 @@ redirect_err_destination_invalid#:#Das Ziel muss ein Pfad mit / am Anfang oder e
 redirect_err_destination_required#:#Ein 301 oder 302 braucht ein Ziel.
 redirect_err_duplicate#:#Die Quelle %s existiert bereits.
 redirect_err_note_long#:#Die Notiz ist länger als 255 Zeichen.
+redirect_err_own_page#:#%s ist eine Adresse des Plugins selbst (Fehlerseite) und kann nicht weitergeleitet werden.
 redirect_err_permalink#:#Die Quelle würde den aktiven Permalink %s verdecken.
 redirect_err_prefix_query#:#Eine Präfixregel kann keinen Query-String enthalten.
 redirect_err_prefix_root#:#Eine Präfixregel kann nicht die ganze Website abdecken.
+redirect_err_reserved#:#%s gehört zu ILIAS und kann nicht weitergeleitet werden.
 redirect_err_root#:#Die Startseite kann nicht weitergeleitet werden.
 redirect_err_self#:#Das Ziel ist die Quelle selbst.
 redirect_err_source_invalid#:#Die Quelle muss ein Pfad mit / am Anfang sein, ohne Leerzeichen, # oder Punktsegmente.

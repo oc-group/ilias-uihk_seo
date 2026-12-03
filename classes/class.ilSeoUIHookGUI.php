@@ -117,10 +117,10 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
             return;
         }
 
-        $permalink = (string) $data["permalink"];
-        if (!ilSeoPermalink::isValid($permalink, $permalink === "")) {
-            // Broken permalink stored for this row: fall through to native
-            // ILIAS goto dispatch instead of redirecting into a dead link.
+        $permalink = ilSeoPermalink::outgoing($data);
+        if ($permalink === null) {
+            // Broken or reserved permalink stored for this row: fall through to
+            // native ILIAS goto dispatch instead of redirecting into a dead link.
             return;
         }
 

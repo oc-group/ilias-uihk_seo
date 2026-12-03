@@ -120,9 +120,11 @@ redirect_err_destination_invalid#:#The destination must be a path starting with 
 redirect_err_destination_required#:#A 301 or 302 needs a destination.
 redirect_err_duplicate#:#The source %s already exists.
 redirect_err_note_long#:#The note is longer than 255 characters.
+redirect_err_own_page#:#%s is an address of the plugin itself (error page) and cannot be redirected.
 redirect_err_permalink#:#The source would hide the live permalink %s.
 redirect_err_prefix_query#:#A prefix rule cannot carry a query string.
 redirect_err_prefix_root#:#A prefix rule cannot cover the whole site.
+redirect_err_reserved#:#%s belongs to ILIAS and cannot be redirected.
 redirect_err_root#:#The start page cannot be redirected.
 redirect_err_self#:#The destination is the source itself.
 redirect_err_source_invalid#:#The source must be a path starting with / without spaces, # or dot segments.

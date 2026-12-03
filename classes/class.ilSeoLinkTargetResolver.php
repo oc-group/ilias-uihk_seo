@@ -109,10 +109,10 @@ class ilSeoLinkTargetResolver
             return null;
         }
 
-        $permalink = (string) $data["permalink"];
-        if (!ilSeoPermalink::isValid($permalink, $permalink === "")) {
-            // Broken permalink stored for this row: leave the original href
-            // untouched.
+        $permalink = ilSeoPermalink::outgoing($data);
+        if ($permalink === null) {
+            // Broken or reserved permalink stored for this row: leave the
+            // original href untouched.
             return null;
         }
 

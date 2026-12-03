@@ -11,7 +11,7 @@
  */
 
 $id = "seo";
-$version = "10.2.21";
+$version = "10.2.22";
 
 $ilias_min_version = "10.0";
 $ilias_max_version = "10.999";

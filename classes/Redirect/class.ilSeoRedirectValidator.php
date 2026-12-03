@@ -76,6 +76,7 @@ class ilSeoRedirectValidator
 
         $errors = array_merge(
             $this->fieldErrors($source, $match, $code, $destination, $note),
+            $this->reservedErrors($source),
             $this->sourceConflicts($source, $match),
             $this->duplicateErrors($source, $own_id)
         );
@@ -144,6 +145,31 @@ class ilSeoRedirectValidator
         }
 
         return $errors;
+    }
+
+    /**
+     * A first segment core owns ("go": the web server hands the whole subtree to
+     * core, so go.php never sees it) cannot be a redirect source, with a query
+     * string or as a prefix rule either. The plugin's own error pages
+     * (ilSeoPermalink::RESERVED_PERMALINKS, "/404", "/410") are refused as an
+     * exact source.
+     * @param string $source normalised
+     * @return array<int,array<int,string>>
+     */
+    private function reservedErrors(string $source): array
+    {
+        $slug = trim(ilSeoRedirectPath::pathOf($source), "/");
+        $first = explode("/", $slug, 2)[0];
+
+        if (in_array($first, ilSeoPermalink::RESERVED_FIRST_SEGMENTS, true)) {
+            return [["redirect_err_reserved", "/" . $first]];
+        }
+
+        // The plugin's own error pages: exact address only, a query string is
+        // left alone like in sourceConflicts().
+        return $source === ilSeoRedirectPath::pathOf($source) && in_array($slug . "/", ilSeoPermalink::RESERVED_PERMALINKS, true)
+            ? [["redirect_err_own_page", "/" . $slug]]
+            : [];
     }
 
     /**

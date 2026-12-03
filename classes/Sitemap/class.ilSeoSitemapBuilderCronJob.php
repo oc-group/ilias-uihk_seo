@@ -198,6 +198,12 @@ class ilSeoSitemapBuilderCronJob extends ilCronJob
                 continue;
             }
 
+            // A reserved permalink (stored before the reservation) is answered
+            // by core or the plugin's error page, never by this object.
+            if (ilSeoPermalink::isReserved((string) $row["permalink"])) {
+                continue;
+            }
+
             $pages[] = array_merge($row, $verdict);
         }
 

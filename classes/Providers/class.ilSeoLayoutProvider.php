@@ -262,7 +262,8 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         // Only on the view the permalink renders: on an editing or settings
         // screen of the same object the browser resolves the screen's relative
         // links against the address bar, so that keeps the screen's own URL.
-        if ($this->requestShowsPermalinkView($ref_id, $secondary_id)) {
+        $shows_permalink_view = $this->requestShowsPermalinkView($ref_id, $secondary_id);
+        if ($shows_permalink_view) {
             // Emitted as a JS string literal: a permalink is normalized to a path,
             // but nothing here may rely on that to keep the script well-formed.
             $js_permalink = json_encode(
@@ -286,7 +287,8 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
                 "default_locale" => $languages["current"],
                 "alternative_locales" => $languages["available"],
                 "hreflang_alternates" => $hreflang_alternates,
-            ]
+            ],
+            with_base_tag: $shows_permalink_view
         );
 
         $this->globalScreen()->layout()->meta()->addOpenGraphMetaDatum($meta_tags);
@@ -388,6 +390,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      *     row; "is_publishable" is whether that row clears the sitemap gate
      * @param array{default_locale: string, alternative_locales: string[], hreflang_alternates: array<int, array{hreflang: string, href: string}>} $language_context
      * @param \ILIAS\Data\Meta\Html\Tag[] $additional_resources
+     * @param bool $with_base_tag
      * @return ilSeoTagCollection
      */
     protected function generateSeoMetadata(
@@ -395,7 +398,8 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         Image $image,
         array $row_values,
         array $language_context,
-        array $additional_resources = []
+        array $additional_resources = [],
+        bool $with_base_tag = true
     ): ilSeoTagCollection {
         $website_title = (new ilSeoSettings())->getWebTitle();
         $default_locale = $language_context["default_locale"];
@@ -404,7 +408,8 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return new ilSeoTagCollection(
             new ilSeoPropertyTag("og:type", "website"),
             new ilSeoPropertyTag("og:site_name", $website_title),
-            new ilSeoBaseTag(),
+            // A <base> turns href="#" into a link to the site root: only where the address bar is rewritten.
+            $with_base_tag ? new ilSeoBaseTag() : new NullTag(),
             new ilSeoPropertyTag("og:title", $row_values["title"]),
             new ilSeoPropertyTag("og:url", $canonical_url),
             new ilSeoLinkTag("canonical", $canonical_url),

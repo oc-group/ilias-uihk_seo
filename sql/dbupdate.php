@@ -255,3 +255,23 @@ if ($ilDB->tableExists($table_redirect)) {
 }
 
 ?>
+<#4>
+<?php
+
+/**
+ * Core owns the first segment "data" (file delivery), so redirect entries with source /data, /data/... or /data?...
+ * can never fire: deactivate them (kept visible). Literals on purpose: a step is a snapshot.
+ */
+$table_redirect = "ui_uihk_seo_redirect";
+
+if ($ilDB->tableExists($table_redirect)) {
+    $ilDB->manipulate(
+        "UPDATE " . $table_redirect . " SET is_active = 0 WHERE is_active = 1 AND ("
+        . $ilDB->in("source_path", ["/data"], false, "text")
+        . " OR " . $ilDB->like("source_path", "text", "/data/%")
+        . " OR " . $ilDB->like("source_path", "text", "/data?%")
+        . ")"
+    );
+}
+
+?>

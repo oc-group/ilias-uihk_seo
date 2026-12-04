@@ -259,15 +259,8 @@ if ($ilDB->tableExists($table_redirect)) {
 <?php
 
 /**
- * The first segment "data" belongs to core (the web access checker rule for
- * delivered files, and the directory holding uploaded files), so a redirect
- * entry whose source is /data, /data/... or /data?... must not be used: core
- * answers that whole subtree. Deactivate such entries (kept, so the
- * administrator sees them and can delete them). Only active rows are
- * touched, so a second run, or an install without such rows, changes nothing.
- * Only the whole first segment counts: /database and /data-x stay as they
- * are. The addresses are literals on purpose: a step is a snapshot and must
- * not follow later edits of ilSeoPermalink::RESERVED_FIRST_SEGMENTS.
+ * Core owns the first segment "data" (file delivery), so redirect entries with source /data, /data/... or /data?...
+ * can never fire: deactivate them (kept visible). Literals on purpose: a step is a snapshot.
  */
 $table_redirect = "ui_uihk_seo_redirect";
 

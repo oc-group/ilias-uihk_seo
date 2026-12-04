@@ -33,7 +33,7 @@ class ilSeoPermalink
     /** @var string shape of a valid permalink: one or more "/"-terminated segments, each starting with a letter or digit */
     public const PERMALINK_REGEXP = "/^([a-z0-9][a-z0-9-]*\/)+$/s";
 
-    /** @var string[] first segments owned by ILIAS core, so no permalink may start with one: "go" (StaticURL short links, /go/<ns>/<id>) and "data" (the web access checker rule for delivered files, and the directory holding uploaded files); each answers its whole subtree */
+    /** @var string[] first segments owned by ILIAS core ("go": short links, "data": file delivery); no permalink may start with one */
     public const RESERVED_FIRST_SEGMENTS = ["go", "data"];
 
     /** @var string[] addresses of the plugin's own error pages (the web server template points its 404 handler at 404/; 410/ is kept for the same family): reserved exactly, not as a subtree, since only the page itself is the plugin's */

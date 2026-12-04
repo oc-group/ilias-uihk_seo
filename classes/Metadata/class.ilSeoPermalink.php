@@ -33,8 +33,8 @@ class ilSeoPermalink
     /** @var string shape of a valid permalink: one or more "/"-terminated segments, each starting with a letter or digit */
     public const PERMALINK_REGEXP = "/^([a-z0-9][a-z0-9-]*\/)+$/s";
 
-    /** @var string[] first segments owned by ILIAS core: its StaticURL short links (/go/<ns>/<id>) answer the whole subtree, so no permalink may start with one */
-    public const RESERVED_FIRST_SEGMENTS = ["go"];
+    /** @var string[] first segments owned by ILIAS core ("go": short links, "data": file delivery); no permalink may start with one */
+    public const RESERVED_FIRST_SEGMENTS = ["go", "data"];
 
     /** @var string[] addresses of the plugin's own error pages (the web server template points its 404 handler at 404/; 410/ is kept for the same family): reserved exactly, not as a subtree, since only the page itself is the plugin's */
     public const RESERVED_PERMALINKS = ["404/", "410/"];
@@ -138,7 +138,7 @@ class ilSeoPermalink
      * literal, so the reserved list and each special page's own permalink never
      * drift apart. RESERVED_PERMALINKS (the plugin's own error pages) are
      * reserved exactly too. Besides those exact permalinks, every permalink whose FIRST
-     * segment is in RESERVED_FIRST_SEGMENTS is reserved ("go/", "go/foo/"), since
+     * segment is in RESERVED_FIRST_SEGMENTS is reserved ("go/", "go/foo/", "data/x/"), since
      * the web server hands that whole subtree to core.
      * @param string $permalink
      * @return bool

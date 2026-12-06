@@ -61,6 +61,17 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
     }
 
     /**
+     * True on a layout core restricts (kiosk, exports, forced start-up step, LTI):
+     * a modification of this class would win over core's own there.
+     * @param CalledContexts $screen_context_stack
+     * @return bool
+     */
+    private function isLayoutRestricted(CalledContexts $screen_context_stack): bool
+    {
+        return ilSeoLayoutRestriction::find($screen_context_stack) !== null;
+    }
+
+    /**
      * Modify the page content.
      * @see ILIAS\Data\Meta\Html\OpenGraph\Factory::website
      *
@@ -69,7 +80,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      */
     public function getContentModification(CalledContexts $screen_context_stack): ?ContentModification
     {
-        if (!$this->plugin->isActive()) {
+        if (!$this->plugin->isActive() || $this->isLayoutRestricted($screen_context_stack)) {
             return null;
         }
 
@@ -191,7 +202,8 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             $resolved_lang = ilSeoLanguage::getDefaultLang();
         }
 
-        if ($data == null) {
+        // A row with a reserved permalink counts as no row.
+        if ($data == null || ilSeoPermalink::outgoing($data) === null) {
             $meta_tags = $this->generateNoFollowMetadata();
             $this->globalScreen()->layout()->meta()->addOpenGraphMetaDatum($meta_tags);
             return;
@@ -229,16 +241,21 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         // Remove footer permalink.
         PageContentProvider::setPermaLink("");
 
-        // The permalink is data, not code: encoded as a JS string literal so no
-        // character of it can close the string or the script.
-        // A value json_encode() cannot encode (malformed UTF-8) becomes an
-        // empty string: replaceState() then keeps the current URL.
-        $literal = json_encode(
-            $permalink,
-            JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES
-        ) ?: "\"\"";
-        $script = "history.replaceState({},'',{$literal});";
-        $this->dic->ui()->mainTemplate()->addJavaScript("data:application/javascript;base64," . base64_encode($script));
+        // Only on the view the permalink renders: other screens resolve relative links
+        // against the address bar.
+        $shows_permalink_view = $this->requestShowsPermalinkView($ref_id, $secondary_id);
+        if ($shows_permalink_view) {
+            // The permalink is data, not code: encoded as a JS string literal so no
+            // character of it can close the string or the script.
+            // A value json_encode() cannot encode (malformed UTF-8) becomes an
+            // empty string: replaceState() then keeps the current URL.
+            $literal = json_encode(
+                $permalink,
+                JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES
+            ) ?: "\"\"";
+            $script = "history.replaceState({},'',{$literal});";
+            $this->dic->ui()->mainTemplate()->addJavaScript("data:application/javascript;base64," . base64_encode($script));
+        }
 
         $meta_tags = $this->generateSeoMetadata(
             $permalink,
@@ -253,10 +270,34 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
                 "default_locale" => $languages["current"],
                 "alternative_locales" => $languages["available"],
                 "hreflang_alternates" => $hreflang_alternates,
-            ]
+            ],
+            [],
+            $shows_permalink_view
         );
 
         $this->globalScreen()->layout()->meta()->addOpenGraphMetaDatum($meta_tags);
+    }
+
+    /**
+     * True on a permalink request, or when the request URL is a link the resolver
+     * rewrites to this object and page.
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @return bool
+     */
+    private function requestShowsPermalinkView(int $ref_id, int $secondary_id): bool
+    {
+        if (defined("IL_SEO_PERMALINK_REQUEST")) {
+            return true;
+        }
+
+        $uri = $this->dic->http()->request()->getUri();
+        $query = $uri->getQuery();
+        $target = ilSeoLinkTargetResolver::resolveTarget($uri->getPath() . ($query === "" ? "" : "?" . $query));
+
+        return $target !== null
+            && $target["ref_id"] === $ref_id
+            && $target["secondary_id"] === $secondary_id;
     }
 
     /**
@@ -276,10 +317,10 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             // Map stays keyed by the literal ISO code (matched by
             // extractLangFromAction()); only the DB lookup is normalized.
             $data = $seo->fetchById($ref_id, $secondary_id, ilSeoLanguage::toDbLang($lang));
-            $permalink = $data !== null ? (string) $data["permalink"] : null;
+            $permalink = ilSeoPermalink::outgoing($data);
             // !empty() misreads a stored homepage row (permalink "") as "none
-            // configured", falling back to "?lang="; isValid() knows better.
-            $permalinks[$lang] = ($permalink !== null && ilSeoPermalink::isValid($permalink, $permalink === ""))
+            // configured", falling back to "?lang="; outgoing() knows better.
+            $permalinks[$lang] = $permalink !== null
                 ? ILIAS_HTTP_PATH . "/" . $permalink
                 : ILIAS_HTTP_PATH . "/?lang=" . $lang;
         }
@@ -330,6 +371,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      *     hreflang_alternates: array<int, array{hreflang: string,
      *     href: string}>} $language_context
      * @param \ILIAS\Data\Meta\Html\Tag[] $additional_resources
+     * @param bool $with_base_tag
      * @return ilSeoTagCollection
      */
     protected function generateSeoMetadata(
@@ -337,7 +379,8 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         Image $image,
         array $row_values,
         array $language_context,
-        array $additional_resources = []
+        array $additional_resources = [],
+        bool $with_base_tag = true
     ): ilSeoTagCollection {
         $website_title = (new ilSeoSettings())->getWebTitle();
         $default_locale = $language_context["default_locale"];
@@ -346,7 +389,8 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return new ilSeoTagCollection(
             new ilSeoPropertyTag("og:type", "website"),
             new ilSeoPropertyTag("og:site_name", $website_title),
-            new ilSeoBaseTag(),
+            // A <base> turns href="#" into a link to the site root: only where the address bar is rewritten.
+            $with_base_tag ? new ilSeoBaseTag() : new NullTag(),
             new ilSeoPropertyTag("og:title", $row_values["title"]),
             new ilSeoPropertyTag("og:url", $canonical_url),
             new ilSeoLinkTag("canonical", $canonical_url),
@@ -524,7 +568,11 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             // x-default reuses this URL, but only while the sitemap publishes
             // this row.
             $current_row = $seo->fetchById($ref_id, $secondary_id, ilSeoLanguage::toDbLang($current_lang));
-            if ($current_row !== null && ilSeoSitemapStatus::isPublishableRow($current_row)) {
+            if (
+                $current_row !== null
+                && ilSeoSitemapStatus::isPublishableRow($current_row)
+                && ilSeoPermalink::outgoing($current_row) !== null
+            ) {
                 $alternates[] = ["hreflang" => "x-default", "href" => $canonical_url];
             }
         }
@@ -535,7 +583,12 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
                 continue;
             }
 
-            $href = ILIAS_HTTP_PATH . "/" . $data["permalink"];
+            $permalink = ilSeoPermalink::outgoing($data);
+            if ($permalink === null) {
+                continue;
+            }
+
+            $href = ILIAS_HTTP_PATH . "/" . $permalink;
             $alternates[] = ["hreflang" => $lang, "href" => $href];
 
             if ($lang === $default_lang) {
@@ -553,15 +606,14 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      */
     public function getLogoModification(CalledContexts $screen_context_stack): ?LogoModification
     {
-        $additional_data = $screen_context_stack->current()->getAdditionalData();
+        if ($this->isLayoutRestricted($screen_context_stack)) {
+            return null;
+        }
+
         return $this->globalScreen()->layout()->factory()->logo()->withModification(
-            static function (?ILIAS\UI\Component\Image\Image $current) use ($additional_data): ?ILIAS\UI\Component\Image\Image {
+            static function (?ILIAS\UI\Component\Image\Image $current): ?ILIAS\UI\Component\Image\Image {
                 if ($current == null) {
                     return null;
-                }
-
-                if ($additional_data->exists(\ilLMGSToolProvider::LM_OFFLINE)) {
-                    $current->withAction("javascript:void(0)");
                 }
 
                 return $current->withAction(ILIAS_HTTP_PATH);
@@ -598,7 +650,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      */
     public function getMetaBarModification(CalledContexts $screen_context_stack): ?MetaBarModification
     {
-        if (!$this->plugin->isActive()) {
+        if (!$this->plugin->isActive() || $this->isLayoutRestricted($screen_context_stack)) {
             return null;
         }
 

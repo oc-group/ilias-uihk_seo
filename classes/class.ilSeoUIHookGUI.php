@@ -105,10 +105,9 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
             return;
         }
 
-        $permalink = (string) $data["permalink"];
-        if (!ilSeoPermalink::isValid($permalink, $permalink === "")) {
-            // Broken permalink stored for this row: fall through to native
-            // ILIAS goto dispatch instead of redirecting into a dead link.
+        $permalink = ilSeoPermalink::outgoing($data);
+        if ($permalink === null) {
+            // Broken or reserved permalink: keep the native goto dispatch.
             return;
         }
 
@@ -372,10 +371,9 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
             return null;
         }
 
-        $permalink = (string) $data["permalink"];
-        if (!ilSeoPermalink::isValid($permalink, $permalink === "")) {
-            // Broken permalink stored for this row: leave the original href
-            // untouched.
+        $permalink = ilSeoPermalink::outgoing($data);
+        if ($permalink === null) {
+            // Broken or reserved permalink: leave the original href untouched.
             return null;
         }
 

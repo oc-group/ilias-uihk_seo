@@ -33,6 +33,12 @@ class ilSeoPermalink
     /** @var string shape of a valid permalink: one or more "/"-terminated segments, each starting with a letter or digit */
     public const PERMALINK_REGEXP = "/^([a-z0-9][a-z0-9-]*\/)+$/s";
 
+    /** @var string[] first segments owned by ILIAS core ("go": short links, "data": file delivery) */
+    public const RESERVED_FIRST_SEGMENTS = ["go", "data"];
+
+    /** @var string[] the plugin's own error pages, reserved exactly, not as a subtree */
+    public const RESERVED_PERMALINKS = ["404/", "410/"];
+
     /** @var string regexp character class a normalized permalink may contain; clientRules() ships it to the browser too */
     public const ALLOWED_CHARS = "a-z0-9/";
 
@@ -130,13 +136,35 @@ class ilSeoPermalink
      * and can therefore never be a legitimate user-chosen permalink. Sourced
      * from HandlerFactory::getReservedPermalinks() rather than a duplicated
      * literal, so the reserved list and each special page's own permalink never
-     * drift apart.
+     * drift apart. Also reserved: RESERVED_PERMALINKS and any permalink whose
+     * first segment is in RESERVED_FIRST_SEGMENTS.
      * @param string $permalink
      * @return bool
      */
     public static function isReserved(string $permalink): bool
     {
-        return in_array($permalink, HandlerFactory::getReservedPermalinks(), true);
+        $first = explode("/", $permalink, 2)[0];
+
+        return in_array($permalink, HandlerFactory::getReservedPermalinks(), true)
+            || in_array($permalink, self::RESERVED_PERMALINKS, true)
+            || in_array(strtolower($first), self::RESERVED_FIRST_SEGMENTS, true);
+    }
+
+    /**
+     * The permalink a row may be linked, redirected or published under; null when
+     * there is no row or its permalink is invalid or reserved. "" is the homepage.
+     * @param array<string,mixed>|null $row
+     * @return string|null
+     */
+    public static function outgoing(?array $row): ?string
+    {
+        if ($row === null) {
+            return null;
+        }
+
+        $permalink = (string) $row["permalink"];
+
+        return self::isValid($permalink, $permalink === "") && !self::isReserved($permalink) ? $permalink : null;
     }
 
     /**

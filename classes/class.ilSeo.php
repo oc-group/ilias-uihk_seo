@@ -404,11 +404,10 @@ class ilSeo
      * Every (ref_id, secondary_id) pair with a row in the data table whose
      * "type" falls in one of the two allowed sets, keyed
      * "<ref_id>.<secondary_id>" for a direct lookup against a caller's own node
-     * keys. The two sets are taken as given, not derived here: the caller (a
-     * companion plugin's own crawl-scope partition today) decides what
-     * "object-level" and "sub-page" mean for its scope, so this needs no raw
-     * SELECT DISTINCT against this table from outside the plugin; the schema
-     * stays this class's own to evolve.
+     * keys. The two sets are taken as given, not derived here: the caller
+     * decides what "object-level" and "sub-page" mean for its scope, so this
+     * needs no raw SELECT DISTINCT against this table from outside the
+     * plugin; the schema stays this class's own to evolve.
      * @api Signature is a contract for an outside consumer: do not
      * change or remove it casually.
      * @param string[] $object_level_types type values matched only at
@@ -511,7 +510,7 @@ class ilSeo
         string $frequency,
         bool $is_homepage = false
     ): bool {
-        if (!ilSeoPermalink::isValid($permalink, $is_homepage)) {
+        if (!ilSeoPermalink::isValid($permalink, $is_homepage) || ilSeoPermalink::isReserved($permalink)) {
             return false;
         }
 

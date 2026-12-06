@@ -110,7 +110,8 @@ $permalink_resolver = new ilSeoPermalinkResolver($DIC->database());
 $data = $permalink_resolver->fetchByPermalink($page);
 if ($data == null) {
     $new_permalink = $permalink_resolver->getPermalinkFromHistory($page);
-    if ($new_permalink != null) {
+    // No history redirect to a reserved address.
+    if ($new_permalink != null && !ilSeoPermalink::isReserved($new_permalink)) {
         header("Location: {$http_path}/{$new_permalink}{$visitor_query}", true, 301);
         exit;
     }

@@ -75,6 +75,12 @@ is a regex location and the SEO block is a plain prefix location, nginx checks t
 first, so a native `PATH_INFO` script (such as `goto.php/crs/128/`) is never hijacked by the
 rewrite.
 
+The block sends `/go/` links to `goto.php` and `data/<a>/<b>/<c>` requests to `wac.php`. It does not
+replace ILIAS's own nginx PHP and `data/` protection rules, which the server block still needs: the
+plugin rule alone does not stop PHP execution of files at a shallower depth under `data/`.
+It also does not replace core's own rewrites for `goto_*.html` and `<client>_user_` links, which
+the server block still needs.
+
 #### Both web servers
 
 The web server user needs write access to `assets/` for the Apache file. A failed write is never
@@ -212,11 +218,10 @@ Without it no `sitemap.xml` is ever produced.
 
 ## Public API
 
-This is the funded, open-source base plugin. A separate, closed companion plugin (Site Structure
-crawling and analytics) is built against it and consumes a small, deliberate part of this
-plugin's code. That integration surface is thirteen methods across four classes, each marked
-with an `@api` PHPDoc tag on the method itself: their signatures are not changed casually, because
-a closed downstream consumer depends on them. Every method but one only reads; `deleteForPage()`
+This is the funded, open-source base plugin. Other plugins can build against it. That integration
+surface is thirteen methods across four classes, each marked with an `@api` PHPDoc tag on the
+method itself: their signatures are not changed casually, because outside consumers depend on
+them. Every method but one only reads; `deleteForPage()`
 is the sole write, and it is the plugin's single writer of SEO metadata, so the contract adds no
 write path of its own.
 

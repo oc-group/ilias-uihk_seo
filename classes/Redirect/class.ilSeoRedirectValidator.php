@@ -22,6 +22,12 @@ use ilSeo\ObjectHandlers\HandlerFactory;
  */
 class ilSeoRedirectValidator
 {
+    /** @var string[] legacy core link paths the web server leaves to core, as in the rewrite template */
+    private const CORE_PASS_THROUGH = [
+        "~^/?goto_.*_(wiki_wpage.*|usr_[a-z]+|[a-z]+_[0-9]+.*)\.html$~",
+        "~^/?[^/]*_user_~",
+    ];
+
     /** @var ilDBInterface */
     private ilDBInterface $db;
 
@@ -150,7 +156,8 @@ class ilSeoRedirectValidator
     /**
      * A first segment core owns ("go": the web server hands the whole subtree to
      * core, so go.php never sees it) cannot be a redirect source, with a query
-     * string or as a prefix rule either. The plugin's own error pages
+     * string or as a prefix rule either. So is a legacy core link (goto_*.html,
+     * <client>_user_<login>), which the web server leaves to core. The plugin's own error pages
      * (ilSeoPermalink::RESERVED_PERMALINKS, "/404", "/410") are refused as an
      * exact source.
      * @param string $source normalised
@@ -163,6 +170,12 @@ class ilSeoRedirectValidator
 
         if (in_array($first, ilSeoPermalink::RESERVED_FIRST_SEGMENTS, true)) {
             return [["redirect_err_reserved", "/" . $first]];
+        }
+
+        foreach (self::CORE_PASS_THROUGH as $pattern) {
+            if (preg_match($pattern, ilSeoRedirectPath::pathOf($source)) === 1) {
+                return [["redirect_err_reserved", ilSeoRedirectPath::pathOf($source)]];
+            }
         }
 
         // The plugin's own error pages: exact address only, a query string is

@@ -23,8 +23,8 @@ declare(strict_types=1);
  * command, reached with no next_class at all (what core's own Configure action
  * in the plugin list builds), defaults to Overview, the plugin's primary
  * screen. No screen sets its own page header: this class owns it. This plugin
- * has no Administration menu group of its own; a companion plugin's own group
- * links into the Overview and Configuration screens through this same route.
+ * has no Administration menu group of its own; another plugin's own group can
+ * link into the Overview and Configuration screens through this same route.
  *
  * @ilCtrl_isCalledBy ilSeoConfigGUI: ilObjComponentSettingsGUI
  * @ilCtrl_Calls ilSeoConfigGUI: ilSeoOverviewGUI, ilSeoSettingsGUI, ilSeoRedirectGUI

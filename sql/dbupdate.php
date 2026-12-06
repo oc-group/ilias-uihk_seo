@@ -275,3 +275,30 @@ if ($ilDB->tableExists($table_redirect)) {
 }
 
 ?>
+<#5>
+<?php
+
+/**
+ * Legacy core links (goto_*.html, <client>_user_<login>) are left to core by the web server, so a redirect
+ * entry with such a source can never fire: deactivate them (kept visible). Patterns are literals: a step is a snapshot.
+ */
+$table_redirect = "ui_uihk_seo_redirect";
+
+if ($ilDB->tableExists($table_redirect)) {
+    $res = $ilDB->query("SELECT redirect_id, source_path FROM " . $table_redirect . " WHERE is_active = 1");
+    while ($row = $ilDB->fetchAssoc($res)) {
+        $path = explode("?", (string) $row["source_path"], 2)[0];
+        if (
+            preg_match("~^/?goto_.*_(wiki_wpage.*|usr_[a-z]+|[a-z]+_[0-9]+.*)\.html$~", $path) === 1
+            || preg_match("~^/?[^/]*_user_~", $path) === 1
+        ) {
+            $ilDB->manipulateF(
+                "UPDATE " . $table_redirect . " SET is_active = 0 WHERE redirect_id = %s",
+                ["integer"],
+                [(int) $row["redirect_id"]]
+            );
+        }
+    }
+}
+
+?>

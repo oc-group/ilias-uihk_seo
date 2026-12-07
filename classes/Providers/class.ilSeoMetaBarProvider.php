@@ -17,12 +17,16 @@ use ilSeo\ObjectHandlers\HandlerFactory;
 
 class ilSeoMetaBarProvider extends AbstractStaticMetaBarPluginProvider
 {
+    /** @var string no SEO record exists for this page yet */
     public const STATUS_UNSAVED = "unsaved";
 
+    /** @var string the permalink is published, but the object denies anonymous access */
     public const STATUS_NO_ACCESS = "no_access";
 
+    /** @var string configured and reachable, but deliberately kept out of the index */
     public const STATUS_NOINDEX = "noindex";
 
+    /** @var string metadata saved and the page is indexable */
     public const STATUS_INDEXED = "indexed";
 
     /** @return \ILIAS\GlobalScreen\Scope\MetaBar\Factory\isItem[] */
@@ -87,7 +91,12 @@ class ilSeoMetaBarProvider extends AbstractStaticMetaBarPluginProvider
         ];
     }
 
-    /** The value is the suffix of both the icon file and the lang key. Reads the database. */
+    /**
+     * The value is the suffix of both the icon file and the lang key. Reads the database.
+     *
+     * @param int $ref_id
+     * @return string one of the STATUS_* constants
+     */
     protected function getStatus(int $ref_id, int $secondary_id): string
     {
         $seo = new ilSeo();

@@ -14,9 +14,16 @@ declare(strict_types=1);
 
 class ilSeoInitialisation extends ilInitialisation
 {
+    /** @var bool whether the component bootstrap has already been entered in this request */
     private static bool $booted = false;
 
-    /** Needs cwd public/ and cmdNode primed: entry_point() runs initILIAS() itself. */
+    /**
+     * Needs cwd public/ and cmdNode primed: entry_point() runs initILIAS() itself.
+     *
+     * @param string $ilias_root absolute path of the ILIAS root, the directory
+     *     holding artifacts/
+     * @return void
+     */
     public static function bootIlias(string $ilias_root): void
     {
         if (self::$booted) {
@@ -30,7 +37,11 @@ class ilSeoInitialisation extends ilInitialisation
         entry_point("ILIAS Legacy Initialisation Adapter");
     }
 
-    /** Runs before the bootstrap, which later replaces this service container. */
+    /**
+     * Runs before the bootstrap, which later replaces this service container.
+     *
+     * @return void
+     */
     public static function initDatabase(): void
     {
         global $DIC;
@@ -73,8 +84,11 @@ class ilSeoInitialisation extends ilInitialisation
 
     /**
      * Replaces the removed ilCtrl::setCmdClass()/setCmd(); the first class must be a base class.
-     * @param class-string[] $class_chain
-     * @throws ilCtrlException
+     *
+     * @param class-string[] $class_chain root-to-leaf, e.g.
+     *     [ilRepositoryGUI::class, ilObjBlogGUI::class]
+     * @throws ilCtrlException if a class has no entry in the control structure
+     * @return string
      */
     public static function buildCidPath(array $class_chain): string
     {
@@ -99,7 +113,11 @@ class ilSeoInitialisation extends ilInitialisation
 
     /**
      * Reads il_object_def: objDefinition is only available after initILIAS(), too late for cmdNode.
-     * @return class-string|null
+     *
+     * @param string $type
+     * @return class-string|null null if $type has no row (a plugin-provided
+     *     object type not registered the usual way, or a typo'd/stale permalink
+     *     row)
      */
     public static function objectGuiClassFor(string $type): ?string
     {
@@ -118,7 +136,11 @@ class ilSeoInitialisation extends ilInitialisation
         return "ilObj" . $row["class_name"] . "GUI";
     }
 
-    /** PHP keeps the last duplicate, which would let a visitor override the rewrite's value. */
+    /**
+     * PHP keeps the last duplicate, which would let a visitor override the rewrite's value.
+     *
+     * @return string|null null when the parameter does not occur
+     */
     public static function firstQueryParam(string $query_string, string $name): ?string
     {
         foreach (explode("&", $query_string) as $pair) {
@@ -150,7 +172,12 @@ class ilSeoInitialisation extends ilInitialisation
         return $kept === [] ? "" : "?" . implode("&", $kept);
     }
 
-    /** No bootstrap, and a missing file gets a bare 404. */
+    /**
+     * No bootstrap, and a missing file gets a bare 404.
+     *
+     * @param string $path absolute filesystem path
+     * @return never
+     */
     public static function respondStaticFile(string $path): never
     {
         if (!is_file($path)) {
@@ -166,6 +193,9 @@ class ilSeoInitialisation extends ilInitialisation
         exit;
     }
 
+    /**
+     * @return never
+     */
     public static function respondNotFound(): never
     {
         global $DIC;
@@ -180,7 +210,11 @@ class ilSeoInitialisation extends ilInitialisation
         exit;
     }
 
-    /** 410, not 404: the slug is still stored and only its object left the tree. */
+    /**
+     * 410, not 404: the slug is still stored and only its object left the tree.
+     *
+     * @return never
+     */
     public static function respondGone(): never
     {
         global $DIC;
@@ -195,7 +229,14 @@ class ilSeoInitialisation extends ilInitialisation
         exit;
     }
 
-    /** Shared with gotoHook(), or the visitor would bounce between them. */
+    /**
+     * Shared with gotoHook(), or the visitor would bounce between them.
+     *
+     * @param \ilSeo\ObjectHandlers\AbstractHandler $handler
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @return bool
+     */
     public static function isHandedToCore(
         \ilSeo\ObjectHandlers\AbstractHandler $handler,
         int $ref_id,
@@ -207,7 +248,15 @@ class ilSeoInitialisation extends ilInitialisation
             && (bool) $DIC->access()->checkAccess("visible", "", $ref_id);
     }
 
-    /** Visible-only goes to core's goto; anonymous without it goes to login with the target kept. */
+    /**
+     * Visible-only goes to core's goto; anonymous without it goes to login with the target kept.
+     *
+     * @param \ilSeo\ObjectHandlers\AbstractHandler $handler
+     * @param string $type object type of the permalink
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @return void
+     */
     public static function enforceAccess(
         \ilSeo\ObjectHandlers\AbstractHandler $handler,
         string $type,
@@ -247,6 +296,9 @@ class ilSeoInitialisation extends ilInitialisation
         exit;
     }
 
+    /**
+     * @return never
+     */
     public static function respondForbidden(): never
     {
         global $DIC;
@@ -261,7 +313,12 @@ class ilSeoInitialisation extends ilInitialisation
         exit;
     }
 
-    /** Details are logged, never sent to the browser. */
+    /**
+     * Details are logged, never sent to the browser.
+     *
+     * @param ?Throwable $e Exception whose details are sent to the log.
+     * @return never
+     */
     public static function respondInternalError(?Throwable $e = null): never
     {
         global $DIC;
@@ -288,6 +345,10 @@ class ilSeoInitialisation extends ilInitialisation
         exit;
     }
 
+    /**
+     * @param string $permalink
+     * @return never
+     */
     public static function redirectPermanent(string $permalink): never
     {
         global $DIC;

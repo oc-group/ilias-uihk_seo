@@ -16,12 +16,19 @@ use ILIAS\Data\Meta\Html\Tag;
 
 class ilSeoPropertyTag extends Tag
 {
+    /**
+     * @param string $property
+     * @param string $value
+     */
     public function __construct(
         protected string $property,
         protected string $value
     ) {
     }
 
+    /**
+     * @return string
+     */
     public function toHtml(): string
     {
         $property = ilSeoEscape::html($this->property);

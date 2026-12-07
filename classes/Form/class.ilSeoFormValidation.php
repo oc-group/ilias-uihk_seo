@@ -15,7 +15,12 @@ declare(strict_types=1);
 /** Shared by the three SEO forms, so they enforce one rule with one wording. */
 class ilSeoFormValidation
 {
-    /** The framework default accepts a blank-only value, which is then stored empty. */
+    /**
+     * The framework default accepts a blank-only value, which is then stored empty.
+     *
+     * @param ilSeoPlugin $plugin
+     * @return ILIAS\Refinery\Constraint
+     */
     public static function mandatory(ilSeoPlugin $plugin): ILIAS\Refinery\Constraint
     {
         global $DIC;
@@ -28,7 +33,11 @@ class ilSeoFormValidation
 
     /**
      * Saves end in a redirect, so the on-screen message is the only place a field error survives.
-     * @param array<int|string, ILIAS\UI\Component\Input\Input> $inputs
+     *
+     * @param array<int|string, ILIAS\UI\Component\Input\Input> $inputs already
+     *     run through withRequest()
+     * @param ilSeoPlugin $plugin
+     * @return string
      */
     public static function failureMessage(array $inputs, ilSeoPlugin $plugin): string
     {

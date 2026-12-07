@@ -16,12 +16,16 @@ namespace ilSeo\ObjectHandlers;
 
 class HandlerFactory
 {
-    /** @var class-string<AbstractSpecialPageHandler>[] */
+    /** @var class-string<AbstractSpecialPageHandler>[] every ref_id-less "special page" handler */
     private const SPECIAL_PAGES = [
         AccessibilityHandler::class,
         ImprintHandler::class,
     ];
 
+    /**
+     * @param string $obj_type
+     * @return AbstractHandler
+     */
     public static function forType(string $obj_type): AbstractHandler
     {
         return match ($obj_type) {
@@ -37,7 +41,13 @@ class HandlerFactory
         };
     }
 
-    /** Safe before initILIAS(): no DIC or DB access. */
+    /**
+     * Safe before initILIAS(): no DIC or DB access.
+     *
+     * @param string $base_class
+     * @param string $cmd_class
+     * @return AbstractSpecialPageHandler|null
+     */
     public static function forBaseClass(string $base_class, string $cmd_class = ""): ?AbstractSpecialPageHandler
     {
         foreach (self::SPECIAL_PAGES as $class) {
@@ -50,7 +60,12 @@ class HandlerFactory
         return null;
     }
 
-    /** Safe before initILIAS(): no DIC or DB access. */
+    /**
+     * Safe before initILIAS(): no DIC or DB access.
+     *
+     * @param string $page
+     * @return AbstractSpecialPageHandler|null
+     */
     public static function forPermalink(string $page): ?AbstractSpecialPageHandler
     {
         foreach (self::SPECIAL_PAGES as $class) {

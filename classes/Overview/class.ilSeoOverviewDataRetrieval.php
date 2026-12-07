@@ -19,19 +19,25 @@ use ILIAS\UI\Component\Table\DataRowBuilder;
 
 class ilSeoOverviewDataRetrieval implements DataRetrieval
 {
+    /** @var ilDBInterface */
     private ilDBInterface $db;
 
+    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
+    /** @var ilLanguage */
     private ilLanguage $lng;
 
-    /**
-     * "" means "all".
-     * @var array<string,mixed>
-     */
+    /** @var array<string,mixed> lang/robots/frequency, "" meaning "all" */
     private array $filter;
 
-    /** @param array<string,mixed> $filter */
+    /**
+     * @param ilDBInterface $db
+     * @param ilSeoPlugin $plugin
+     * @param ilLanguage $lng
+     * @param array<string,mixed> $filter
+     * @return void
+     */
     public function __construct(ilDBInterface $db, ilSeoPlugin $plugin, ilLanguage $lng, array $filter)
     {
         $this->db = $db;
@@ -40,7 +46,16 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
         $this->filter = $filter;
     }
 
-    /** @param string[] $visible_column_ids */
+    /**
+     * @param DataRowBuilder $row_builder
+     * @param string[] $visible_column_ids
+     * @param Range $range
+     * @param Order $order
+     * @param mixed $additional_viewcontrol_data unused; the table has no extra view controls
+     * @param mixed $filter_data unused; the filter arrives through the constructor
+     * @param mixed $additional_parameters unused
+     * @return \Generator
+     */
     public function getRows(
         DataRowBuilder $row_builder,
         array $visible_column_ids,
@@ -101,13 +116,23 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
         }
     }
 
-    /** Full row key, so mass actions hit one row, not every row of a ref_id. */
+    /**
+     * Full row key, so mass actions hit one row, not every row of a ref_id.
+     *
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang
+     * @return string
+     */
     public static function encodeRowId(int $ref_id, int $secondary_id, string $lang): string
     {
         return "{$ref_id}.{$secondary_id}.{$lang}";
     }
 
-    /** @return array{ref_id: int, secondary_id: int, lang: string} */
+    /**
+     * @param string $id
+     * @return array{ref_id: int, secondary_id: int, lang: string}
+     */
     public static function decodeRowId(string $id): array
     {
         $parts = explode(".", $id, 3);
@@ -119,6 +144,12 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
         ];
     }
 
+    /**
+     * @param mixed $additional_viewcontrol_data unused; the table has no extra view controls
+     * @param mixed $filter_data unused; the filter arrives through the constructor
+     * @param mixed $additional_parameters unused
+     * @return int
+     */
     public function getTotalRowCount(
         mixed $additional_viewcontrol_data,
         mixed $filter_data,
@@ -137,7 +168,14 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
 
     /**
      * Text columns render raw, so user-controlled fields are escaped here.
+     *
      * @param array<string,mixed> $row
+     * @param ?string $status ilSeoSitemapStatus verdict, null while the column
+     *     is hidden
+     * @param string $duplicate ilSeoOverviewDuplicates verdict, NONE while the
+     *     column is hidden
+     * @param bool|null $shortlink null without a colliding core shortlink,
+     *     otherwise whether that shortlink is active (and so shadows the row)
      * @return array<string,mixed>
      */
     private function toRecord(array $row, ?string $status, string $duplicate, ?bool $shortlink): array
@@ -168,7 +206,10 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
         ];
     }
 
-    /** @return array{0: string, 1: string[], 2: string[]} */
+    /**
+     * @return array{0: string, 1: string[], 2: string[]} SQL WHERE clause, bind
+     *     types, bind values
+     */
     private function buildWhere(): array
     {
         $where = [];

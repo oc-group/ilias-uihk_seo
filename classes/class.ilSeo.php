@@ -16,7 +16,7 @@ use ilSeo\ObjectHandlers\HandlerFactory;
 
 class ilSeo
 {
-    /** @var array<string,string> */
+    /** @var array<string,string> obj_type => id_key */
     public const SECONDARY_ID_KEYS = [
         "blog" => "blpg",
         "dcl" => "record_id",
@@ -25,16 +25,19 @@ class ilSeo
         "wiki" => "wpg_id",
     ];
 
+    /** @var ilDBInterface */
     protected ilDBInterface $db;
 
+    /** @var ilLanguage */
     protected ilLanguage $lng;
 
+    /** @var ilSeoPlugin */
     protected ilSeoPlugin $plugin;
 
     /** @var array<int,array<string,mixed>> */
     protected array $redirect_notices = [];
 
-    /** @var array<string, array<string, mixed>|null> */
+    /** @var array<string, array<string, mixed>|null> cache of web data */
     protected static array $pages = [];
 
     public function __construct()
@@ -47,7 +50,11 @@ class ilSeo
         $this->plugin = ilSeoPlugin::getInstance();
     }
 
-    /** A permalink request always is: go.php dispatched it to the public view. */
+    /**
+     * A permalink request always is: go.php dispatched it to the public view.
+     *
+     * @return bool
+     */
     public static function isPageIntendedForWeb(): bool
     {
         if (defined("IL_SEO_PERMALINK_REQUEST")) {
@@ -57,6 +64,9 @@ class ilSeo
         return self::isContentScreenRequest();
     }
 
+    /**
+     * @return bool
+     */
     private static function isContentScreenRequest(): bool
     {
         global $DIC;
@@ -73,6 +83,10 @@ class ilSeo
         return false;
     }
 
+    /**
+     * @return string obj_type, or "" when "ref_id" is absent (e.g. imprint,
+     *     login/logout)
+     */
     private static function resolveObjTypeFromRequest(): string
     {
         global $DIC;
@@ -86,7 +100,12 @@ class ilSeo
         return (string) ilObject::_lookupType($ref_id, true);
     }
 
-    /** @api External contract: do not change the signature. */
+    /**
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
+     * @param int $ref_id
+     * @return bool
+     */
     public function hasPublicAccess(int $ref_id): bool
     {
         global $DIC;
@@ -96,6 +115,10 @@ class ilSeo
         return $access->checkAccessOfUser(ANONYMOUS_USER_ID, "read", "", $ref_id);
     }
 
+    /**
+     * @param string $type of the object
+     * @return ilSeoSecondaryComponent|null secondary key and id
+     */
     public function getSecondaryComponentFromRequest(string $type): ?ilSeoSecondaryComponent
     {
         global $DIC;
@@ -126,6 +149,9 @@ class ilSeo
         return null;
     }
 
+    /**
+     * @return ilSeoSecondaryComponent|null
+     */
     private function getWikiSecondaryComponentFromPageParam(): ?ilSeoSecondaryComponent
     {
         global $DIC;
@@ -151,7 +177,11 @@ class ilSeo
             : null;
     }
 
-    /** Mirrors NavigationManager's start-page fallback. */
+    /**
+     * Mirrors NavigationManager's start-page fallback.
+     *
+     * @return ilSeoSecondaryComponent|null
+     */
     private function getWikiSecondaryComponentFromStartPage(): ?ilSeoSecondaryComponent
     {
         global $DIC;
@@ -182,19 +212,36 @@ class ilSeo
             : null;
     }
 
+    /**
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang raw DB value, "-" for the default-language row
+     * @return string
+     */
     private static function cacheKey(int $ref_id, int $secondary_id, string $lang): string
     {
         return "{$ref_id}.{$secondary_id}.{$lang}";
     }
 
-    /** Every write or delete must call this: nothing else invalidates the cache. */
+    /**
+     * Every write or delete must call this: nothing else invalidates the cache.
+     *
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang
+     * @return void
+     */
     private static function forgetCached(int $ref_id, int $secondary_id, string $lang): void
     {
         unset(self::$pages[self::cacheKey($ref_id, $secondary_id, $lang)]);
     }
 
     /**
-     * @api External contract: do not change the signature.
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang
      * @return array<string, mixed>|null
      */
     public function fetchById(int $ref_id, int $secondary_id = 0, string $lang = "-"): ?array
@@ -218,11 +265,15 @@ class ilSeo
         return $data;
     }
 
+    /** @var int most keys one prefetch() query carries */
     private const PREFETCH_CHUNK = 500;
 
     /**
      * Two independent IN lists may return unasked key pairs; they are real rows, so cached too.
-     * @param list<array{0: int, 1: int}> $keys
+     *
+     * @param list<array{0: int, 1: int}> $keys [ref_id, secondary_id] pairs
+     * @param string $lang raw DB value, "-" for the default-language row
+     * @return void
      */
     public function prefetch(array $keys, string $lang): void
     {
@@ -253,7 +304,8 @@ class ilSeo
     }
 
     /**
-     * @api External contract: do not change the signature.
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
      * @return list<array{ref_id:int, secondary_id:int, lang:string,
      *     type:string, title:string, permalink:string, robots:string}>
      */
@@ -281,7 +333,11 @@ class ilSeo
 
     /**
      * Unfiltered: deactivated languages are reported too.
-     * @api External contract: do not change the signature.
+     *
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
+     * @param int $ref_id
+     * @param int $secondary_id
      * @return string[]
      */
     public function fetchLangsFor(int $ref_id, int $secondary_id = 0): array
@@ -300,7 +356,9 @@ class ilSeo
         return $langs;
     }
 
-    /** @return array<string,int> */
+    /**
+     * @return array<string,int> lang => page count
+     */
     public function countByLanguage(): array
     {
         $counts = [];
@@ -315,7 +373,11 @@ class ilSeo
         return $counts;
     }
 
-    /** Denominator of the per-language translation percentages. */
+    /**
+     * Denominator of the per-language translation percentages.
+     *
+     * @return int
+     */
     public function countDistinctPages(): int
     {
         $res = $this->db->query(
@@ -330,10 +392,14 @@ class ilSeo
 
     /**
      * Keys are "<ref_id>.<secondary_id>".
-     * @api External contract: do not change the signature.
-     * @param string[] $object_level_types
-     * @param string[] $sub_page_types
-     * @return array<string,bool>
+     *
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
+     * @param string[] $object_level_types type values matched only at
+     *     secondary_id = 0
+     * @param string[] $sub_page_types type values matched only at secondary_id
+     *     <> 0
+     * @return array<string,bool> "<ref_id>.<secondary_id>" => true
      */
     public function fetchCrawlableKeys(array $object_level_types, array $sub_page_types): array
     {
@@ -352,16 +418,29 @@ class ilSeo
     }
 
     /**
-     * @api External contract: do not change the signature.
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
+     * @param string $type the SEO row's own "type" column value
      * @param int[] $secondary_ids
-     * @return array<int, string>
+     * @param string $lang DB lang value, "-" for the default-language sentinel
+     * @return array<int, string> secondary_id => last-changed date in the DB's
+     *     own datetime format, only for the secondary_ids the handler actually
+     *     reports
      */
     public function lastChangeForType(string $type, array $secondary_ids, string $lang): array
     {
         return HandlerFactory::forType($type)->lastChangesFor($secondary_ids, $lang);
     }
 
-    /** Separate from save() so the homepage flow can test uniqueness before writing. */
+    /**
+     * Separate from save() so the homepage flow can test uniqueness before writing.
+     *
+     * @param string $permalink
+     * @param int $ref_id the row that would claim it; excluded from the
+     *     collision check
+     * @param int $secondary_id
+     * @return bool
+     */
     public function isPermalinkTaken(string $permalink, int $ref_id, int $secondary_id): bool
     {
         $res = $this->db->queryF(
@@ -375,7 +454,22 @@ class ilSeo
         return $this->db->fetchAssoc($res) !== null;
     }
 
-    /** $is_homepage tells a deliberately empty permalink from a blank one. */
+    /**
+     * $is_homepage tells a deliberately empty permalink from a blank one.
+     *
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang
+     * @param string $permalink
+     * @param string $title
+     * @param string $description
+     * @param string $robots index, follow
+     * @param int $priority
+     * @param string $frequency
+     * @param bool $is_homepage whether this row is the one page marked as the
+     *     site's homepage
+     * @return bool success
+     */
     public function save(
         int $ref_id,
         int $secondary_id,
@@ -444,7 +538,14 @@ class ilSeo
         }
     }
 
-    /** Never fails the save: go.php already skips redirects for live permalinks. */
+    /**
+     * Never fails the save: go.php already skips redirects for live permalinks.
+     *
+     * @param string $permalink
+     * @param int $ref_id
+     * @param string $title
+     * @return void
+     */
     private function resolveRedirects(string $permalink, int $ref_id, string $title): void
     {
         $this->redirect_notices = [];
@@ -464,7 +565,12 @@ class ilSeo
         return $this->redirect_notices;
     }
 
-    /** @return array<string,ILIAS\UI\Component\Symbol\Icon\Icon> */
+    /**
+     * @param int $ref_id
+     * @param int $secondary_value
+     * @param string $lang
+     * @return array<string,ILIAS\UI\Component\Symbol\Icon\Icon>
+     */
     public function properties(int $ref_id, int $secondary_value = 0, string $lang = "-"): array
     {
         global $DIC;
@@ -492,7 +598,17 @@ class ilSeo
         ];
     }
 
-    /** Not save(): the permalink is untouched, so no history row or duplicate check is needed. */
+    /**
+     * Not save(): the permalink is untouched, so no history row or duplicate check is needed.
+     *
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang
+     * @param string|null $robots
+     * @param int|null $priority
+     * @param string|null $frequency
+     * @return void
+     */
     public function updateCrawlDirectives(
         int $ref_id,
         int $secondary_id,
@@ -532,6 +648,12 @@ class ilSeo
         self::forgetCached($ref_id, $secondary_id, $lang);
     }
 
+    /**
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang
+     * @return void
+     */
     public function delete(
         int $ref_id,
         int $secondary_id = 0,
@@ -548,7 +670,13 @@ class ilSeo
 
     /**
      * Languages come from the table: fetchLangsFor() merges "-" with the site code.
-     * @api External contract: do not change the signature.
+     *
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
+     * The only write among these contract methods; every other one only reads.
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @return void
      */
     public function deleteForPage(int $ref_id, int $secondary_id): void
     {
@@ -563,6 +691,10 @@ class ilSeo
         }
     }
 
+    /**
+     * @param int $ref_id
+     * @return void
+     */
     public function deleteForRefId(int $ref_id): void
     {
         $res = $this->db->queryF(

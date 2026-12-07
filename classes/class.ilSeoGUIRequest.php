@@ -20,8 +20,11 @@ class ilSeoGUIRequest
     use BaseGUIRequest;
 
     /**
+     * @param \ILIAS\HTTP\Services $http
+     * @param \ILIAS\Refinery\Factory $refinery
      * @param array<string, mixed>|null $passed_query_params
      * @param array<string, mixed>|null $passed_post_data
+     * @return void
      */
     public function __construct(
         \ILIAS\HTTP\Services $http,
@@ -41,22 +44,35 @@ class ilSeoGUIRequest
         return $this->strArray("ids");
     }
 
+    /**
+     * @return string
+     */
     public function getMassEditIndex(): string
     {
         return $this->str("index");
     }
 
+    /**
+     * @return string
+     */
     public function getMassEditFollow(): string
     {
         return $this->str("follow");
     }
 
-    /** A string, so "unchanged" stays distinct from 0. */
+    /**
+     * A string, so "unchanged" stays distinct from 0.
+     *
+     * @return string
+     */
     public function getMassEditPriority(): string
     {
         return $this->str("priority");
     }
 
+    /**
+     * @return string
+     */
     public function getMassEditFrequency(): string
     {
         return $this->str("frequency");

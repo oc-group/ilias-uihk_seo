@@ -16,11 +16,17 @@ use ILIAS\Data\Meta\Html\Tag;
 
 class ilSeoReadmeTag extends Tag
 {
+    /**
+     * @param bool $start
+     */
     public function __construct(
         protected bool $start
     ) {
     }
 
+    /**
+     * @return string
+     */
     public function toHtml(): string
     {
         return $this->start

@@ -15,37 +15,58 @@ declare(strict_types=1);
 /** plan() serves preview and write, so the preview matches apply(). */
 class ilSeoRedirectCsv
 {
+    /** @var string import mode: a known source is updated */
     public const MODE_ADD_UPDATE = "add_update";
 
+    /** @var string import mode: a known source is left alone */
     public const MODE_ADD_ONLY = "add_only";
 
+    /** @var string line status */
     public const ADDED = "added";
 
+    /** @var string line status */
     public const UPDATED = "updated";
 
+    /** @var string line status */
     public const SKIPPED = "skipped";
 
+    /** @var int bytes an import file may hold */
     public const MAX_BYTES = 1048576;
 
+    /** @var int records an import file may hold */
     public const MAX_RECORDS = 5000;
 
-    /**
-     * Export header and import column names.
-     * @var string[]
-     */
+    /** @var string[] the export header, also the import column names */
     private const COLUMNS = ["source", "code", "destination", "note", "active"];
 
+    /** @var ilSeoRedirectRepository */
     private ilSeoRedirectRepository $repository;
 
+    /** @var ilSeoRedirectValidator */
     private ilSeoRedirectValidator $validator;
 
+    /**
+     * @param ilDBInterface $db
+     * @param string $http_path the installation's base address
+     * @return void
+     */
     public function __construct(ilDBInterface $db, string $http_path)
     {
         $this->repository = new ilSeoRedirectRepository($db);
         $this->validator = new ilSeoRedirectValidator($db, $http_path);
     }
 
-    /** @return array{ error: string|null, lines: array<int,array<string,mixed>>, counts: array<string,int> } */
+    /**
+     * @param string $csv the file content
+     * @param string $mode one of the MODE_* constants
+     * @return array{
+     *     error: string|null,
+     *     lines: array<int,array<string,mixed>>,
+     *     counts: array<string,int>
+     * }
+     *     error is a language key when the file as a whole is refused; every
+     *     line holds line, source, status, reason, warnings and entry
+     */
     public function plan(string $csv, string $mode): array
     {
         $counts = [self::ADDED => 0, self::UPDATED => 0, self::SKIPPED => 0];
@@ -88,7 +109,15 @@ class ilSeoRedirectCsv
         return ["error" => null, "lines" => $lines, "counts" => $counts];
     }
 
-    /** @return array{ error: string|null, lines: array<int,array<string,mixed>>, counts: array<string,int> } */
+    /**
+     * @param string $csv
+     * @param string $mode
+     * @return array{
+     *     error: string|null,
+     *     lines: array<int,array<string,mixed>>,
+     *     counts: array<string,int>
+     * }
+     */
     public function apply(string $csv, string $mode): array
     {
         $plan = $this->plan($csv, $mode);
@@ -108,7 +137,12 @@ class ilSeoRedirectCsv
         return $plan;
     }
 
-    /** A returned string is a language key: the content cannot be read. */
+    /**
+     * A returned string is a language key: the content cannot be read.
+     *
+     * @param string $csv
+     * @return string|null a language key when the content cannot be read at all
+     */
     private function contentError(string $csv): ?string
     {
         if (strlen($csv) > self::MAX_BYTES) {
@@ -120,7 +154,9 @@ class ilSeoRedirectCsv
 
     /**
      * Strips the byte order mark and rewinds.
-     * @return resource|false
+     *
+     * @param string $csv
+     * @return resource|false the content without its byte order mark, rewound
      */
     private function openStream(string $csv)
     {
@@ -135,6 +171,10 @@ class ilSeoRedirectCsv
         return $stream;
     }
 
+    /**
+     * @param string $csv
+     * @return string
+     */
     private function separator(string $csv): string
     {
         $first = (string) strtok(str_starts_with($csv, "\xEF\xBB\xBF") ? substr($csv, 3) : $csv, "\n");
@@ -144,7 +184,8 @@ class ilSeoRedirectCsv
 
     /**
      * @param resource $stream
-     * @return array<string,int>
+     * @param string $csv
+     * @return array<string,int> lowercase column name => position
      */
     private function readHeader($stream, string $csv): array
     {
@@ -157,7 +198,11 @@ class ilSeoRedirectCsv
         return $columns;
     }
 
-    /** BOM for spreadsheets; formula-like cells are prefixed with an apostrophe. */
+    /**
+     * BOM for spreadsheets; formula-like cells are prefixed with an apostrophe.
+     *
+     * @return string
+     */
     public function export(): string
     {
         $stream = fopen("php://memory", "r+");
@@ -184,15 +229,21 @@ class ilSeoRedirectCsv
         return "\xEF\xBB\xBF" . $content;
     }
 
+    /**
+     * @param string $cell
+     * @return string
+     */
     private static function inert(string $cell): string
     {
         return $cell !== "" && in_array($cell[0], ["=", "+", "-", "@", "\t", "\r"], true) ? "'" . $cell : $cell;
     }
 
     /**
+     * @param int $number
      * @param array<int,mixed> $record
      * @param array<string,int> $columns
-     * @param array<string,bool> $seen
+     * @param string $mode
+     * @param array<string,bool> $seen sources already planned in this file
      * @param-out array<string,bool> $seen
      * @return array<string,mixed>
      */
@@ -240,7 +291,8 @@ class ilSeoRedirectCsv
 
     /**
      * @param array<string,mixed> $line
-     * @param array<string,mixed>|null $existing
+     * @param array<string,mixed>|null $existing the stored entry, if any
+     * @param string $mode
      * @param array<string,bool> $seen
      * @param-out array<string,bool> $seen
      * @return array<string,mixed>
@@ -271,6 +323,7 @@ class ilSeoRedirectCsv
     /**
      * @param array<string,mixed> $row
      * @param array<string,mixed> $entry
+     * @return bool
      */
     private function isUnchanged(array $row, array $entry): bool
     {
@@ -281,7 +334,13 @@ class ilSeoRedirectCsv
             && ((int) $row["is_active"] === 1) === $entry["active"];
     }
 
-    /** null: unknown spelling. An empty cell means active. */
+    /**
+     * null: unknown spelling. An empty cell means active.
+     *
+     * @param string $value
+     * @return bool|null null for a value that is none of the known spellings;
+     *     an empty cell means active
+     */
     private static function parseActive(string $value): ?bool
     {
         return match (strtolower($value)) {

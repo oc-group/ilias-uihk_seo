@@ -15,14 +15,24 @@ declare(strict_types=1);
 /** Not a GUI class: it must stay free of request and ilCtrl state to serve both editing surfaces. */
 class ilSeoMetadataEditor
 {
+    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
+    /** @var ilLanguage */
     private ilLanguage $lng;
 
+    /** @var ilSeo */
     private ilSeo $seo;
 
+    /** @var ilSeoMetadataFields */
     private ilSeoMetadataFields $fields;
 
+    /**
+     * @param ilSeoPlugin $plugin
+     * @param ilLanguage $lng
+     * @param ilSeo $seo
+     * @return void
+     */
     public function __construct(ilSeoPlugin $plugin, ilLanguage $lng, ilSeo $seo)
     {
         $this->plugin = $plugin;
@@ -33,8 +43,10 @@ class ilSeoMetadataEditor
 
     /**
      * decode() reads back exactly this order: change one, change the other.
+     *
      * @param array{permalink: string, title: string, description: string, note: string} $values
-     * @param array<string,mixed>|null $seo_data
+     * @param array<string,mixed>|null $seo_data stored row, null when the
+     *     target has none yet
      * @return ILIAS\UI\Component\Input\Container\Form\FormInput[]
      */
     public function inputs(array $values, ?array $seo_data): array
@@ -50,8 +62,12 @@ class ilSeoMetadataEditor
 
     /**
      * A switched-off index group keeps the stored priority/frequency instead of resetting them.
-     * @param array<int|string,mixed> $data
-     * @param array<string,mixed>|null $existing_seo_data
+     *
+     * @param array<int|string,mixed> $data as returned by getData() on the form
+     *     or the modal
+     * @param array<string,mixed>|null $existing_seo_data stored row, null when
+     *     the target has none yet, used only as the priority/frequency fallback
+     *     while the index group is off
      * @return array{permalink: string, title: string, description: string, robots: string, priority: int, frequency: string}
      */
     public function decode(array $data, ?array $existing_seo_data): array
@@ -78,7 +94,7 @@ class ilSeoMetadataEditor
     }
 
     /**
-     * @param array<string,mixed>|null $seo_data
+     * @param array<string,mixed>|null $seo_data stored row
      * @return ILIAS\UI\Component\Input\Container\Form\FormInput[]
      */
     public function inputsForRow(?array $seo_data): array
@@ -88,8 +104,10 @@ class ilSeoMetadataEditor
 
     /**
      * Verbatim: a suggestion must never overwrite what is saved.
-     * @param array<string,mixed>|null $seo_data
-     * @return array{permalink: string, title: string, description: string, note: string}
+     *
+     * @param array<string,mixed>|null $seo_data stored row
+     * @return array{permalink: string, title: string, description: string,
+     *     note: string}
      */
     private static function storedValues(?array $seo_data): array
     {
@@ -101,12 +119,19 @@ class ilSeoMetadataEditor
         ];
     }
 
-    /** @param array<string,mixed>|null $seo_data */
+    /**
+     * @param array<string,mixed>|null $seo_data stored row, null when the
+     *     target has none yet
+     * @return string
+     */
     public function submitLabel(?array $seo_data): string
     {
         return $this->fields->submitLabel($seo_data);
     }
 
+    /**
+     * @return ILIAS\UI\Component\MessageBox\MessageBox
+     */
     public function pendingHomepageNotice(): ILIAS\UI\Component\MessageBox\MessageBox
     {
         global $DIC;
@@ -114,7 +139,18 @@ class ilSeoMetadataEditor
         return $DIC->ui()->factory()->messageBox()->info($this->plugin->txt("homepage_pending_notice"));
     }
 
-    /** $object is null once its ref_id stops resolving. */
+    /**
+     * $object is null once its ref_id stops resolving.
+     *
+     * @param int $ref_id
+     * @param int $secondary_value secondary_id of the edited row, 0 for the
+     *     object itself
+     * @param string $db_lang language of the edited row, "-" for the
+     *     default-language one
+     * @param ilObject|null $object the row's object, null when its ref_id no
+     *     longer resolves
+     * @return ILIAS\UI\Component\Item\Standard
+     */
     public function head(
         int $ref_id,
         int $secondary_value,
@@ -132,7 +168,17 @@ class ilSeoMetadataEditor
 
     /**
      * The row is required: null is a real state (no row yet), not "not passed".
-     * @param array<string,mixed>|null $seo_data
+     *
+     * @param int $ref_id
+     * @param int $secondary_value secondary_id of the edited row, 0 for the
+     *     object itself
+     * @param string $db_lang language of the edited row, "-" for the
+     *     default-language one
+     * @param ilObject|null $object the row's object, null when its ref_id no
+     *     longer resolves
+     * @param array<string,mixed>|null $seo_data the row, null when the target
+     *     has none yet
+     * @return ILIAS\UI\Component\Item\Standard
      */
     public function headFromRow(
         int $ref_id,
@@ -162,7 +208,10 @@ class ilSeoMetadataEditor
 
     /**
      * Sub-fields keep their last value, so re-enabling the group never submits empty required fields.
-     * @param array<string,mixed>|null $seo_data
+     *
+     * @param array<string,mixed>|null $seo_data stored row, null when the
+     *     target has none yet
+     * @return ILIAS\UI\Component\Input\Field\OptionalGroup
      */
     private function indexInput(?array $seo_data): ILIAS\UI\Component\Input\Field\OptionalGroup
     {
@@ -174,7 +223,12 @@ class ilSeoMetadataEditor
         $frequency = ilSeoFrequency::normalize((string) ($seo_data["frequency"] ?? ""));
         $priority = ilSeoPriority::normalize((int) ($seo_data["priority"] ?? ilSeoPriority::DEFAULT_VALUE));
 
-        /** @psalm-suppress InvalidArgument */
+        /**
+         * @psalm-suppress InvalidArgument ilSeoPriority::options() keys are int
+         *     (PHP numeric-string key coercion); select()'s declared
+         *     array<string,string> is Psalm-only, PHPStan agrees this is fine
+         *     (see ilSeoPriority::options()).
+         */
         return $field_factory->optionalGroup(
             [
                 $field_factory->select(
@@ -207,7 +261,10 @@ class ilSeoMetadataEditor
 
     /**
      * Outside the index group: a page excluded from the index still passes link equity.
-     * @param array<string,mixed>|null $seo_data
+     *
+     * @param array<string,mixed>|null $seo_data stored row, null when the
+     *     target has none yet
+     * @return ILIAS\UI\Component\Input\Field\Checkbox
      */
     private function followInput(?array $seo_data): ILIAS\UI\Component\Input\Field\Checkbox
     {
@@ -221,7 +278,14 @@ class ilSeoMetadataEditor
             ->withValue(ilSeoRobots::follows((string) ($seo_data["robots"] ?? "")));
     }
 
-    /** @param array<string,mixed>|null $seo_data */
+    /**
+     * @param int $ref_id
+     * @param ilObject|null $object
+     * @param int $secondary_value secondary_id of the edited row, 0 for the
+     *     object itself
+     * @param array<string,mixed>|null $seo_data stored row
+     * @return string
+     */
     private function headTitle(int $ref_id, ?ilObject $object, int $secondary_value, ?array $seo_data): string
     {
         $seo_title = (string) ($seo_data["title"] ?? "");
@@ -235,7 +299,13 @@ class ilSeoMetadataEditor
         return $fallback !== "" ? $fallback : "#" . $ref_id;
     }
 
-    /** @return array<string,string> */
+    /**
+     * @param string $obj_type
+     * @param int $secondary_value secondary_id of the edited row, 0 for the
+     *     object itself
+     * @param ilObject|null $object
+     * @return array<string,string>
+     */
     private function contextProperties(string $obj_type, int $secondary_value, ?ilObject $object): array
     {
         $properties = [];
@@ -252,12 +322,21 @@ class ilSeoMetadataEditor
         return $properties;
     }
 
+    /**
+     * @param string $obj_type
+     * @return string
+     */
     private function typeLabel(string $obj_type): string
     {
         return $obj_type !== "" ? $this->lng->txt("obj_{$obj_type}") : "";
     }
 
-    /** The default-language row is stored under a sentinel, not under its own code. */
+    /**
+     * The default-language row is stored under a sentinel, not under its own code.
+     *
+     * @param string $db_lang
+     * @return string
+     */
     private function displayLanguage(string $db_lang): string
     {
         return $db_lang === "-" ? ilSeoLanguage::getDefaultLang() : $db_lang;

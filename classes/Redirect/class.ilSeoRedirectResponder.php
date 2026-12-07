@@ -15,7 +15,16 @@ declare(strict_types=1);
 /** Database only: ILIAS is not initialised. */
 final class ilSeoRedirectResponder
 {
-    /** A failing lookup (e.g. missing table before the update) must not take permalinks down. */
+    /**
+     * A failing lookup (e.g. missing table before the update) must not take permalinks down.
+     *
+     * @param ilDBInterface $db
+     * @param string $page the requested path as go.php holds it
+     * @param string $query the visitor's query string, rewrite pair removed
+     * @param string $http_path the installation's base address
+     * @param string $ilias_root absolute path of the ILIAS root, for the 410 page
+     * @return void
+     */
     public static function answer(
         ilDBInterface $db,
         string $page,
@@ -49,7 +58,12 @@ final class ilSeoRedirectResponder
         exit;
     }
 
-    /** Falls back to a plain 410 if ILIAS cannot be initialised. */
+    /**
+     * Falls back to a plain 410 if ILIAS cannot be initialised.
+     *
+     * @param string $ilias_root
+     * @return never
+     */
     private static function respondGone(string $ilias_root): never
     {
         try {
@@ -65,7 +79,13 @@ final class ilSeoRedirectResponder
         exit;
     }
 
-    /** The page wins over any redirect. */
+    /**
+     * The page wins over any redirect.
+     *
+     * @param ilDBInterface $db
+     * @param string $page the requested path as go.php holds it
+     * @return bool
+     */
     private static function isLivePermalink(ilDBInterface $db, string $page): bool
     {
         $slug = trim(mb_strtolower($page, "UTF-8"), "/");
@@ -87,6 +107,11 @@ final class ilSeoRedirectResponder
         return $db->fetchAssoc($res) !== null;
     }
 
+    /**
+     * @param string $destination
+     * @param string $http_path
+     * @return string
+     */
     public static function location(string $destination, string $http_path): string
     {
         $destination = preg_replace("/[\\x00-\\x1f\\x7f]/", "", $destination) ?? "";

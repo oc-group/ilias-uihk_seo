@@ -17,6 +17,10 @@ namespace ilSeo\ObjectHandlers;
 /** "resume" lets the presentation resolve its own current page when none is addressed. */
 class LearningModuleHandler extends AbstractHandler
 {
+    /**
+     * @param int $secondary_id
+     * @return void
+     */
     public function prepareGotoDispatch(int $secondary_id): void
     {
         $_GET["baseClass"] = \ilLMPresentationGUI::class;
@@ -28,7 +32,11 @@ class LearningModuleHandler extends AbstractHandler
         }
     }
 
-    /** Core's default "continue" resumes the user's last position: never rewrite it. */
+    /**
+     * Core's default "continue" resumes the user's last position: never rewrite it.
+     *
+     * @return string
+     */
     public function getDefaultViewCmd(): string
     {
         return "view";
@@ -58,7 +66,13 @@ class LearningModuleHandler extends AbstractHandler
         return [\ilLMPresentationGUI::class, "resume"];
     }
 
-    /** Same check as core: inactive pages render a placeholder instead of content. */
+    /**
+     * Same check as core: inactive pages render a placeholder instead of content.
+     *
+     * @param int $secondary_id
+     * @param int $user_id
+     * @return bool
+     */
     public function isPageReachable(int $secondary_id, int $user_id): bool
     {
         if ($secondary_id === 0 || \ilLMObject::_lookupType($secondary_id) !== "pg") {
@@ -73,7 +87,13 @@ class LearningModuleHandler extends AbstractHandler
         );
     }
 
-    /** The mode argument matters: the default CHAPTER_TITLE returns the parent chapter's title. */
+    /**
+     * The mode argument matters: the default CHAPTER_TITLE returns the parent chapter's title.
+     *
+     * @param int $secondary_id
+     * @param string $lang
+     * @return string
+     */
     public function itemTitle(int $secondary_id, string $lang): string
     {
         $lm_id = \ilLMObject::_lookupContObjID($secondary_id);
@@ -106,7 +126,9 @@ class LearningModuleHandler extends AbstractHandler
 
     /**
      * "lm_data.last_update" is not written on edits, so the COPage date is used.
+     *
      * @param int[] $secondary_ids
+     * @param string $lang
      * @return array<int, string>
      */
     public function lastChangesFor(array $secondary_ids, string $lang): array
@@ -114,7 +136,13 @@ class LearningModuleHandler extends AbstractHandler
         return $this->copageLastChanges($this->obj_type, $secondary_ids, $lang);
     }
 
-    /** Core's shapes: pg/<page>_<ref> and st/<chapter>_<ref>. */
+    /**
+     * Core's shapes: pg/<page>_<ref> and st/<chapter>_<ref>.
+     *
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @return string
+     */
     public function coreGotoUrl(int $ref_id, int $secondary_id): string
     {
         $type = $secondary_id === 0 ? "" : \ilLMObject::_lookupType($secondary_id);

@@ -17,11 +17,16 @@ use ilSeo\ObjectHandlers\HandlerFactory;
 /** Not a GUI class: reads neither the request nor ilCtrl state. */
 class ilSeoInitialValues
 {
-    /** Cycle guard: getParentId() detects no cycles. */
+    /** @var int cycle guard: levels the permalink walk may climb, since ilTree::getParentId() detects no cycles */
     private const CONTAINER_MAX_DEPTH = 20;
 
+    /** @var ilSeo */
     private ilSeo $seo;
 
+    /**
+     * @param ilSeo $seo
+     * @return void
+     */
     public function __construct(ilSeo $seo)
     {
         $this->seo = $seo;
@@ -29,8 +34,16 @@ class ilSeoInitialValues
 
     /**
      * A secondary row never takes the object's description, which summarises the whole object.
-     * @param array<string,mixed>|null $seo_data
-     * @return array{permalink: string, title: string, description: string, note: string}
+     *
+     * @param array<string,mixed>|null $seo_data row for the edited target, null
+     *     when unsaved
+     * @param ilObject $object
+     * @param int $secondary_value secondary_id of the edited target, 0 for the
+     *     object itself
+     * @param string $db_lang language of the edited row, "-" for the
+     *     default-language one
+     * @return array{permalink: string, title: string, description: string,
+     *     note: string}
      */
     public function initialValues(?array $seo_data, ilObject $object, int $secondary_value, string $db_lang): array
     {
@@ -53,7 +66,12 @@ class ilSeoInitialValues
         ];
     }
 
-    /** Not getDescription(), which cuts at 128 chars; the field limit counts bytes. */
+    /**
+     * Not getDescription(), which cuts at 128 chars; the field limit counts bytes.
+     *
+     * @param ilObject $object
+     * @return string
+     */
     private function targetDescription(ilObject $object): string
     {
         return mb_strcut(
@@ -63,6 +81,14 @@ class ilSeoInitialValues
         );
     }
 
+    /**
+     * @param ilObject $object
+     * @param int $secondary_value secondary_id of the edited target, 0 for the
+     *     object itself
+     * @param string $db_lang language of the edited row, "-" for the
+     *     default-language one
+     * @return string
+     */
     private function targetTitle(ilObject $object, int $secondary_value, string $db_lang): string
     {
         return $secondary_value === 0
@@ -72,6 +98,12 @@ class ilSeoInitialValues
 
     /**
      * Leaf is targetTitle(): for secondary rows the object title is already the prefix.
+     *
+     * @param ilObject $object
+     * @param int $secondary_value secondary_id of the edited target, 0 for the
+     *     object itself
+     * @param string $db_lang language of the edited row, "-" for the
+     *     default-language one
      * @return array{permalink: string, note: string}
      */
     private function suggestedPermalink(ilObject $object, int $secondary_value, string $db_lang): array
@@ -106,7 +138,12 @@ class ilSeoInitialValues
         return ["permalink" => $permalink, "note" => $note];
     }
 
-    /** Over the limit withValue() throws. Cutting is safe only because a suggestion is not published yet. */
+    /**
+     * Over the limit withValue() throws. Cutting is safe only because a suggestion is not published yet.
+     *
+     * @param string $permalink already normalized, may be ""
+     * @return string
+     */
     private static function fit(string $permalink): string
     {
         if (strlen($permalink) <= ilSeoMetadataFields::PERMALINK_MAX_LENGTH) {
@@ -118,7 +155,17 @@ class ilSeoInitialValues
         );
     }
 
-    /** A homepage ancestor stops the walk with an empty prefix. */
+    /**
+     * A homepage ancestor stops the walk with an empty prefix.
+     *
+     * @param int $ref_id
+     * @param int $secondary_value secondary_id of the edited target, 0 for the
+     *     object itself
+     * @param string $db_lang language of the edited row, "-" for the
+     *     default-language one
+     * @return string a valid, "/"-terminated permalink, or "" when there is
+     *     none or the nearest configured ancestor is the homepage
+     */
     private function containerPermalink(int $ref_id, int $secondary_value, string $db_lang): string
     {
         global $DIC;
@@ -153,7 +200,14 @@ class ilSeoInitialValues
         return "";
     }
 
-    /** null (no row: keep climbing) and "" (homepage: stop here) must stay distinguishable. */
+    /**
+     * null (no row: keep climbing) and "" (homepage: stop here) must stay distinguishable.
+     *
+     * @param int $ref_id
+     * @param string $db_lang "-" for the default-language row
+     * @return string|null a valid, "/"-terminated permalink; "" for the
+     *     homepage; or null when no row exists
+     */
     private function objectPermalink(int $ref_id, string $db_lang): ?string
     {
         $row = $this->seo->fetchById($ref_id, 0, $db_lang);

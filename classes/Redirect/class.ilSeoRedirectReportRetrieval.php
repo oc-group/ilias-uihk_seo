@@ -22,16 +22,30 @@ class ilSeoRedirectReportRetrieval implements DataRetrieval
     /** @var array<int,array<string,mixed>> */
     private array $lines;
 
+    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
-    /** @param array<int,array<string,mixed>> $lines */
+    /**
+     * @param array<int,array<string,mixed>> $lines
+     * @param ilSeoPlugin $plugin
+     * @return void
+     */
     public function __construct(array $lines, ilSeoPlugin $plugin)
     {
         $this->lines = $lines;
         $this->plugin = $plugin;
     }
 
-    /** @param string[] $visible_column_ids */
+    /**
+     * @param DataRowBuilder $row_builder
+     * @param string[] $visible_column_ids
+     * @param Range $range
+     * @param Order $order
+     * @param mixed $additional_viewcontrol_data unused
+     * @param mixed $filter_data unused
+     * @param mixed $additional_parameters unused
+     * @return \Generator
+     */
     public function getRows(
         DataRowBuilder $row_builder,
         array $visible_column_ids,
@@ -59,6 +73,12 @@ class ilSeoRedirectReportRetrieval implements DataRetrieval
         }
     }
 
+    /**
+     * @param mixed $additional_viewcontrol_data unused
+     * @param mixed $filter_data unused
+     * @param mixed $additional_parameters unused
+     * @return int
+     */
     public function getTotalRowCount(
         mixed $additional_viewcontrol_data,
         mixed $filter_data,
@@ -67,7 +87,11 @@ class ilSeoRedirectReportRetrieval implements DataRetrieval
         return count($this->lines);
     }
 
-    /** @param array<int,string> $message */
+    /**
+     * @param ilSeoPlugin $plugin
+     * @param array<int,string> $message language key and optional value
+     * @return string
+     */
     public static function message(ilSeoPlugin $plugin, array $message): string
     {
         $text = $plugin->txt($message[0]);

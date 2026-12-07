@@ -16,6 +16,11 @@ use ILIAS\Data\Meta\Html\Tag;
 
 class ilSeoLinkTag extends Tag
 {
+    /**
+     * @param string $rel
+     * @param string $href
+     * @param string $hreflang
+     */
     public function __construct(
         protected string $rel,
         protected string $href,
@@ -23,6 +28,9 @@ class ilSeoLinkTag extends Tag
     ) {
     }
 
+    /**
+     * @return string
+     */
     public function toHtml(): string
     {
         $rel = ilSeoEscape::html($this->rel);

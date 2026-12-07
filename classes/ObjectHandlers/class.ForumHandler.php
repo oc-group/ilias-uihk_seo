@@ -16,6 +16,10 @@ namespace ilSeo\ObjectHandlers;
 
 class ForumHandler extends AbstractHandler
 {
+    /**
+     * @param int $secondary_id
+     * @return void
+     */
     public function prepareGotoDispatch(int $secondary_id): void
     {
         $_GET["baseClass"] = \ilRepositoryGUI::class;
@@ -29,7 +33,12 @@ class ForumHandler extends AbstractHandler
         $_GET[$param] = $secondary_id;
     }
 
-    /** cmdNode priming, because a redirect would drop thr_pk. Must run before ILIAS finishes initializing. */
+    /**
+     * cmdNode priming, because a redirect would drop thr_pk. Must run before ILIAS finishes initializing.
+     *
+     * @param int $secondary_id
+     * @return void
+     */
     public function finalizeGotoDispatch(int $secondary_id): void
     {
         $_GET["cmdNode"] = \ilSeoInitialisation::buildCidPath([
@@ -51,7 +60,13 @@ class ForumHandler extends AbstractHandler
         return [[\ilRepositoryGUI::class, \ilObjForumGUI::class], "viewThread"];
     }
 
-    /** The stored subject is entity-encoded and this lookup does not decode it. */
+    /**
+     * The stored subject is entity-encoded and this lookup does not decode it.
+     *
+     * @param int $secondary_id
+     * @param string $lang
+     * @return string
+     */
     public function itemTitle(int $secondary_id, string $lang): string
     {
         return html_entity_decode(\ilObjForum::_lookupThreadSubject($secondary_id), ENT_QUOTES, "UTF-8");
@@ -59,7 +74,9 @@ class ForumHandler extends AbstractHandler
 
     /**
      * thr_update stays NULL, so the newest activated post dates the thread.
+     *
      * @param int[] $secondary_ids
+     * @param string $lang
      * @return array<int, string>
      */
     public function lastChangesFor(array $secondary_ids, string $lang): array
@@ -77,7 +94,13 @@ class ForumHandler extends AbstractHandler
         return self::toDateMap($db, $res, "pos_thr_fk");
     }
 
-    /** Legacy target read by ilObjForumGUI::_goto(): frm_<ref_id>_<thread_id>. */
+    /**
+     * Legacy target read by ilObjForumGUI::_goto(): frm_<ref_id>_<thread_id>.
+     *
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @return string
+     */
     public function coreGotoUrl(int $ref_id, int $secondary_id): string
     {
         if ($secondary_id === 0) {

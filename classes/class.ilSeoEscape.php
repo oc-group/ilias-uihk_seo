@@ -14,6 +14,10 @@ declare(strict_types=1);
 
 class ilSeoEscape
 {
+    /**
+     * @param string $value
+     * @return string
+     */
     public static function html(string $value): string
     {
         return str_replace(
@@ -23,6 +27,10 @@ class ilSeoEscape
         );
     }
 
+    /**
+     * @param string $value
+     * @return string
+     */
     public static function inertText(string $value): string
     {
         return str_replace(["<", ">", "\"", "'"], "", $value);

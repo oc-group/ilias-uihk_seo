@@ -17,61 +17,82 @@ declare(strict_types=1);
  */
 class ilSeoOverviewGUI implements ilCtrlSecurityInterface
 {
+    /** @var string show the Overview screen command */
     public const CMD_SHOW = "show";
 
+    /** @var string session key for the Overview screen's KS Filter (ilUIFilterService) */
     public const FILTER_ID = "uihk_seo_pages_filter";
 
+    /** @var string edit page command */
     public const CMD_PAGE_EDIT = "editPage";
 
+    /** @var string update page command */
     public const CMD_PAGE_UPDATE = "updatePage";
 
+    /** @var string show mass edit command */
     public const CMD_SHOW_MASS_EDIT = "showMassEdit";
 
+    /** @var string apply mass edit command */
     public const CMD_APPLY_MASS_EDIT = "applyMassEdit";
 
+    /** @var string show mass delete command */
     public const CMD_SHOW_MASS_DELETE = "showMassDelete";
 
+    /** @var string apply mass delete command */
     public const CMD_APPLY_MASS_DELETE = "applyMassDelete";
 
+    /** @var string delete page request command */
     public const CMD_PAGE_DELETE_REQUEST = "deletePageRequest";
 
+    /** @var string delete page command */
     public const CMD_PAGE_DELETE = "deletePage";
 
-    /**
-     * Enforced again by applyMassEdit().
-     * @var string[]
-     */
+    /** @var string[] offered by the mass-edit form and enforced again by applyMassEdit() */
     private const MASS_EDIT_INDEX_OPTIONS = ["index", "noindex"];
 
     /** @var string[] */
     private const MASS_EDIT_FOLLOW_OPTIONS = ["follow", "nofollow"];
 
+    /** @var ilCtrlInterface */
     protected ilCtrlInterface $ctrl;
 
+    /** @var ilLanguage */
     protected ilLanguage $lng;
 
+    /** @var ilGlobalTemplateInterface */
     protected ilGlobalTemplateInterface $tpl;
 
+    /** @var \ILIAS\UI\Factory */
     protected \ILIAS\UI\Factory $factory;
 
+    /** @var \ILIAS\UI\Renderer */
     protected \ILIAS\UI\Renderer $renderer;
 
+    /** @var \ILIAS\HTTP\Services */
     protected \ILIAS\HTTP\Services $http;
 
+    /** @var \ILIAS\Refinery\Factory */
     protected \ILIAS\Refinery\Factory $refinery;
 
+    /** @var ilUIService */
     protected ilUIService $ui_service;
 
+    /** @var ilSeoPlugin */
     protected ilSeoPlugin $plugin;
 
+    /** @var ilSeo */
     protected ilSeo $seo;
 
+    /** @var ilSeoMetadataEditor */
     protected ilSeoMetadataEditor $editor;
 
+    /** @var ilSeoOverviewTableGUI */
     protected ilSeoOverviewTableGUI $pages_table;
 
+    /** @var ilSeoGUIRequest */
     protected ilSeoGUIRequest $request;
 
+    /** @var ilSeoSettings */
     protected ilSeoSettings $settings;
 
     public function __construct()
@@ -97,7 +118,9 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
 
     /**
      * Every command lists or changes all pages; the switch is the allowlist for $this->$cmd().
-     * @throws ilException
+     *
+     * @throws ilException if command is not known
+     * @return void
      */
     public function executeCommand(): void
     {
@@ -159,7 +182,11 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         return [];
     }
 
-    /** The permalink script is registered here: the async row modal cannot do it. */
+    /**
+     * The permalink script is registered here: the async row modal cannot do it.
+     *
+     * @return void
+     */
     public function show(): void
     {
         ilSeoMetadataFields::injectPermalinkAssets($this->tpl);
@@ -274,7 +301,10 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         ];
     }
 
-    /** @return string[] */
+    /**
+     * @param string $param_name
+     * @return string[]
+     */
     private function retrieveRowIds(string $param_name): array
     {
         $query = $this->http->wrapper()->query();
@@ -301,7 +331,11 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         return $joined !== "" ? explode(",", $joined) : [];
     }
 
-    /** Ids arrive comma-joined from show(). */
+    /**
+     * Ids arrive comma-joined from show().
+     *
+     * @return void
+     */
     protected function showMassEdit(): void
     {
         $ids = $this->retrieveCommaJoinedIds();
@@ -315,6 +349,9 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         $this->tpl->setContent($form->getHTML());
     }
 
+    /**
+     * @return void
+     */
     protected function showMassDelete(): void
     {
         $ids = $this->retrieveCommaJoinedIds();
@@ -341,6 +378,9 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         $this->tpl->setContent($form->getHTML());
     }
 
+    /**
+     * @return void
+     */
     protected function applyMassDelete(): void
     {
         $post = $this->http->wrapper()->post();
@@ -363,6 +403,9 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         $this->ctrl->redirect($this, self::CMD_SHOW);
     }
 
+    /**
+     * @return never
+     */
     public function deletePageRequest(): void
     {
         $query = $this->http->wrapper()->query();
@@ -392,6 +435,9 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         exit;
     }
 
+    /**
+     * @return void
+     */
     public function deletePage(): void
     {
         $query = $this->http->wrapper()->query();
@@ -416,7 +462,11 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         $this->ctrl->redirect($this, self::CMD_SHOW);
     }
 
-    /** Row identity arrives through the action's row-id token. */
+    /**
+     * Row identity arrives through the action's row-id token.
+     *
+     * @return void
+     */
     public function editPage(): void
     {
         $query = $this->http->wrapper()->query();
@@ -482,7 +532,8 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
 
     /**
      * ilSelectInputGUI preselects the first option, so the empty "unchanged" entry must lead.
-     * @param array<string,string> $options
+     *
+     * @param array<string,string> $options value => label
      * @return array<string,string>
      */
     private function withUnchangedOption(array $options): array
@@ -504,7 +555,10 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         return $labels;
     }
 
-    /** @param string[] $ids */
+    /**
+     * @param string[] $ids
+     * @return ilPropertyFormGUI
+     */
     protected function initMassEditForm(array $ids): ilPropertyFormGUI
     {
         $form = new ilPropertyFormGUI();
@@ -546,12 +600,23 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         return $form;
     }
 
-    /** SEO rows outlive their object and must stay editable and deletable. */
+    /**
+     * SEO rows outlive their object and must stay editable and deletable.
+     *
+     * @param int $ref_id
+     * @return ilObject|null
+     */
     private function resolveRowObject(int $ref_id): ?ilObject
     {
         return ilObjectFactory::getInstanceByRefId($ref_id, false);
     }
 
+    /**
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang
+     * @return void
+     */
     private function primeRowParameters(int $ref_id, int $secondary_id, string $lang): void
     {
         // Prefixed: "ref_id" is ilCtrl routing and "lang" switches the UI language.
@@ -560,6 +625,9 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         $this->ctrl->setParameter($this, "seo_lang", $lang);
     }
 
+    /**
+     * @return void
+     */
     public function updatePage(): void
     {
         $request = $this->http->request();
@@ -640,7 +708,12 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
 
     /**
      * The async modal cannot be reopened by redirect, so both answers return to the list.
+     *
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang
      * @param array{permalink: string, title: string, description: string, robots: string, priority: int, frequency: string} $values
+     * @return void
      */
     private function routeToHomepageConfirmation(int $ref_id, int $secondary_id, string $lang, array $values): void
     {
@@ -667,13 +740,22 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         );
     }
 
-    /** @param string[] $options */
+    /**
+     * @param string $value submitted value
+     * @param string[] $options the values the form declares
+     * @return bool
+     */
     private function isValidMassEditOption(string $value, array $options): bool
     {
         return $value === "" || in_array($value, $options, true);
     }
 
-    /** The column is an integer, so fractional values are rejected, not truncated. */
+    /**
+     * The column is an integer, so fractional values are rejected, not truncated.
+     *
+     * @param string $priority submitted value
+     * @return bool
+     */
     private function isValidMassEditPriority(string $priority): bool
     {
         if ($priority === "") {
@@ -689,6 +771,13 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         return $value >= ilSeoPriority::MIN && $value <= ilSeoPriority::MAX;
     }
 
+    /**
+     * @param string $index submitted value
+     * @param string $follow submitted value
+     * @param string $priority submitted value
+     * @param string $frequency submitted value
+     * @return bool
+     */
     private function isValidMassEditRequest(
         string $index,
         string $follow,
@@ -703,7 +792,12 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
 
     /**
      * null means "leave unchanged".
-     * @param array<string,mixed> $row
+     *
+     * @param array<string,mixed> $row current row (needs "robots")
+     * @param string $index "index"/"noindex", or "" to leave unchanged
+     * @param string $follow "follow"/"nofollow", or "" to leave unchanged
+     * @param string $priority new priority, or "" to leave unchanged
+     * @param string $frequency new frequency, or "" to leave unchanged
      * @return array{robots: string|null, priority: int|null, frequency: string|null}
      */
     private function resolveMassEditUpdates(
@@ -734,6 +828,14 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         ];
     }
 
+    /**
+     * @param string $id row key as submitted, in encodeRowId() form
+     * @param string $index "index"/"noindex", or "" to leave unchanged
+     * @param string $follow "follow"/"nofollow", or "" to leave unchanged
+     * @param string $priority new priority, or "" to leave unchanged
+     * @param string $frequency new frequency, or "" to leave unchanged
+     * @return bool false when the row no longer exists and was skipped
+     */
     private function applyMassEditToRow(
         string $id,
         string $index,
@@ -765,6 +867,9 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         return true;
     }
 
+    /**
+     * @return void
+     */
     protected function applyMassEdit(): void
     {
         $ids = $this->request->getIds();

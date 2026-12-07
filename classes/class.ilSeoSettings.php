@@ -14,33 +14,52 @@ declare(strict_types=1);
 
 final class ilSeoSettings
 {
+    /** @var string ilSetting module every key below is stored under */
     public const MODULE = "plugin_" . ilSeoPlugin::PLUGIN_ID;
 
+    /** @var string site name published in the og:site_name tag */
     private const KEY_WEB_TITLE = "web_title";
 
-    /** JSON: {"default": string, "secondary": string[]} */
+    /** @var string JSON object: {"default": string, "secondary": string[]} */
     private const KEY_LANGUAGES = "seo_langs";
 
+    /** @var ilSetting */
     private ilSetting $store;
 
-    /** ilSetting caches per module, so repeated construction costs no query. */
+    /**
+     * ilSetting caches per module, so repeated construction costs no query.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->store = new ilSetting(self::MODULE);
     }
 
-    /** A stored "" bypasses ilSetting's default, so it is treated as unset. */
+    /**
+     * A stored "" bypasses ilSetting's default, so it is treated as unset.
+     *
+     * @return string
+     */
     public function getWebTitle(): string
     {
         return $this->getString(self::KEY_WEB_TITLE, ILIAS_HTTP_PATH);
     }
 
+    /**
+     * @param string $web_title
+     * @return void
+     */
     public function setWebTitle(string $web_title): void
     {
         $this->setString(self::KEY_WEB_TITLE, $web_title);
     }
 
-    /** Not validated: ilSeoLanguage::getDefaultLang() does that. */
+    /**
+     * Not validated: ilSeoLanguage::getDefaultLang() does that.
+     *
+     * @return string
+     */
     public function getDefaultLang(): string
     {
         $default = $this->languages()["default"] ?? "";
@@ -59,7 +78,11 @@ final class ilSeoSettings
         return array_values(array_filter($secondary, "is_string"));
     }
 
-    /** @param string[] $secondary */
+    /**
+     * @param string $default
+     * @param string[] $secondary
+     * @return void
+     */
     public function setLanguages(string $default, array $secondary): void
     {
         $config = [
@@ -78,11 +101,21 @@ final class ilSeoSettings
         return is_array($decoded) ? $decoded : [];
     }
 
+    /**
+     * @param string $key
+     * @param string $default
+     * @return string
+     */
     private function getString(string $key, string $default): string
     {
         return (string) $this->store->get($key, $default);
     }
 
+    /**
+     * @param string $key
+     * @param string $value
+     * @return void
+     */
     private function setString(string $key, string $value): void
     {
         $this->store->set($key, $value);

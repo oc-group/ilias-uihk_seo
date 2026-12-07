@@ -17,29 +17,44 @@ use ILIAS\Cron\Job\JobProvider;
 
 class ilSeoPlugin extends ilUserInterfaceHookPlugin implements JobProvider
 {
+    /** @var string */
     public const PLUGIN_ID = "seo";
 
+    /** @var string */
     public const PLUGIN_NAME = "Seo";
 
+    /** @var string */
     public const PLUGIN_DIR = "./Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/Seo";
 
+    /** @var string filesystem path to the plugin root, for include/require and file access */
     public const PLUGIN_FS_DIR = __DIR__ . "/..";
 
+    /** @var string */
     public const PREFIX = "ui_uihk_seo";
 
+    /** @var string */
     public const TABLE_DATA = "ui_uihk_seo_data";
 
+    /** @var string */
     public const TABLE_HISTORY = "ui_uihk_seo_history";
 
+    /** @var string */
     public const TABLE_REDIRECT = "ui_uihk_seo_redirect";
 
+    /** @var self|null */
     protected static ?self $instance = null;
 
+    /** @var ilLogger */
     public ilLogger $logger;
 
+    /** @var ilSeoRewriteRules */
     protected ilSeoRewriteRules $rules;
 
-    /** Rewrite rules are wired before the GlobalScreen guard: lifecycle hooks run without it. */
+    /**
+     * Rewrite rules are wired before the GlobalScreen guard: lifecycle hooks run without it.
+     *
+     * @return void
+     */
     protected function init(): void
     {
         global $DIC;
@@ -61,6 +76,9 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements JobProvider
         $this->provider_collection->setMetaBarProvider(new ilSeoMetaBarProvider($DIC, $this));
     }
 
+    /**
+     * @return self
+     */
     public static function getInstance(): self
     {
         global $DIC;
@@ -77,18 +95,30 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements JobProvider
         return self::$instance;
     }
 
-    /** Must match the plugin directory name. */
+    /**
+     * Must match the plugin directory name.
+     *
+     * @return string
+     */
     public function getPluginName(): string
     {
         return self::PLUGIN_NAME;
     }
 
+    /**
+     * @param string $name icon file name without the extension
+     * @return string
+     */
     public static function iconPath(string $name): string
     {
         return self::PLUGIN_DIR . "/templates/images/{$name}.svg";
     }
 
-    /** Each step stands alone: an exception here would abort the uninstall halfway. */
+    /**
+     * Each step stands alone: an exception here would abort the uninstall halfway.
+     *
+     * @return void
+     */
     protected function afterUninstall(): void
     {
         global $DIC;
@@ -150,7 +180,9 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements JobProvider
 
     /**
      * Throws because callers ignore the return value; the activation still stands.
-     * @throws ilException
+     *
+     * @throws ilException if the rewrite rules could not be written
+     * @return bool
      */
     public function activate(): bool
     {
@@ -168,7 +200,11 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements JobProvider
         return true;
     }
 
-    /** Not thrown: disabling must always work, and other exceptions become a fatal error. */
+    /**
+     * Not thrown: disabling must always work, and other exceptions become a fatal error.
+     *
+     * @return bool
+     */
     public function deactivate(): bool
     {
         if (!parent::deactivate()) {
@@ -182,7 +218,11 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements JobProvider
         return true;
     }
 
-    /** Leftover rules keep routing unknown paths to the plugin. */
+    /**
+     * Leftover rules keep routing unknown paths to the plugin.
+     *
+     * @return void
+     */
     private function reportRulesNotRemoved(): void
     {
         global $DIC;
@@ -199,7 +239,11 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements JobProvider
 
     /**
      * ILIAS raises "deleteReference" right before the ref_id is removed.
+     *
+     * @param string $a_component
+     * @param string $a_event
      * @param array<string, mixed> $a_parameter
+     * @return void
      */
     public function handleEvent(string $a_component, string $a_event, array $a_parameter): void
     {
@@ -223,6 +267,10 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements JobProvider
         return $instances;
     }
 
+    /**
+     * @param string $jobId
+     * @return CronJob
+     */
     public function getCronJobInstance(string $jobId): CronJob
     {
         foreach ($this->getCronJobInstances() as $cron_job) {

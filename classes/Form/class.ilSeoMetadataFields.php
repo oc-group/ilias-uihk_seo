@@ -15,28 +15,41 @@ declare(strict_types=1);
 /** Not a GUI class: it must stay free of request and ilCtrl state to be usable from any form. */
 class ilSeoMetadataFields
 {
-    /** Column width, in bytes. */
+    /** @var int bytes the permalink field accepts, the column's own width; public because ilSeoInitialValues fits its suggestion to it */
     public const PERMALINK_MAX_LENGTH = 255;
 
-    /** In bytes. */
+    /** @var int bytes the title field accepts, and the ceiling any preset title is cut to */
     private const TITLE_MAX_LENGTH = 250;
 
-    /** In bytes. */
+    /** @var int bytes the description field accepts; public because ilSeoInitialValues cuts its seed to it */
     public const DESCRIPTION_MAX_LENGTH = 250;
 
+    /** @var string the permalink field's own dedicated name */
     public const PERMALINK_KEY = "permalink";
 
+    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
+    /** @var ilLanguage */
     private ilLanguage $lng;
 
+    /**
+     * @param ilSeoPlugin $plugin
+     * @param ilLanguage $lng
+     * @return void
+     */
     public function __construct(ilSeoPlugin $plugin, ilLanguage $lng)
     {
         $this->plugin = $plugin;
         $this->lng = $lng;
     }
 
-    /** Full-page render only: addJavaScript() is discarded on async requests. */
+    /**
+     * Full-page render only: addJavaScript() is discarded on async requests.
+     *
+     * @param ilGlobalTemplateInterface $tpl
+     * @return void
+     */
     public static function injectPermalinkAssets(ilGlobalTemplateInterface $tpl): void
     {
         $tpl->addJavaScript(ilSeoPlugin::PLUGIN_DIR . "/templates/js/seo-permalink.js");
@@ -49,7 +62,9 @@ class ilSeoMetadataFields
 
     /**
      * The limit must not drop below stored rows (withValue() throws); empty means homepage.
+     *
      * @param array{permalink: string, title: string, description: string, note: string} $values
+     * @return ILIAS\UI\Component\Input\Field\Text
      */
     public function permalinkInput(array $values): ILIAS\UI\Component\Input\Field\Text
     {
@@ -93,7 +108,10 @@ class ilSeoMetadataFields
             ->withValue($values["permalink"]);
     }
 
-    /** @param array{permalink: string, title: string, description: string, note: string} $values */
+    /**
+     * @param array{permalink: string, title: string, description: string, note: string} $values
+     * @return ILIAS\UI\Component\Input\Field\Text
+     */
     public function titleInput(array $values): ILIAS\UI\Component\Input\Field\Text
     {
         global $DIC;
@@ -111,7 +129,9 @@ class ilSeoMetadataFields
 
     /**
      * No mb_strcut() needed: Textarea refuses an over-long value on save, not at build time.
+     *
      * @param array{permalink: string, title: string, description: string, note: string} $values
+     * @return ILIAS\UI\Component\Input\Field\Textarea
      */
     public function descriptionInput(array $values): ILIAS\UI\Component\Input\Field\Textarea
     {
@@ -126,7 +146,11 @@ class ilSeoMetadataFields
             ->withValue($values["description"]);
     }
 
-    /** @param array<string,mixed>|null $seo_data */
+    /**
+     * @param array<string,mixed>|null $seo_data row for the edited target, null
+     *     when unsaved
+     * @return string
+     */
     public function submitLabel(?array $seo_data): string
     {
         return $seo_data === null ? $this->lng->txt("save") : $this->plugin->txt("update");
@@ -134,7 +158,12 @@ class ilSeoMetadataFields
 
     /**
      * Without the note a suggested value looks like a saved one.
-     * @param array{alias: string, active: bool}|null $shortlink
+     *
+     * @param string $note lang key from ilSeoInitialValues::initialValues(), ""
+     *     for no note
+     * @param array{alias: string, active: bool}|null $shortlink the core
+     *     shortlink the value on screen collides with, null for none
+     * @return string
      */
     private function permalinkInfo(string $note, ?array $shortlink): string
     {

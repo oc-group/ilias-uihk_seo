@@ -67,7 +67,9 @@ final class ilSeoRedirectResponder
     private static function respondGone(string $ilias_root): never
     {
         try {
-            ilSeoInitialisation::bootIlias($ilias_root);
+            // Core resolves some asset paths relative to cwd.
+            chdir($ilias_root . "/public");
+            ilInitialisation::initILIAS();
             ilSeoInitialisation::respondGone();
         } catch (Throwable $e) {
             error_log("Seo: redirect 410 page not available: " . $e->getMessage());

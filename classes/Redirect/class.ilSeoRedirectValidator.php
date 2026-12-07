@@ -22,7 +22,7 @@ use ilSeo\ObjectHandlers\HandlerFactory;
  */
 class ilSeoRedirectValidator
 {
-    /** @var string[] legacy core link paths the web server leaves to core, as in the rewrite template */
+    /** @var string[] keep in step with the rewrite template */
     private const CORE_PASS_THROUGH = [
         "~^/?goto_.*_(wiki_wpage.*|usr_[a-z]+|[a-z]+_[0-9]+.*)\.html$~",
         "~^/?[^/]*_user_~",
@@ -154,13 +154,7 @@ class ilSeoRedirectValidator
     }
 
     /**
-     * A first segment core owns ("go": the web server hands the whole subtree to
-     * core, so go.php never sees it) cannot be a redirect source, with a query
-     * string or as a prefix rule either. So is a legacy core link (goto_*.html,
-     * <client>_user_<login>), which the web server leaves to core. The plugin's own error pages
-     * (ilSeoPermalink::RESERVED_PERMALINKS, "/404", "/410") are refused as an
-     * exact source.
-     * @param string $source normalised
+     * The web server never hands these sources to the plugin.
      * @return array<int,array<int,string>>
      */
     private function reservedErrors(string $source): array

@@ -17,31 +17,21 @@ use ILIAS\Data\Range;
 use ILIAS\UI\Component\Table\DataRetrieval;
 use ILIAS\UI\Component\Table\DataRowBuilder;
 
-/**
- * KS DataRetrieval for ilSeoOverviewTableGUI: the filtered query behind the
- * Overview table and the column shape its rows are built from.
- */
 class ilSeoOverviewDataRetrieval implements DataRetrieval
 {
-    /** @var ilDBInterface */
     private ilDBInterface $db;
 
-    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
-    /** @var ilLanguage */
     private ilLanguage $lng;
 
-    /** @var array<string,mixed> lang/robots/frequency, "" meaning "all" */
+    /**
+     * "" means "all".
+     * @var array<string,mixed>
+     */
     private array $filter;
 
-    /**
-     * @param ilDBInterface $db
-     * @param ilSeoPlugin $plugin
-     * @param ilLanguage $lng
-     * @param array<string,mixed> $filter
-     * @return void
-     */
+    /** @param array<string,mixed> $filter */
     public function __construct(ilDBInterface $db, ilSeoPlugin $plugin, ilLanguage $lng, array $filter)
     {
         $this->db = $db;
@@ -51,13 +41,9 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
     }
 
     /**
-     * @param DataRowBuilder $row_builder
      * @param string[] $visible_column_ids
-     * @param Range $range
-     * @param Order $order
      * @param ?array<string,mixed> $filter_data
      * @param ?array<string,mixed> $additional_parameters
-     * @return \Generator
      */
     public function getRows(
         DataRowBuilder $row_builder,
@@ -86,14 +72,12 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
             $rows[] = $row;
         }
 
-        // Classifying costs an RBAC check and a reachability lookup per row, so
-        // it is skipped entirely while the column is hidden.
+        // Per-row RBAC and reachability checks: skipped while the column is hidden.
         $verdicts = in_array(ilSeoOverviewTableGUI::COL_SITEMAP_STATUS, $visible_column_ids, true)
             ? (new ilSeoSitemapStatus())->classify($rows)
             : [];
 
-        // Duplicate sets span the whole table, not just this page: hiding the
-        // column only skips the two GROUP BY queries, not their scan.
+        // Duplicate sets span the whole table; hiding the column skips the queries.
         $duplicates = in_array(ilSeoOverviewTableGUI::COL_DUPLICATE, $visible_column_ids, true)
             ? (new ilSeoOverviewDuplicates($this->db))->classify($rows)
             : [];
@@ -106,24 +90,13 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
         }
     }
 
-    /**
-     * Encode a row's full key (ref_id, secondary_id, lang) so mass actions
-     * target one exact row instead of every row sharing just the ref_id.
-     * @param int $ref_id
-     * @param int $secondary_id
-     * @param string $lang
-     * @return string
-     */
+    /** Full row key, so mass actions hit one row, not every row of a ref_id. */
     public static function encodeRowId(int $ref_id, int $secondary_id, string $lang): string
     {
         return "{$ref_id}.{$secondary_id}.{$lang}";
     }
 
-    /**
-     * Decode a row key produced by encodeRowId() back into its parts.
-     * @param string $id
-     * @return array{ref_id: int, secondary_id: int, lang: string}
-     */
+    /** @return array{ref_id: int, secondary_id: int, lang: string} */
     public static function decodeRowId(string $id): array
     {
         $parts = explode(".", $id, 3);
@@ -138,7 +111,6 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
     /**
      * @param ?array<string,mixed> $filter_data
      * @param ?array<string,mixed> $additional_parameters
-     * @return int
      */
     public function getTotalRowCount(?array $filter_data, ?array $additional_parameters): int
     {
@@ -154,20 +126,14 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
     }
 
     /**
-     * Map one DB row to a display record; Text columns render raw, so
-     * user-controlled fields are escaped here.
+     * Text columns render raw, so user-controlled fields are escaped here.
      * @param array<string,mixed> $row
-     * @param ?string $status ilSeoSitemapStatus verdict, null while the column
-     *     is hidden
-     * @param string $duplicate ilSeoOverviewDuplicates verdict, NONE while the
-     *     column is hidden
      * @return array<string,mixed>
      */
     private function toRecord(array $row, ?string $status, string $duplicate): array
     {
         $freq = (string) ($row["frequency"] ?? "");
-        // "-" is the DB-only default-language sentinel; resolve to the real
-        // code before building "meta_l_*", or txt() finds nothing to match.
+        // Resolve the "-" sentinel first, or txt() finds no "meta_l_*" key.
         $lang = (string) $row["lang"];
         $lang = $lang === "-" ? ilSeoLanguage::getDefaultLang() : $lang;
 
@@ -187,10 +153,7 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
         ];
     }
 
-    /**
-     * @return array{0: string, 1: string[], 2: string[]} SQL WHERE clause, bind
-     *     types, bind values
-     */
+    /** @return array{0: string, 1: string[], 2: string[]} */
     private function buildWhere(): array
     {
         $where = [];
@@ -199,8 +162,7 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
 
         if (!empty($this->filter["lang"])) {
             $selected_lang = (string) $this->filter["lang"];
-            // A default-language row may sit under the ISO code or the "-"
-            // sentinel; match both only when the selected code is the default.
+            // Default-language rows may sit under the ISO code or "-".
             $lang_values = $selected_lang === ilSeoLanguage::getDefaultLang()
                 ? [$selected_lang, "-"]
                 : [$selected_lang];
@@ -222,8 +184,7 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
             $params[] = $this->filter["frequency"];
         }
 
-        // Only the SQL-decidable exclusions are offered (SQL_FILTERABLE); each
-        // fragment is correlated on "s", so COUNT needs no join either.
+        // Only SQL_FILTERABLE statuses; each fragment correlates on "s", so COUNT needs no join.
         $status = (string) ($this->filter[ilSeoOverviewTableGUI::COL_SITEMAP_STATUS] ?? "");
         if (in_array($status, ilSeoSitemapStatus::SQL_FILTERABLE, true)) {
             $where[] = ilSeoSitemapStatus::sqlExclusion($this->db, $status, "s");

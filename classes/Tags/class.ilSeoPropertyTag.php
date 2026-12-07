@@ -14,26 +14,14 @@ declare(strict_types=1);
 
 use ILIAS\Data\Meta\Html\Tag;
 
-/**
- * Meta property tag for SEO plugin.
- */
 class ilSeoPropertyTag extends Tag
 {
-    /**
-     * Meta property tag constructor.
-     * @param string $property
-     * @param string $value
-     */
     public function __construct(
         protected string $property,
         protected string $value
     ) {
     }
 
-    /**
-     * Return the html tag.
-     * @return string
-     */
     public function toHtml(): string
     {
         $property = ilSeoEscape::html($this->property);

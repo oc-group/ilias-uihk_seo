@@ -14,10 +14,6 @@ declare(strict_types=1);
 
 class ilSeoInitialisation extends ilInitialisation
 {
-    /**
-     * Initialise database object.
-     * @return void
-     */
     public static function initDatabase(): void
     {
         // classes/ sits 9 levels below the ILIAS root, see go.php.
@@ -53,13 +49,9 @@ class ilSeoInitialisation extends ilInitialisation
     }
 
     /**
-     * Builds a cid path for the cmdNode request key, replacing the removed
-     * ilCtrl::setCmdClass()/setCmd(). The chain's first class must be a
-     * registered ilCtrl base class.
-     * @param class-string[] $class_chain root-to-leaf, e.g.
-     *     [ilRepositoryGUI::class, ilObjBlogGUI::class]
-     * @throws ilCtrlException if a class has no entry in the control structure
-     * @return string
+     * Replaces the removed ilCtrl::setCmdClass()/setCmd(); the first class must be a base class.
+     * @param class-string[] $class_chain
+     * @throws ilCtrlException
      */
     public static function buildCidPath(array $class_chain): string
     {
@@ -83,17 +75,8 @@ class ilSeoInitialisation extends ilInitialisation
     }
 
     /**
-     * Resolves an ILIAS repository object type (e.g. "crs", "cat") to its GUI
-     * class name, via a direct read of il_object_def (the same table
-     * ilObjectDefinition itself reads, see
-     * ilCachedObjectDefinition::readFromDB()). Needed here because the full
-     * objDefinition service is only available after initILIAS(), too late for
-     * priming cmdNode (see buildCidPath()'s own docblock); $ilDB alone, already
-     * connected via initDatabase(), is enough to answer this one lookup.
-     * @param string $type
-     * @return class-string|null null if $type has no row (a plugin-provided
-     *     object type not registered the usual way, or a typo'd/stale permalink
-     *     row)
+     * Reads il_object_def: objDefinition is only available after initILIAS(), too late for cmdNode.
+     * @return class-string|null
      */
     public static function objectGuiClassFor(string $type): ?string
     {
@@ -112,12 +95,7 @@ class ilSeoInitialisation extends ilInitialisation
         return "ilObj" . $row["class_name"] . "GUI";
     }
 
-    /**
-     * The first occurrence of a parameter in a raw query string, urldecoded.
-     * PHP's own parsing keeps the last duplicate, which lets a visitor-supplied
-     * parameter override a value the web-server rewrite placed first.
-     * @return string|null null when the parameter does not occur
-     */
+    /** PHP keeps the last duplicate, which would let a visitor override the rewrite's value. */
     public static function firstQueryParam(string $query_string, string $name): ?string
     {
         foreach (explode("&", $query_string) as $pair) {
@@ -130,12 +108,7 @@ class ilSeoInitialisation extends ilInitialisation
         return null;
     }
 
-    /**
-     * The visitor's own query string for a redirect: the raw pairs of the
-     * query string without the first occurrence of the given parameter (the
-     * one the rewrite added), as "?a=b" or "" when nothing is left. Only the
-     * query is taken from the request, never a host or a path.
-     */
+    /** Only the query comes from the request, never a host or path. */
     public static function queryWithoutFirstParam(string $query_string, string $name): string
     {
         $kept = [];
@@ -154,14 +127,7 @@ class ilSeoInitialisation extends ilInitialisation
         return $kept === [] ? "" : "?" . implode("&", $kept);
     }
 
-    /**
-     * Serve a generated static file straight from disk, with no ILIAS
-     * bootstrap: the content only changes between cron runs, so nothing here
-     * needs ILIAS's own request lifecycle. A missing file gets a bare 404, not
-     * the themed error page below, for the same reason.
-     * @param string $path absolute filesystem path
-     * @return never
-     */
+    /** No bootstrap, and a missing file gets a bare 404. */
     public static function respondStaticFile(string $path): never
     {
         if (!is_file($path)) {
@@ -177,10 +143,6 @@ class ilSeoInitialisation extends ilInitialisation
         exit;
     }
 
-    /**
-     * Return error 404 Page not found.
-     * @return never
-     */
     public static function respondNotFound(): never
     {
         global $DIC;
@@ -195,17 +157,7 @@ class ilSeoInitialisation extends ilInitialisation
         exit;
     }
 
-    /**
-     * Return error 410 Gone: the slug is still current, the object behind it is
-     * no longer in the repository tree.
-     *
-     * 410 rather than the 404 an unknown slug gets: this address is known,
-     * published and still stored, and only stopped serving content. Search
-     * engines also drop a 410 from the index sooner. Restoring the object from
-     * the trash still makes the URL answer 200, which the 410 does not prevent:
-     * a status describes this response alone.
-     * @return never
-     */
+    /** 410, not 404: the slug is still stored and only its object left the tree. */
     public static function respondGone(): never
     {
         global $DIC;
@@ -220,16 +172,7 @@ class ilSeoInitialisation extends ilInitialisation
         exit;
     }
 
-    /**
-     * Whether the visitor is one go.php hands over to core's own goto: no
-     * access by the handler's rule, but the object is visible. Shared by
-     * enforceAccess() and ilSeoUIHookGUI::gotoHook(), so the two cannot
-     * disagree and send the visitor back and forth.
-     * @param \ilSeo\ObjectHandlers\AbstractHandler $handler
-     * @param int $ref_id
-     * @param int $secondary_id
-     * @return bool
-     */
+    /** Shared with gotoHook(), or the visitor would bounce between them. */
     public static function isHandedToCore(
         \ilSeo\ObjectHandlers\AbstractHandler $handler,
         int $ref_id,
@@ -241,25 +184,7 @@ class ilSeoInitialisation extends ilInitialisation
             && (bool) $DIC->access()->checkAccess("visible", "", $ref_id);
     }
 
-    /**
-     * Gate a resolved permalink on the visitor's access, before the core dispatch.
-     *
-     * Access granted by the handler: nothing happens. Otherwise a visitor who
-     * can still see the object (visible), logged in or anonymous, is redirected
-     * (302) to core's own permalink for the same target (the handler's
-     * coreGotoUrl()), so that ILIAS applies its standard behaviour for the type
-     * and version. With neither, a logged-in user gets the 403 page, and an
-     * anonymous visitor is sent to the login with the target preserved, the way
-     * core's goto does it (a 403 would leave no way to log in and come back).
-     * ilSeoUIHookGUI::gotoHook() leaves the visible-only case alone for the
-     * same reason (see isHandedToCore()); otherwise core's goto would send the
-     * visitor straight back to the permalink.
-     * @param \ilSeo\ObjectHandlers\AbstractHandler $handler
-     * @param string $type object type of the permalink
-     * @param int $ref_id
-     * @param int $secondary_id
-     * @return void
-     */
+    /** Visible-only goes to core's goto; anonymous without it goes to login with the target kept. */
     public static function enforceAccess(
         \ilSeo\ObjectHandlers\AbstractHandler $handler,
         string $type,
@@ -299,10 +224,6 @@ class ilSeoInitialisation extends ilInitialisation
         exit;
     }
 
-    /**
-     * Return error 403 Forbidden.
-     * @return never
-     */
     public static function respondForbidden(): never
     {
         global $DIC;
@@ -317,12 +238,7 @@ class ilSeoInitialisation extends ilInitialisation
         exit;
     }
 
-    /**
-     * Return error 500 Internal Server Error.
-     * Logs details server-side only; the browser sees just the generic message.
-     * @param ?Throwable $e Exception whose details are sent to the log.
-     * @return never
-     */
+    /** Details are logged, never sent to the browser. */
     public static function respondInternalError(?Throwable $e = null): never
     {
         global $DIC;
@@ -335,8 +251,7 @@ class ilSeoInitialisation extends ilInitialisation
                     "\n" . $e->getTraceAsString()
                 );
             } catch (Throwable) {
-                // ILIAS logger not available; pre-init handler already wrote to
-                // error_log.
+                // ILIAS logger not available; the pre-init handler already wrote to error_log.
             }
         }
 
@@ -350,11 +265,6 @@ class ilSeoInitialisation extends ilInitialisation
         exit;
     }
 
-    /**
-     * Redirect to a permanent link.
-     * @param string $permalink
-     * @return never
-     */
     public static function redirectPermanent(string $permalink): never
     {
         global $DIC;

@@ -14,17 +14,8 @@ declare(strict_types=1);
 
 use ILIAS\Data\Meta\Html\Tag;
 
-/**
- * Tag link for SEO plugin.
- */
 class ilSeoLinkTag extends Tag
 {
-    /**
-     * Link tag constructor.
-     * @param string $rel
-     * @param string $href
-     * @param string $hreflang
-     */
     public function __construct(
         protected string $rel,
         protected string $href,
@@ -32,10 +23,6 @@ class ilSeoLinkTag extends Tag
     ) {
     }
 
-    /**
-     * Return the html tag.
-     * @return string
-     */
     public function toHtml(): string
     {
         $rel = ilSeoEscape::html($this->rel);

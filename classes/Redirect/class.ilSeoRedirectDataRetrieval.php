@@ -17,31 +17,22 @@ use ILIAS\Data\Range;
 use ILIAS\UI\Component\Table\DataRetrieval;
 use ILIAS\UI\Component\Table\DataRowBuilder;
 
-/**
- * KS DataRetrieval of the redirect list table: the filtered query and the
- * display record of each entry. Text columns render raw, so every stored value
- * is escaped here.
- */
+/** Text columns render raw, so stored values are escaped here. */
 class ilSeoRedirectDataRetrieval implements DataRetrieval
 {
-    /** @var ilSeoRedirectRepository */
     private ilSeoRedirectRepository $repository;
 
-    /** @var ilSeoRedirectValidator */
     private ilSeoRedirectValidator $validator;
 
-    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
-    /** @var array<string,mixed> q, code, status, match; "" meaning all */
+    /**
+     * "" means "all".
+     * @var array<string,mixed>
+     */
     private array $filter;
 
-    /**
-     * @param ilDBInterface $db
-     * @param ilSeoPlugin $plugin
-     * @param array<string,mixed> $filter
-     * @return void
-     */
+    /** @param array<string,mixed> $filter */
     public function __construct(ilDBInterface $db, ilSeoPlugin $plugin, array $filter)
     {
         $this->repository = new ilSeoRedirectRepository($db);
@@ -51,13 +42,9 @@ class ilSeoRedirectDataRetrieval implements DataRetrieval
     }
 
     /**
-     * @param DataRowBuilder $row_builder
      * @param string[] $visible_column_ids
-     * @param Range $range
-     * @param Order $order
-     * @param ?array<string,mixed> $filter_data unused, filter via constructor
-     * @param ?array<string,mixed> $additional_parameters unused
-     * @return \Generator
+     * @param ?array<string,mixed> $filter_data
+     * @param ?array<string,mixed> $additional_parameters
      */
     public function getRows(
         DataRowBuilder $row_builder,
@@ -73,9 +60,8 @@ class ilSeoRedirectDataRetrieval implements DataRetrieval
     }
 
     /**
-     * @param ?array<string,mixed> $filter_data unused
-     * @param ?array<string,mixed> $additional_parameters unused
-     * @return int
+     * @param ?array<string,mixed> $filter_data
+     * @param ?array<string,mixed> $additional_parameters
      */
     public function getTotalRowCount(?array $filter_data, ?array $additional_parameters): int
     {

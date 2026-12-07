@@ -14,34 +14,24 @@ declare(strict_types=1);
 
 use ilSeo\ObjectHandlers\HandlerFactory;
 
-/**
- * Decides whether a redirect entry may be stored, and what to warn about.
- *
- * A message is a pair of a language key and an optional value for its "%s".
- * Errors refuse the entry, warnings do not.
- */
+/** A message is [lang key, optional "%s" value]; warnings do not refuse the entry. */
 class ilSeoRedirectValidator
 {
-    /** @var string[] keep in step with the rewrite template */
+    /**
+     * Keep in step with the rewrite template.
+     * @var string[]
+     */
     private const CORE_PASS_THROUGH = [
         "~^/?goto_.*_(wiki_wpage.*|usr_[a-z]+|[a-z]+_[0-9]+.*)\.html$~",
         "~^/?[^/]*_user_~",
     ];
 
-    /** @var ilDBInterface */
     private ilDBInterface $db;
 
-    /** @var ilSeoRedirectRepository */
     private ilSeoRedirectRepository $repository;
 
-    /** @var string */
     private string $http_path;
 
-    /**
-     * @param ilDBInterface $db
-     * @param string $http_path the installation's base address
-     * @return void
-     */
     public function __construct(ilDBInterface $db, string $http_path)
     {
         $this->db = $db;
@@ -58,7 +48,6 @@ class ilSeoRedirectValidator
      *     note: string,
      *     active: bool
      * } $input
-     * @param int|null $own_id the entry being edited, may keep its source
      * @return array{
      *     entry: array<string,mixed>|null,
      *     errors: array<int,array<int,string>>,
@@ -121,15 +110,7 @@ class ilSeoRedirectValidator
         return ["entry" => null, "errors" => $errors, "warnings" => $warnings];
     }
 
-    /**
-     * The errors of the values themselves, before anything is looked up.
-     * @param string $source
-     * @param string $match
-     * @param int $code
-     * @param string $destination empty for a 410
-     * @param string $note
-     * @return array<int,array<int,string>>
-     */
+    /** @return array<int,array<int,string>> */
     private function fieldErrors(string $source, string $match, int $code, string $destination, string $note): array
     {
         $errors = [];
@@ -172,18 +153,13 @@ class ilSeoRedirectValidator
             }
         }
 
-        // The plugin's own error pages: exact address only, a query string is
-        // left alone like in sourceConflicts().
+        // Exact address only: a query string is left alone, as in sourceConflicts().
         return $source === ilSeoRedirectPath::pathOf($source) && in_array($slug . "/", ilSeoPermalink::RESERVED_PERMALINKS, true)
             ? [["redirect_err_own_page", "/" . $slug]]
             : [];
     }
 
-    /**
-     * @param string $source
-     * @param int|null $own_id
-     * @return array<int,array<int,string>>
-     */
+    /** @return array<int,array<int,string>> */
     private function duplicateErrors(string $source, ?int $own_id): array
     {
         $existing = $this->repository->fetchBySource($source);
@@ -193,18 +169,7 @@ class ilSeoRedirectValidator
             : [];
     }
 
-    /**
-     * What the destination does to the source: a loop is an error, a chain a
-     * warning.
-     * @param string $source
-     * @param string $match
-     * @param string $destination
-     * @param int|null $own_id
-     * @return array{
-     *     errors: array<int,array<int,string>>,
-     *     warnings: array<int,array<int,string>>
-     * }
-     */
+    /** @return array{ errors: array<int,array<int,string>>, warnings: array<int,array<int,string>> } */
     private function routingNotices(string $source, string $match, string $destination, ?int $own_id): array
     {
         $none = ["errors" => [], "warnings" => []];
@@ -229,13 +194,7 @@ class ilSeoRedirectValidator
             : $none;
     }
 
-    /**
-     * Whether another active entry answers the destination, so the visitor
-     * would need a second hop that is never followed.
-     * @param string $target a source key
-     * @param int|null $own_id
-     * @return bool
-     */
+    /** A second hop is never followed. */
     public function isChain(string $target, ?int $own_id = null): bool
     {
         $parts = explode("?", $target, 2);
@@ -244,13 +203,7 @@ class ilSeoRedirectValidator
         return $hit !== null && (int) $hit["redirect_id"] !== $own_id;
     }
 
-    /**
-     * What a source would shadow if it were stored: a live permalink, a
-     * special page, a generated file or the start page.
-     * @param string $source normalised
-     * @param string $match
-     * @return array<int,array<int,string>>
-     */
+    /** @return array<int,array<int,string>> */
     private function sourceConflicts(string $source, string $match): array
     {
         $path = ilSeoRedirectPath::pathOf($source);

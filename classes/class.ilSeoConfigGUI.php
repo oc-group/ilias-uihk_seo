@@ -13,40 +13,28 @@
 declare(strict_types=1);
 
 /**
- * No screen sets its own page header: this class owns it.
- *
  * @ilCtrl_isCalledBy ilSeoConfigGUI: ilObjComponentSettingsGUI
  * @ilCtrl_Calls ilSeoConfigGUI: ilSeoOverviewGUI, ilSeoSettingsGUI, ilSeoRedirectGUI
  */
 class ilSeoConfigGUI extends ilPluginConfigGUI
 {
-    /** @var string default command: the bare "Configure" action core's plugin list builds */
+    /** The bare "Configure" action of core's plugin list. */
     public const CMD_CONFIGURE = "configure";
 
-    /** @var string first-level tab identifier for the Overview screen */
     private const TAB_OVERVIEW = "tab_overview";
 
-    /** @var string first-level tab identifier for the Configuration screen */
     private const TAB_CONFIGURATION = "tab_configuration";
 
-    /** @var string first-level tab identifier for the Redirect screen */
     private const TAB_REDIRECT = "tab_redirect";
 
-    /** @var ilCtrlInterface */
     private ilCtrlInterface $ctrl;
 
-    /** @var ilGlobalTemplateInterface */
     private ilGlobalTemplateInterface $tpl;
 
-    /** @var ilTabsGUI */
     private ilTabsGUI $tabs;
 
-    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
-    /**
-     * @return void
-     */
     public function __construct()
     {
         global $DIC;
@@ -59,14 +47,8 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
     }
 
     /**
-     * Forwards to whichever screen the URL names as next class, defaulting to
-     * Overview when none is named. Both screens require "write" on the
-     * administration root, enforced here before the forward and again inside
-     * each screen's own executeCommand().
-     *
      * @param string $cmd
-     * @throws ilException if the command is not known
-     * @return void
+     * @throws ilException
      */
     public function performCommand($cmd): void
     {
@@ -97,11 +79,6 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
         }
     }
 
-    /**
-     * Forward to the Overview screen: page header, tabs, then the gate and the
-     * forward itself.
-     * @return void
-     */
     private function forwardToOverview(): void
     {
         $this->initHeader(self::TAB_OVERVIEW, "screen_overview_title", "screen_overview_desc", ilSeoPlugin::iconPath("seo_overview"));
@@ -109,30 +86,19 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
         $this->ctrl->forwardCommand(new ilSeoOverviewGUI());
     }
 
-    /**
-     * Forward to the Configuration screen: page header, tabs, then the gate and
-     * the forward itself.
-     * @return void
-     */
     private function forwardToSettings(): void
     {
         $this->initHeader(
             self::TAB_CONFIGURATION,
             "screen_config_title",
             "screen_config_desc",
-            // The core administration icon, resolved through the skin rather
-            // than copied into the plugin, so a skin overriding it is honoured.
+            // Resolved through the skin, so an override is honoured.
             ilUtil::getImagePath("standard/icon_adm.svg")
         );
         ilSeoAccess::requireAdminWrite();
         $this->ctrl->forwardCommand(new ilSeoSettingsGUI());
     }
 
-    /**
-     * Forward to the Redirect screen: page header, tabs, then the gate and the
-     * forward itself.
-     * @return void
-     */
     private function forwardToRedirect(): void
     {
         $this->initHeader(
@@ -145,18 +111,7 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
         $this->ctrl->forwardCommand(new ilSeoRedirectGUI());
     }
 
-    /**
-     * Register the tabs, activate the one being shown, and restate the page
-     * header: ilPluginConfigGUI::executeCommand() has already set a generic
-     * "Plugin: Seo" title and an empty description before reaching here, so
-     * both are replaced with the screen's own strings, plus a title icon
-     * neither screen sets for itself.
-     * @param string $active_tab one of the TAB_* constants
-     * @param string $title_key
-     * @param string $desc_key
-     * @param string $icon_path web path of the icon file
-     * @return void
-     */
+    /** ilPluginConfigGUI already set a generic title and description, so both are replaced. */
     private function initHeader(string $active_tab, string $title_key, string $desc_key, string $icon_path): void
     {
         $this->tabs->addTab(

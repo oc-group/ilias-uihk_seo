@@ -12,12 +12,10 @@
 
 use ilSeo\ObjectHandlers\HandlerFactory;
 
-// The plugin's install path is 8 segments below the true ILIAS root:
-// public/Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/Seo. ILIAS 10 nests
-// the webserver docroot under public/, while vendor/ and ilias.ini.php stay one level above it.
+// Eight levels up: the docroot is public/, while ilias.ini.php sits one level above it.
 $ilias_root = realpath(dirname(__DIR__, 8));
 if ($ilias_root === false || !is_file($ilias_root . "/ilias.ini.php")) {
-    // Resolved path does not look like an ILIAS root; fail loudly instead of chdir()'ing blindly.
+    // Fail loudly rather than chdir() blindly.
     header($_SERVER["SERVER_PROTOCOL"] . " 500", true, 500);
     echo "Configuration missing. Contact the administrator.";
     exit;
@@ -25,17 +23,14 @@ if ($ilias_root === false || !is_file($ilias_root . "/ilias.ini.php")) {
 chdir($ilias_root);
 require_once "./vendor/composer/vendor/autoload.php";
 
-// Read by ilSeoUIHookGUI::ensureBaseHref() to scope <base href> injection to
-// permalink requests only.
+// Limits <base href> injection to permalink requests.
 define("IL_SEO_PERMALINK_REQUEST", true);
 
-// Convert PHP errors to exceptions so the handler below catches them all.
 set_error_handler(static function (int $errno, string $errstr, string $errfile, int $errline): bool {
     throw new ErrorException($errstr, 0, $errno, $errfile, $errline);
 });
 
-// Handle uncaught exceptions before ILIAS is initialized.
-// After ilInitialisation::initILIAS() ILIAS installs its own handler.
+// Only until initILIAS() installs ILIAS's own handler.
 set_exception_handler(static function (Throwable $e) use ($ilias_root): never {
     error_log(
         get_class($e) . ": " . $e->getMessage() .
@@ -43,8 +38,7 @@ set_exception_handler(static function (Throwable $e) use ($ilias_root): never {
         "\n" . $e->getTraceAsString()
     );
     try {
-        // Same cwd restore as the main path below, in case the exception fired before that
-        // line ran; chdir() is harmless to repeat.
+        // The exception may have fired before the main chdir().
         chdir($ilias_root . "/public");
         ilInitialisation::initILIAS();
         ilSeoInitialisation::respondInternalError($e);
@@ -70,20 +64,16 @@ if (empty($http_path)) {
 $url = parse_url($http_path);
 $path = $url["path"] ?? "";
 $_SERVER["REQUEST_URI"] = "$path/ilias.php";
-// Without this the session cookie is issued for this script's own directory, so the browser
-// never sends it back on a permalink URL and every view starts a fresh session. ILIAS derives
-// the cookie path from the running script unless this global names one explicitly.
+// Without it the session cookie is scoped to this script's directory and never sent back.
 $GLOBALS["COOKIE_PATH"] = $path;
 
-// Do not initialize ILIAS yet. Only the database is required.
+// Only the database: ILIAS is not initialised yet.
 ilSeoInitialisation::initDatabase();
 
-// Restore cwd to public/ before initILIAS(): core resolves some asset paths cwd-relatively
-// (e.g. ilUtil::getNewContentStyleSheetLocation()), and chdir() above left it one level up.
+// Core resolves some asset paths relative to cwd.
 chdir($ilias_root . "/public");
 
-// The rewrite puts the permalink in the FIRST "page" parameter and appends the visitor's
-// query string; PHP keeps the last duplicate, so read the first from the raw query.
+// The rewrite's "page" comes first; PHP would keep a visitor's later duplicate.
 $page = ilSeoInitialisation::firstQueryParam((string) ($_SERVER["QUERY_STRING"] ?? ""), "page")
     ?? ($_GET["page"] ?? "");
 unset($_GET["page"]);
@@ -91,26 +81,19 @@ $visitor_query = ilSeoInitialisation::queryWithoutFirstParam(
     (string) ($_SERVER["QUERY_STRING"] ?? ""),
     "page"
 );
-// Server/vhost-context mod_rewrite captures the leading slash too; strip it, downstream code
-// expects a bare slug.
+// Server-level mod_rewrite captures the leading slash too.
 $page = ltrim($page, "/");
 
-// None of these three names is a valid permalink (PERMALINK_REGEXP requires a trailing
-// slash), so answer them here, before the trailing-slash redirect below wrongly appends one.
+// Must run before the trailing-slash redirect, which would break these file names.
 $static_file = ilSeoSitemapBuilderCronJob::resolveStaticFile($page);
 if ($static_file !== null) {
     ilSeoInitialisation::respondStaticFile($static_file);
 }
 
-// The administrator's redirect list answers an old address before anything else is looked up,
-// without initialising ILIAS. It ends the request when an active entry matches.
+// Ends the request when an entry matches.
 ilSeoRedirectResponder::answer($DIC->database(), $page, $visitor_query, $http_path, $ilias_root);
 
-// A permalink never contains a dot (PERMALINK_REGEXP), and neither does any other address
-// served here: the static files above are answered already, and special pages and stored or
-// historic slugs are all dot-free. A dotted path is therefore a missing file that fell into
-// the rewrite (e.g. /Customizing/x/file.min.js): answer 404 at once instead of first
-// 301-redirecting it to the same path with a trailing slash.
+// No address here has a dot: it is a missing file, so 404 without a trailing-slash redirect.
 if (str_contains($page, ".")) {
     ilInitialisation::initILIAS();
     ilSeoInitialisation::respondNotFound();
@@ -145,8 +128,7 @@ $permalink_resolver = new ilSeoPermalinkResolver($DIC->database());
 $data = $permalink_resolver->fetchByPermalink($page);
 if ($data == null) {
     $new_permalink = $permalink_resolver->getPermalinkFromHistory($page);
-    // A current permalink stored before the reservation ("go/x/") is no address
-    // of the object any more: the old slug answers 404 instead of redirecting there.
+    // Never redirect to a reserved permalink.
     if ($new_permalink != null && !ilSeoPermalink::isReserved($new_permalink)) {
         header("Location: {$http_path}/{$new_permalink}{$visitor_query}", true, 301);
         exit;
@@ -163,38 +145,29 @@ if ($data == null) {
     exit;
 }
 
-// The permalink alone decides what is rendered: drop every dispatch and sub-target
-// parameter a visitor appended, since a handler sets its own only when it has them.
+// Drop visitor-supplied dispatch parameters: the permalink alone decides.
 unset($_GET["cmd"], $_GET["cmdNode"], $_GET["cmdClass"]);
 unset($_GET["table_id"], $_GET["tableview_id"]);
 foreach (ilSeo::SECONDARY_ID_KEYS as $secondary_key) {
     unset($_GET[$secondary_key]);
 }
 
-// Initialize ILIAS with ref_id and other required information.
 $_GET["ref_id"] = $data["ref_id"];
-// The "-" sentinel is a DB-only marker, not an ISO code; map it to the real default language
-// so the permalink forces that language regardless of the visitor's session/browser language.
+// The permalink forces its language over the visitor's.
 $_GET["lang"] = $data["lang"] !== "-" ? $data["lang"] : ilSeoLanguage::getDefaultLang();
-// Each object type's dispatch shape lives in its own handler.
 $handler = HandlerFactory::forType($data["type"]);
 $handler->prepareGotoDispatch((int) $data["secondary_id"]);
-// ilCtrl reads cmdNode once, while initILIAS() below builds its context, so
-// the handler primes it here.
+// ilCtrl reads cmdNode once, during initILIAS().
 $handler->finalizeGotoDispatch((int) $data["secondary_id"]);
 
 ilInitialisation::initILIAS();
 
-// The lookup needs the repository tree, which exists only once ILIAS is initialised; no
-// dispatch has happened yet here, so the request can still be answered with a status.
+// The tree exists only after initialisation; nothing is dispatched yet.
 if (!ilSeoReachability::isReachable($DIC->database(), $DIC->repositoryTree(), (int) $data["ref_id"])) {
-    // The Site Structure panel flags the same condition and offers deleting the SEO metadata;
-    // 410 keeps the record and tells the crawler instead, so the two are complementary.
     ilSeoInitialisation::respondGone();
 }
 
-// Last gate before the core dispatch: the permalink must not hand an object to a visitor who
-// cannot read it. A user who can only see it is left to core; see enforceAccess().
+// Last gate before the core dispatch.
 ilSeoInitialisation::enforceAccess(
     $handler,
     (string) $data["type"],

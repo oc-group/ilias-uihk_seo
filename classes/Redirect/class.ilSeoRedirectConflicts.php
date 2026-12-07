@@ -12,29 +12,14 @@
 
 declare(strict_types=1);
 
-/**
- * What a newly saved permalink does to the redirect list: the page wins.
- *
- * An active exact entry with the same address is deactivated and its note
- * records why; an active prefix rule stays and only reports that the page is
- * excluded from it (go.php skips a redirect for a live permalink). The editor
- * is told through an info message, never an error.
- */
+/** The page wins over a redirect: exact entries are deactivated, prefix rules only reported. */
 final class ilSeoRedirectConflicts
 {
-    /** @var string notice kind: an exact entry was deactivated */
     public const EXACT = "exact";
 
-    /** @var string notice kind: a prefix rule covers the address and stays */
     public const PREFIX = "prefix";
 
-    /**
-     * Resolve the conflicts of a saved permalink.
-     * @param ilDBInterface $db
-     * @param string $permalink the saved permalink, such as "courses/"
-     * @param string $label what owns it, for the note of a deactivated entry
-     * @return array<int,array<string,mixed>>
-     */
+    /** @return array<int,array<string,mixed>> */
     public static function resolve(ilDBInterface $db, string $permalink, string $label): array
     {
         $path = ilSeoRedirectPath::normalizePath($permalink);
@@ -58,12 +43,7 @@ final class ilSeoRedirectConflicts
         return $notices;
     }
 
-    /**
-     * Show the notices to the editor as info messages kept for the next page.
-     * @param array<int,array<string,mixed>> $notices
-     * @param string $permalink
-     * @return void
-     */
+    /** @param array<int,array<string,mixed>> $notices */
     public static function announce(array $notices, string $permalink): void
     {
         global $DIC;
@@ -86,7 +66,6 @@ final class ilSeoRedirectConflicts
     }
 
     /**
-     * @param string $kind
      * @param array<string,mixed> $row
      * @return array<string,mixed>
      */
@@ -100,13 +79,7 @@ final class ilSeoRedirectConflicts
         ];
     }
 
-    /**
-     * Add the marker to a note, keeping the stored length limit: the old note
-     * gives way, the marker never does.
-     * @param string $note
-     * @param string $marker
-     * @return string
-     */
+    /** The old note gives way to the length limit, the marker never does. */
     private static function appendMarker(string $note, string $marker): string
     {
         $room = ilSeoRedirectPath::MAX_NOTE_LENGTH - mb_strlen($marker, "UTF-8") - 1;

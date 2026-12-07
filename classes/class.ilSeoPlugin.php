@@ -12,52 +12,31 @@
 
 declare(strict_types=1);
 
-/**
- * Plugin main class.
- */
 class ilSeoPlugin extends ilUserInterfaceHookPlugin implements ilCronJobProvider
 {
-    /** @var string */
     public const PLUGIN_ID = "seo";
 
-    /** @var string */
     public const PLUGIN_NAME = "Seo";
 
-    /** @var string */
     public const PLUGIN_DIR = "./Customizing/global/plugins/Services/UIComponent/UserInterfaceHook/Seo";
 
-    /** @var string filesystem path to the plugin root, for include/require and file access */
     public const PLUGIN_FS_DIR = __DIR__ . "/..";
 
-    /** @var string */
     public const PREFIX = "ui_uihk_seo";
 
-    /** @var string */
     public const TABLE_DATA = "ui_uihk_seo_data";
 
-    /** @var string */
     public const TABLE_HISTORY = "ui_uihk_seo_history";
 
-    /** @var string */
     public const TABLE_REDIRECT = "ui_uihk_seo_redirect";
 
-    /** @var self|null */
     protected static ?self $instance = null;
 
-    /** @var ilLogger */
     public ilLogger $logger;
 
-    /** @var ilSeoRewriteRules */
     protected ilSeoRewriteRules $rules;
 
-    /**
-     * Initialize plugin.
-     *
-     * The rewrite rules are wired up before the GlobalScreen guard below, since
-     * the three lifecycle hooks that use them run in contexts where
-     * GlobalScreen is absent.
-     * @return void
-     */
+    /** Rewrite rules are wired before the GlobalScreen guard: lifecycle hooks run without it. */
     protected function init(): void
     {
         global $DIC;
@@ -79,10 +58,6 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements ilCronJobProvider
         $this->provider_collection->setMetaBarProvider(new ilSeoMetaBarProvider($DIC, $this));
     }
 
-    /**
-     * This method prevent the plugin constructor to be called several times.
-     * @return self
-     */
     public static function getInstance(): self
     {
         global $DIC;
@@ -99,38 +74,18 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements ilCronJobProvider
         return self::$instance;
     }
 
-    /**
-     * Must correspond to the plugin subdirectory.
-     * @return string
-     */
+    /** Must match the plugin directory name. */
     public function getPluginName(): string
     {
         return self::PLUGIN_NAME;
     }
 
-    /**
-     * Web path of one of the plugin's own icons, for anything that takes a path
-     * rather than a Kitchen Sink component: a custom menu symbol, a MetaBar
-     * symbol, a page-header title icon.
-     * @param string $name icon file name without the extension
-     * @return string
-     */
     public static function iconPath(string $name): string
     {
         return self::PLUGIN_DIR . "/templates/images/{$name}.svg";
     }
 
-    /**
-     * Procedure that is called when uninstalling the plugin. Removes everything
-     * the plugin created outside its own source tree: the rewrite rules, the
-     * settings, the cron job rows, the generated sitemap files and robots.txt
-     * line, and the tables.
-     *
-     * Every step is independent and logged: one failing never leaves the
-     * remaining ones undone, and an exception here would abort the uninstall
-     * with the plugin's own tables still in the database.
-     * @return void
-     */
+    /** Each step stands alone: an exception here would abort the uninstall halfway. */
     protected function afterUninstall(): void
     {
         global $DIC;
@@ -178,22 +133,8 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements ilCronJobProvider
     }
 
     /**
-     * Plugin activation.
-     *
-     * A failed rewrite-rule write is raised as an exception, because that is
-     * the only channel either caller reads: both the plugin administration
-     * screen and the command-line setup discard this method's return value, so
-     * returning false would report success and leave every permalink answering
-     * with the ILIAS error page.
-     *
-     * The activation itself stands when this fires. Everything else the plugin
-     * does keeps working, and saving the settings screen writes the rules again
-     * once the file is writable, so refusing the activation outright would
-     * remove that way out for an installation that carries the rules in its
-     * server configuration instead.
-     *
-     * @throws ilException if the rewrite rules could not be written
-     * @return bool
+     * Throws because callers ignore the return value; the activation still stands.
+     * @throws ilException
      */
     public function activate(): bool
     {
@@ -211,16 +152,7 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements ilCronJobProvider
         return true;
     }
 
-    /**
-     * Plugin deactivation.
-     *
-     * A failed removal is reported, not raised: an administrator must always be
-     * able to switch a plugin off, and the administration screen turns anything
-     * other than an invalid-argument exception into a fatal error rather than a
-     * message.
-     *
-     * @return bool
-     */
+    /** Not thrown: disabling must always work, and other exceptions become a fatal error. */
     public function deactivate(): bool
     {
         if (!parent::deactivate()) {
@@ -234,16 +166,7 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements ilCronJobProvider
         return true;
     }
 
-    /**
-     * Report rewrite rules still sitting in the web server configuration after
-     * the plugin stopped answering for them. Left there they keep routing
-     * unknown paths to the plugin.
-     *
-     * The log entry is the record that survives; the on-screen message is added
-     * only when a request context exists to render one, which deactivation has
-     * and an uninstall run outside a request does not.
-     * @return void
-     */
+    /** Leftover rules keep routing unknown paths to the plugin. */
     private function reportRulesNotRemoved(): void
     {
         global $DIC;
@@ -259,16 +182,8 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements ilCronJobProvider
     }
 
     /**
-     * Event hook (see plugin.xml's "Services/Object" listen subscription):
-     * ILIAS raises "deleteReference" right before removing a ref_id's
-     * object_reference row. Cleans up this plugin's SEO data so it never
-     * outlives the object. A one-time retroactive cleanup already ran once for
-     * rows orphaned before this hook existed; that migration predates
-     * dbupdate.php's current single step and is not part of it.
-     * @param string $a_component
-     * @param string $a_event
+     * ILIAS raises "deleteReference" right before the ref_id is removed.
      * @param array<string, mixed> $a_parameter
-     * @return void
      */
     public function handleEvent(string $a_component, string $a_event, array $a_parameter): void
     {
@@ -282,10 +197,7 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements ilCronJobProvider
         }
     }
 
-    /**
-     * Get list of cron jobs.
-     * @return array<int, ilCronJob>
-     */
+    /** @return array<int, ilCronJob> */
     public function getCronJobInstances(): array
     {
         $instances = [
@@ -295,11 +207,6 @@ class ilSeoPlugin extends ilUserInterfaceHookPlugin implements ilCronJobProvider
         return $instances;
     }
 
-    /**
-     * Get a CronJob object given its id.
-     * @param string $job_id
-     * @return ilCronJob
-     */
     public function getCronJobInstance(string $job_id): ilCronJob
     {
         foreach ($this->getCronJobInstances() as $cron_job) {

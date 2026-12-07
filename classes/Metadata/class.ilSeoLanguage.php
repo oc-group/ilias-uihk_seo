@@ -12,22 +12,9 @@
 
 declare(strict_types=1);
 
-/**
- * Default-language resolution and the "-" DB sentinel mapping; split out of
- * ilSeo so that class stays under the PHPMD TooManyPublicMethods ceiling. No
- * constructor, DIC-safe by design: getDefaultLang() is also reachable from
- * go.php before initILIAS() has registered "lng" on $DIC (guarded, see
- * resolveSiteDefaultLangWithoutLng()).
- */
 class ilSeoLanguage
 {
-    /**
-     * Get the configured default SEO language code, falling back to ILIAS's own
-     * site default if "seo_langs" was never saved. Also reachable from go.php
-     * before initILIAS() has registered "lng" on $DIC (guarded below, see
-     * resolveSiteDefaultLangWithoutLng()).
-     * @return string
-     */
+    /** Also reached from go.php before initILIAS() has registered "lng". */
     public static function getDefaultLang(): string
     {
         global $DIC;
@@ -45,13 +32,7 @@ class ilSeoLanguage
         return self::resolveSiteDefaultLangWithoutLng();
     }
 
-    /**
-     * Resolve the site default language using only "ilDB": mirrors
-     * ilLanguage::__construct()'s own algorithm (client ini default, overridden
-     * by the common ilSetting "language" row). Falls back to the "-" sentinel
-     * if even "ilDB" isn't registered (no known call path today).
-     * @return string
-     */
+    /** Mirrors ilLanguage::__construct(): client ini default, overridden by the "language" setting. */
     private static function resolveSiteDefaultLangWithoutLng(): string
     {
         global $DIC;
@@ -83,13 +64,7 @@ class ilSeoLanguage
         return $default;
     }
 
-    /**
-     * Normalize to the "-" sentinel this data layer uses for the
-     * default-language row. DB-facing only. Callers must keep using the literal
-     * code for anything user-facing.
-     * @param string $lang
-     * @return string
-     */
+    /** "-" marks the default-language row. DB-facing only, never shown to users. */
     public static function toDbLang(string $lang): string
     {
         return $lang === self::getDefaultLang() ? "-" : $lang;

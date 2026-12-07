@@ -15,27 +15,17 @@ declare(strict_types=1);
 use ILIAS\GlobalScreen\Scope\MetaBar\Provider\AbstractStaticMetaBarPluginProvider;
 use ilSeo\ObjectHandlers\HandlerFactory;
 
-/**
- * SEO MetaBar provider class
- */
 class ilSeoMetaBarProvider extends AbstractStaticMetaBarPluginProvider
 {
-    /** @var string no SEO record exists for this page yet */
     public const STATUS_UNSAVED = "unsaved";
 
-    /** @var string the permalink is published, but the object denies anonymous access */
     public const STATUS_NO_ACCESS = "no_access";
 
-    /** @var string configured and reachable, but deliberately kept out of the index */
     public const STATUS_NOINDEX = "noindex";
 
-    /** @var string metadata saved and the page is indexable */
     public const STATUS_INDEXED = "indexed";
 
-    /**
-     * SEO metabar items.
-     * @return \ILIAS\GlobalScreen\Scope\MetaBar\Factory\isItem[]
-     */
+    /** @return \ILIAS\GlobalScreen\Scope\MetaBar\Factory\isItem[] */
     public function getMetaBarItems(): array
     {
         $query = $this->dic->http()->wrapper()->query();
@@ -51,8 +41,7 @@ class ilSeoMetaBarProvider extends AbstractStaticMetaBarPluginProvider
         }
         $ref_id = $query->retrieve("ref_id", $refinery->kindlyTo()->int());
 
-        // Same predicate ilSeoGUI enforces on click; RBAC alone misses ilAccess
-        // availability rules the button must also respect.
+        // Same predicate as ilSeoGUI: RBAC alone misses availability rules.
         if (!ilSeoAccess::canEditObject($ref_id)) {
             return [];
         }
@@ -70,8 +59,7 @@ class ilSeoMetaBarProvider extends AbstractStaticMetaBarPluginProvider
         }
 
         if (!HandlerFactory::forType($obj_type)->isPageReachable($secondary_id, $this->dic->user()->getId())) {
-            // Resolves to "Permission Denied" here, so "manage SEO" would
-            // mislead; still editable from Administration > SEO > Overview.
+            // Would end in "Permission Denied"; still editable from the Overview.
             return [];
         }
 
@@ -82,8 +70,7 @@ class ilSeoMetaBarProvider extends AbstractStaticMetaBarPluginProvider
         $slate = (new ilSeoGUI())->renderQuickForm();
 
         $title = $this->plugin->txt("seo");
-        // Icon file and label both derive from status; item title stays "SEO",
-        // the panel's own name, rendered as visible text.
+        // Icon and label derive from the status.
         $status = $this->getStatus($ref_id, $secondary_id);
         $icon = $factory->symbol()->icon()->custom(
             ilSeoPlugin::iconPath("seo_{$status}"),
@@ -100,32 +87,20 @@ class ilSeoMetaBarProvider extends AbstractStaticMetaBarPluginProvider
         ];
     }
 
-    /**
-     * Check the object metadata and return the page's SEO status.
-     *
-     * The returned value names a condition, not a verdict: it is the suffix of
-     * both the icon file ("seo_<status>.svg") and the lang key
-     * ("status_<status>"), so the two cannot fall out of step. Callers must not
-     * call this twice per request (it reads the database).
-     *
-     * @param int $ref_id
-     * @return string one of the STATUS_* constants
-     */
+    /** The value is the suffix of both the icon file and the lang key. Reads the database. */
     protected function getStatus(int $ref_id, int $secondary_id): string
     {
         $seo = new ilSeo();
         $settings = new ilSeoSettings();
 
-        // With nothing configured, fall back to "-": it is what the
-        // default-language row is keyed by, so the lookup below still finds it.
+        // "-" is the key of the default-language row.
         $default = $settings->getDefaultLang() ?: "-";
         $user_lang = $this->dic->language()->getLangKey();
         $lang = in_array($user_lang, array_merge([$default], $settings->getSecondaryLangs()))
             ? $user_lang
             : $default;
 
-        // Normalize to the "-" sentinel for the default-language row
-        // (ilSeoLanguage::toDbLang()); a literal language code would miss it.
+        // A literal default-language code would miss the "-" row.
         $data = $seo->fetchById($ref_id, $secondary_id, ilSeoLanguage::toDbLang($lang));
 
         if ($data == null) {

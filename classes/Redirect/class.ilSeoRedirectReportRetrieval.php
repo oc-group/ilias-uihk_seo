@@ -17,23 +17,14 @@ use ILIAS\Data\Range;
 use ILIAS\UI\Component\Table\DataRetrieval;
 use ILIAS\UI\Component\Table\DataRowBuilder;
 
-/**
- * KS DataRetrieval of the CSV import report: one row per file line, from the
- * lines ilSeoRedirectCsv::plan() produced.
- */
 class ilSeoRedirectReportRetrieval implements DataRetrieval
 {
     /** @var array<int,array<string,mixed>> */
     private array $lines;
 
-    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
-    /**
-     * @param array<int,array<string,mixed>> $lines
-     * @param ilSeoPlugin $plugin
-     * @return void
-     */
+    /** @param array<int,array<string,mixed>> $lines */
     public function __construct(array $lines, ilSeoPlugin $plugin)
     {
         $this->lines = $lines;
@@ -41,13 +32,9 @@ class ilSeoRedirectReportRetrieval implements DataRetrieval
     }
 
     /**
-     * @param DataRowBuilder $row_builder
      * @param string[] $visible_column_ids
-     * @param Range $range
-     * @param Order $order
-     * @param ?array<string,mixed> $filter_data unused
-     * @param ?array<string,mixed> $additional_parameters unused
-     * @return \Generator
+     * @param ?array<string,mixed> $filter_data
+     * @param ?array<string,mixed> $additional_parameters
      */
     public function getRows(
         DataRowBuilder $row_builder,
@@ -76,21 +63,15 @@ class ilSeoRedirectReportRetrieval implements DataRetrieval
     }
 
     /**
-     * @param ?array<string,mixed> $filter_data unused
-     * @param ?array<string,mixed> $additional_parameters unused
-     * @return int
+     * @param ?array<string,mixed> $filter_data
+     * @param ?array<string,mixed> $additional_parameters
      */
     public function getTotalRowCount(?array $filter_data, ?array $additional_parameters): int
     {
         return count($this->lines);
     }
 
-    /**
-     * A validator message in words.
-     * @param ilSeoPlugin $plugin
-     * @param array<int,string> $message language key and optional value
-     * @return string
-     */
+    /** @param array<int,string> $message */
     public static function message(ilSeoPlugin $plugin, array $message): string
     {
         $text = $plugin->txt($message[0]);

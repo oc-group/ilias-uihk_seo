@@ -12,26 +12,10 @@
 
 declare(strict_types=1);
 
-/**
- * What the three SEO editing forms share about their inputs: the mandatory rule
- * they declare, and how a rejected input is worded back to the user. The
- * metabar quick form, the advanced modal and the admin row-edit modal all save
- * the same row shape, so all three enforce one rule rather than each wording it
- * its own way.
- */
+/** Shared by the three SEO forms, so they enforce one rule with one wording. */
 class ilSeoFormValidation
 {
-    /**
-     * The mandatory-field rule, handed to FormInput::withRequired()'s own
-     * second parameter.
-     *
-     * Not the framework default: that is hasMinLength(1) against the raw posted
-     * string, so a value of only spaces counts as filled and is then stored as
-     * the empty string it trims down to. Its wording ("falls below the minimum
-     * length 1") is not for an author either.
-     * @param ilSeoPlugin $plugin
-     * @return ILIAS\Refinery\Constraint
-     */
+    /** The framework default accepts a blank-only value, which is then stored empty. */
     public static function mandatory(ilSeoPlugin $plugin): ILIAS\Refinery\Constraint
     {
         global $DIC;
@@ -43,17 +27,8 @@ class ilSeoFormValidation
     }
 
     /**
-     * Why a Kitchen Sink form refused the request: the first input it marked as
-     * failed, named after its label. Every one of these saves ends in a
-     * redirect, so the errors the form attached to its inputs are never
-     * rendered; the on-screen message is the only channel that survives.
-     *
-     * getError() and getLabel() are declared on the implementation class rather
-     * than on the Input interface getInputs() returns, hence the guard.
-     * @param array<int|string, ILIAS\UI\Component\Input\Input> $inputs already
-     *     run through withRequest()
-     * @param ilSeoPlugin $plugin
-     * @return string
+     * Saves end in a redirect, so the on-screen message is the only place a field error survives.
+     * @param array<int|string, ILIAS\UI\Component\Input\Input> $inputs
      */
     public static function failureMessage(array $inputs, ilSeoPlugin $plugin): string
     {

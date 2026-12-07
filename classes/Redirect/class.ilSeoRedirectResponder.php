@@ -67,6 +67,7 @@ final class ilSeoRedirectResponder
     private static function respondGone(string $ilias_root): never
     {
         try {
+            ilSeoInitialisation::dropVisitorQuery();
             ilSeoInitialisation::bootIlias($ilias_root);
             ilSeoInitialisation::respondGone();
         } catch (Throwable $e) {

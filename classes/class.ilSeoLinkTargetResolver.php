@@ -63,8 +63,8 @@ class ilSeoLinkTargetResolver
      *    ilwikihandlergui;
      *  - the query holds only baseClass, cmdClass, cmdNode, ref_id and cmd;
      *  - ref_id is one positive integer;
-     *  - cmdClass is absent or the type's own GUI class (a tab link such as Export stays native);
-     *  - cmd is empty or the type's own default-view command (case-insensitive).
+     *  - cmdClass is absent or the type's own GUI class;
+     *  - cmd is empty or the type's own default-view command.
      * The secondary id is always 0: the row names the object itself.
      * @param string $href
      * @return array{type: string, ref_id: int, secondary_id: int}|null
@@ -107,13 +107,7 @@ class ilSeoLinkTargetResolver
         return ["type" => $type, "ref_id" => $ref_id, "secondary_id" => 0];
     }
 
-    /**
-     * Whether a command and command class, both lower case, open the type's default view.
-     * @param string $type
-     * @param string $cmd
-     * @param string $cmd_class
-     * @return bool
-     */
+    /** Both arguments are lower case. */
     private static function opensDefaultView(string $type, string $cmd, string $cmd_class): bool
     {
         $handler = HandlerFactory::forType($type);

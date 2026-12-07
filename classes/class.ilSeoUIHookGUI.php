@@ -107,7 +107,7 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
 
         $permalink = ilSeoPermalink::outgoing($data);
         if ($permalink === null) {
-            // Broken or reserved permalink: keep the native goto dispatch.
+            // Never redirect into a dead link.
             return;
         }
 
@@ -373,7 +373,6 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
 
         $permalink = ilSeoPermalink::outgoing($data);
         if ($permalink === null) {
-            // Broken or reserved permalink: leave the original href untouched.
             return null;
         }
 

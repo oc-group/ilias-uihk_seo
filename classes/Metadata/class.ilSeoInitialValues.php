@@ -165,7 +165,7 @@ class ilSeoInitialValues
 
         $permalink = self::fit($prefix === "" ? $leaf : ilSeoPermalink::normalize($prefix . $leaf));
 
-        // Never offer a reserved value: saving it would be refused.
+        // Saving a reserved value is refused.
         if (ilSeoPermalink::isReserved($permalink)) {
             return ["permalink" => "", "note" => ""];
         }

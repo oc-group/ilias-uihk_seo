@@ -60,12 +60,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             ->repository();
     }
 
-    /**
-     * True on a layout core restricts (kiosk, exports, forced start-up step, LTI):
-     * a modification of this class would win over core's own there.
-     * @param CalledContexts $screen_context_stack
-     * @return bool
-     */
+    /** A modification of this class would override core's on a restricted layout. */
     private function isLayoutRestricted(CalledContexts $screen_context_stack): bool
     {
         return ilSeoLayoutRestriction::find($screen_context_stack) !== null;
@@ -202,7 +197,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             $resolved_lang = ilSeoLanguage::getDefaultLang();
         }
 
-        // A row with a reserved permalink counts as no row.
         if ($data == null || ilSeoPermalink::outgoing($data) === null) {
             $meta_tags = $this->generateNoFollowMetadata();
             $this->globalScreen()->layout()->meta()->addOpenGraphMetaDatum($meta_tags);
@@ -241,14 +235,10 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         // Remove footer permalink.
         PageContentProvider::setPermaLink("");
 
-        // Only on the view the permalink renders: other screens resolve relative links
-        // against the address bar.
+        // Other screens resolve their relative links against the address bar.
         $shows_permalink_view = $this->requestShowsPermalinkView($ref_id, $secondary_id);
         if ($shows_permalink_view) {
-            // The permalink is data, not code: encoded as a JS string literal so no
-            // character of it can close the string or the script.
-            // A value json_encode() cannot encode (malformed UTF-8) becomes an
-            // empty string: replaceState() then keeps the current URL.
+            // Stored value: must not close the script; "" keeps the current URL.
             $literal = json_encode(
                 $permalink,
                 JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES
@@ -278,13 +268,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         $this->globalScreen()->layout()->meta()->addOpenGraphMetaDatum($meta_tags);
     }
 
-    /**
-     * True on a permalink request, or when the request URL is a link the resolver
-     * rewrites to this object and page.
-     * @param int $ref_id
-     * @param int $secondary_id
-     * @return bool
-     */
     private function requestShowsPermalinkView(int $ref_id, int $secondary_id): bool
     {
         if (defined("IL_SEO_PERMALINK_REQUEST")) {
@@ -318,8 +301,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             // extractLangFromAction()); only the DB lookup is normalized.
             $data = $seo->fetchById($ref_id, $secondary_id, ilSeoLanguage::toDbLang($lang));
             $permalink = ilSeoPermalink::outgoing($data);
-            // !empty() misreads a stored homepage row (permalink "") as "none
-            // configured", falling back to "?lang="; outgoing() knows better.
+            // Not !empty(): the homepage permalink is "".
             $permalinks[$lang] = $permalink !== null
                 ? ILIAS_HTTP_PATH . "/" . $permalink
                 : ILIAS_HTTP_PATH . "/?lang=" . $lang;
@@ -371,7 +353,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      *     hreflang_alternates: array<int, array{hreflang: string,
      *     href: string}>} $language_context
      * @param \ILIAS\Data\Meta\Html\Tag[] $additional_resources
-     * @param bool $with_base_tag
      * @return ilSeoTagCollection
      */
     protected function generateSeoMetadata(
@@ -389,7 +370,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return new ilSeoTagCollection(
             new ilSeoPropertyTag("og:type", "website"),
             new ilSeoPropertyTag("og:site_name", $website_title),
-            // A <base> turns href="#" into a link to the site root: only where the address bar is rewritten.
+            // A <base> sends href="#" to the site root.
             $with_base_tag ? new ilSeoBaseTag() : new NullTag(),
             new ilSeoPropertyTag("og:title", $row_values["title"]),
             new ilSeoPropertyTag("og:url", $canonical_url),

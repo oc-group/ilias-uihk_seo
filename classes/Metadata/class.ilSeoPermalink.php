@@ -33,10 +33,10 @@ class ilSeoPermalink
     /** @var string shape of a valid permalink: one or more "/"-terminated segments, each starting with a letter or digit */
     public const PERMALINK_REGEXP = "/^([a-z0-9][a-z0-9-]*\/)+$/s";
 
-    /** @var string[] first segments owned by ILIAS core ("go": short links, "data": file delivery) */
+    /** @var string[] subtrees the web server hands to core */
     public const RESERVED_FIRST_SEGMENTS = ["go", "data"];
 
-    /** @var string[] the plugin's own error pages, reserved exactly, not as a subtree */
+    /** @var string[] the plugin's own error pages, reserved exactly */
     public const RESERVED_PERMALINKS = ["404/", "410/"];
 
     /** @var string regexp character class a normalized permalink may contain; clientRules() ships it to the browser too */
@@ -131,16 +131,6 @@ class ilSeoPermalink
         return $segments === [] ? "" : implode("/", $segments) . "/";
     }
 
-    /**
-     * Check whether a permalink is reserved for a plugin-internal special route
-     * and can therefore never be a legitimate user-chosen permalink. Sourced
-     * from HandlerFactory::getReservedPermalinks() rather than a duplicated
-     * literal, so the reserved list and each special page's own permalink never
-     * drift apart. Also reserved: RESERVED_PERMALINKS and any permalink whose
-     * first segment is in RESERVED_FIRST_SEGMENTS.
-     * @param string $permalink
-     * @return bool
-     */
     public static function isReserved(string $permalink): bool
     {
         $first = explode("/", $permalink, 2)[0];
@@ -151,10 +141,8 @@ class ilSeoPermalink
     }
 
     /**
-     * The permalink a row may be linked, redirected or published under; null when
-     * there is no row or its permalink is invalid or reserved. "" is the homepage.
+     * Stored rows may predate a reservation: every emitter goes through here.
      * @param array<string,mixed>|null $row
-     * @return string|null
      */
     public static function outgoing(?array $row): ?string
     {

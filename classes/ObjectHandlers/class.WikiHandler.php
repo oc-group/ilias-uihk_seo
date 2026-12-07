@@ -30,8 +30,7 @@ class WikiHandler extends AbstractHandler
     public function prepareGotoDispatch(int $secondary_id): void
     {
         $_GET["baseClass"] = \ilRepositoryGUI::class;
-        // Never "view": core redirects it to goto.php, which leads back here. Without a page id
-        // "viewPage" renders the start page and keeps the root row's metadata.
+        // Not "view": core redirects it to goto.php, which loops back here.
         $_GET["cmd"] = "viewPage";
 
         $param = $this->getSecondaryIdParam();

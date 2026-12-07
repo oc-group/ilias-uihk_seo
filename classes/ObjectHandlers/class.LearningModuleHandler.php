@@ -38,10 +38,7 @@ class LearningModuleHandler extends AbstractHandler
         }
     }
 
-    /**
-     * Core's default "continue" resumes where the user left off, so only "view" is rewritten.
-     * @return string
-     */
+    /** Core's default "continue" resumes the user's last position: never rewrite it. */
     public function getDefaultViewCmd(): string
     {
         return "view";

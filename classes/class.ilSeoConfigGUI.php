@@ -13,17 +13,7 @@
 declare(strict_types=1);
 
 /**
- * Plugin configuration GUI: the classic ilCtrl container for the plugin's two
- * administration screens, reached the way a plugin with no promoted
- * Administration menu entry is reached (Administration > Plugins > Seo >
- * Configure, via core's ilObjComponentSettingsGUI forwarding).
- *
- * Registers two tabs, Overview first and Configuration second, and forwards
- * next_class to whichever screen the tab links to. The bare "configure"
- * command, reached with no next_class at all (what core's own Configure action
- * in the plugin list builds), defaults to Overview, the plugin's primary
- * screen. Neither screen sets its own page header: this class owns it. This
- * plugin has no Administration menu group of its own.
+ * No screen sets its own page header: this class owns it.
  *
  * @ilCtrl_isCalledBy ilSeoConfigGUI: ilObjComponentSettingsGUI
  * @ilCtrl_Calls ilSeoConfigGUI: ilSeoOverviewGUI, ilSeoSettingsGUI

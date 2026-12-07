@@ -401,19 +401,9 @@ class ilSeo
     }
 
     /**
-     * Every (ref_id, secondary_id) pair with a row in the data table whose
-     * "type" falls in one of the two allowed sets, keyed
-     * "<ref_id>.<secondary_id>" for a direct lookup against a caller's own node
-     * keys. The two sets are taken as given, not derived here: the caller
-     * decides what "object-level" and "sub-page" mean for its scope, so this
-     * needs no raw SELECT DISTINCT against this table from outside the
-     * plugin; the schema stays this class's own to evolve.
-     * @api Signature is a contract for an outside consumer: do not
-     * change or remove it casually.
-     * @param string[] $object_level_types type values matched only at
-     *     secondary_id = 0
-     * @param string[] $sub_page_types type values matched only at secondary_id
-     *     <> 0
+     * @api External contract: do not change the signature.
+     * @param string[] $object_level_types
+     * @param string[] $sub_page_types
      * @return array<string,bool> "<ref_id>.<secondary_id>" => true
      */
     public function fetchCrawlableKeys(array $object_level_types, array $sub_page_types): array

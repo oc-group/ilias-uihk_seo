@@ -12,22 +12,10 @@
 
 declare(strict_types=1);
 
-/**
- * The CSRF guard of the commands that change state.
- *
- * ilCtrl enforces the rtoken only when the request names a command class. A
- * request that keeps the cmdNode path but omits cmdClass is judged against the
- * base class (ilUIPluginRouterGUI or ilAdministrationGUI), which declares no
- * unsafe commands, yet it still reaches this plugin's GUIs. So every command
- * listed in getUnsafeGetCommands() of a GUI is checked here, by that GUI's
- * executeCommand(), before any side effect.
- */
+/** ilCtrl skips the rtoken check when cmdClass is omitted, so each GUI checks itself. */
 class ilSeoRequestGuard
 {
     /**
-     * Whether a command must be refused: it changes state (it is listed in the
-     * GUI's getUnsafeGetCommands()) and the request does not carry the
-     * session's CSRF token.
      * @param string $cmd the command about to run
      * @param string[] $protected the GUI's state-changing commands
      * @return bool
@@ -38,8 +26,8 @@ class ilSeoRequestGuard
     }
 
     /**
-     * Whether the request carries the session's CSRF token. A missing,
-     * malformed or wrong token is refused (fail closed).
+     * Fails closed.
+     *
      * @return bool
      */
     public static function hasValidToken(): bool

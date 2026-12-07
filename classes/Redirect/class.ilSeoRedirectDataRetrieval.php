@@ -17,11 +17,7 @@ use ILIAS\Data\Range;
 use ILIAS\UI\Component\Table\DataRetrieval;
 use ILIAS\UI\Component\Table\DataRowBuilder;
 
-/**
- * KS DataRetrieval of the redirect list table: the filtered query and the
- * display record of each entry. Text columns render raw, so every stored value
- * is escaped here.
- */
+/** Text columns render raw, so stored values are escaped here. */
 class ilSeoRedirectDataRetrieval implements DataRetrieval
 {
     /** @var ilSeoRedirectRepository */

@@ -14,20 +14,13 @@ declare(strict_types=1);
 
 use ILIAS\Data\Meta\Html\Tag;
 
-/**
- * Meta property tag for SEO plugin.
- */
 class ilSeoBaseTag extends Tag
 {
-    /**
-     * Base tag constructor.
-     */
     public function __construct()
     {
     }
 
     /**
-     * Return the html tag.
      * @return string
      */
     public function toHtml(): string

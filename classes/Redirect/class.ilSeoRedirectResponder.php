@@ -12,19 +12,12 @@
 
 declare(strict_types=1);
 
-/**
- * Answers a request from the redirect list, for go.php.
- *
- * Runs with the database only: ILIAS is not initialised, so a redirect or a
- * 410 costs one or two queries and no session.
- */
+/** Database only: ILIAS is not initialised. */
 final class ilSeoRedirectResponder
 {
     /**
-     * Answer the request and end it when an active entry matches and the
-     * address is no live permalink; return silently otherwise. A failing
-     * lookup, such as a missing table before the plugin update ran, never
-     * takes the permalinks down with it.
+     * A failing lookup (e.g. missing table before the update) must not take permalinks down.
+     *
      * @param ilDBInterface $db
      * @param string $page the requested path as go.php holds it
      * @param string $query the visitor's query string, rewrite pair removed
@@ -66,9 +59,8 @@ final class ilSeoRedirectResponder
     }
 
     /**
-     * Answer 410 through the ILIAS page, like a permalink whose object is gone.
-     * Only this path initialises ILIAS; should that fail, the request still
-     * ends with a plain 410 and no trace.
+     * Falls back to a plain 410 if ILIAS cannot be initialised.
+     *
      * @param string $ilias_root
      * @return never
      */
@@ -88,8 +80,8 @@ final class ilSeoRedirectResponder
     }
 
     /**
-     * Whether the address is a live permalink or a special page: the page wins
-     * over any redirect, so routing carries on instead of answering the entry.
+     * The page wins over any redirect.
+     *
      * @param ilDBInterface $db
      * @param string $page the requested path as go.php holds it
      * @return bool
@@ -116,8 +108,6 @@ final class ilSeoRedirectResponder
     }
 
     /**
-     * The Location value of a destination: a local path is relative to the
-     * installation's base address, an absolute address is used as stored.
      * @param string $destination
      * @param string $http_path
      * @return string

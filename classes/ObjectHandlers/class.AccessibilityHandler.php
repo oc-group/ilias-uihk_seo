@@ -14,24 +14,13 @@ declare(strict_types=1);
 
 namespace ilSeo\ObjectHandlers;
 
-/**
- * The ILIAS accessibility control concept page has no ref_id and no goto
- * target. Core links to it by ilCtrl, either below the start-up GUI
- * (baseClass=ilStartUpGUI, cmdClass=ilAccessibilityControlConceptGUI, the
- * shape the login page uses) or as a base class of its own, and exempts only
- * the first shape from the login redirect of an installation without public
- * section. This handler holds the reserved permalink and answers it with the
- * first shape, so the page is served to anonymous visitors either way.
- * "accessibility" is a pseudo-type: no ILIAS object type carries that id
- * (the administration object is "accs").
- */
+/** Core exempts only the ilStartUpGUI link shape from the login redirect. */
 class AccessibilityHandler extends AbstractSpecialPageHandler
 {
     /** @var string reserved permalink for the accessibility control concept page */
     private const PERMALINK = "accessibility/";
 
     /**
-     * The accessibility page's reserved permalink.
      * @return string
      */
     public function getPermalink(): string
@@ -40,8 +29,6 @@ class AccessibilityHandler extends AbstractSpecialPageHandler
     }
 
     /**
-     * Detect the page via its pseudo-type string, e.g. the target prefix
-     * parsed in ilSeoUIHookGUI::gotoHook() or ilSeoLinkTargetResolver.
      * @param string $type
      * @return bool
      */
@@ -51,10 +38,8 @@ class AccessibilityHandler extends AbstractSpecialPageHandler
     }
 
     /**
-     * Detect the page in a request or link: its own base class, or the
-     * start-up GUI base class with the control concept GUI as command class.
-     * Both comparisons ignore case, since ilCtrl does and the links carry the
-     * lower-case spelling.
+     * Case-insensitive, like ilCtrl.
+     *
      * @param string $base_class
      * @param string $cmd_class
      * @return bool
@@ -69,9 +54,6 @@ class AccessibilityHandler extends AbstractSpecialPageHandler
     }
 
     /**
-     * Populate the GET superglobal for the early, pre-initILIAS short-circuit:
-     * the start-up GUI with the control concept GUI as command class, the
-     * shape core exempts from the login redirect.
      * @return void
      */
     public function prepareEarlyDispatch(): void

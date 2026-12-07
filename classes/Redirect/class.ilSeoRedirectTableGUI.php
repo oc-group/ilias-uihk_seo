@@ -15,10 +15,6 @@ declare(strict_types=1);
 use ILIAS\UI\URLBuilder;
 use Psr\Http\Message\ServerRequestInterface;
 
-/**
- * KS data tables of the Redirect screen: the list with its row and bulk
- * actions, and the import report. Row identity is the entry id.
- */
 class ilSeoRedirectTableGUI
 {
     /** @var string row action id: edit */
@@ -65,7 +61,6 @@ class ilSeoRedirectTableGUI
     }
 
     /**
-     * The final request parameter name of the row-id token.
      * @return string
      */
     public static function rowParam(): string
@@ -74,8 +69,6 @@ class ilSeoRedirectTableGUI
     }
 
     /**
-     * The list table. The edit action leads to $edit_url, every other action
-     * to the confirmation URL of its name in $confirm_urls.
      * @param string $edit_url absolute URL of the edit command
      * @param array<string,string> $confirm_urls action id => absolute URL
      * @param array<string,mixed> $filter
@@ -122,7 +115,6 @@ class ilSeoRedirectTableGUI
     }
 
     /**
-     * The import report table.
      * @param array<int,array<string,mixed>> $lines
      * @param ServerRequestInterface $request
      * @return \ILIAS\UI\Component\Table\Data

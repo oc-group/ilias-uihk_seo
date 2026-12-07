@@ -13,11 +13,6 @@
 declare(strict_types=1);
 
 /**
- * Redirect screen of the SEO administration area: the list of old addresses
- * answered with a 301, 302 or 410, a form for one entry, CSV import with a
- * preview, and CSV export. Forwarded to from ilSeoConfigGUI, which owns the
- * page header and the tabs.
- *
  * @ilCtrl_isCalledBy ilSeoRedirectGUI: ilSeoConfigGUI
  */
 class ilSeoRedirectGUI implements ilCtrlSecurityInterface
@@ -143,12 +138,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Handles commands. The page header and tabs are set by the forwarding
-     * parent (ilSeoConfigGUI) before reaching here.
-     *
-     * Every command requires "write" on the administration root. The switch is
-     * also the allowlist that makes $this->$cmd() safe.
-     *
      * @throws ilException if command is not known
      * @return void
      */
@@ -189,10 +178,7 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         $this->$cmd();
     }
 
-    /**
-     * Every command that changes stored state or the session's import.
-     * @return string[]
-     */
+    /** @return string[] */
     public function getUnsafeGetCommands(): array
     {
         return [
@@ -214,7 +200,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * The list: filter, the three entry-point buttons and the table.
      * @return void
      */
     public function show(): void
@@ -263,7 +248,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * The empty entry form.
      * @return void
      */
     public function add(): void
@@ -275,7 +259,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * The form of the entry named by the row-id parameter.
      * @return void
      */
     public function edit(): void
@@ -298,8 +281,8 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Validate and store the entry form. A refusal shows the form again with
-     * what was posted, so nothing typed is lost.
+     * A refusal re-renders the posted values.
+     *
      * @return void
      */
     public function save(): void
@@ -349,7 +332,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Ask before a state change that came from a plain link.
      * @return void
      */
     public function confirmAction(): void
@@ -388,7 +370,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Activate, deactivate or delete the confirmed entries.
      * @return void
      */
     public function applyAction(): void
@@ -417,7 +398,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * The CSV upload form.
      * @return void
      */
     public function import(): void
@@ -430,7 +410,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Take the uploaded file into the session and show the preview.
      * @return void
      */
     public function importUpload(): void
@@ -464,7 +443,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * What the uploaded file would do, line by line, and the apply button.
      * @return void
      */
     public function importPreview(): void
@@ -493,7 +471,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Write the previewed import and keep its report for the next screen.
      * @return void
      */
     public function importApply(): void
@@ -506,7 +483,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * The report of the import that was just written.
      * @return void
      */
     public function importReport(): void
@@ -527,7 +503,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Drop the uploaded file.
      * @return void
      */
     public function importCancel(): void
@@ -537,7 +512,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Download the list as CSV.
      * @return void
      */
     public function export(): void
@@ -571,11 +545,7 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         return in_array($action, $this->actions(), true) ? $action : null;
     }
 
-    /**
-     * The ids the table's row-id token carries: one for a row action, several
-     * for a bulk action.
-     * @return int[]
-     */
+    /** @return int[] */
     private function rowIds(): array
     {
         $query = $this->http->wrapper()->query();
@@ -620,7 +590,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Messages as escaped HTML for an on-screen message.
      * @param array<int,array<int,string>> $messages
      * @return string
      */
@@ -635,7 +604,6 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * The save action of the entry form; the id travels as a query parameter.
      * @param int|null $id the entry being edited, null for a new one
      * @return string
      */

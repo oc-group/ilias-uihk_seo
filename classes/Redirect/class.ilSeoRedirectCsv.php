@@ -12,15 +12,7 @@
 
 declare(strict_types=1);
 
-/**
- * CSV import and export of the redirect list.
- *
- * The file has a header row naming the columns source, code, destination, note
- * and active; the first two are required and the order is free. The separator
- * is "," or ";", read from the header row. A source ending in "*" is a prefix
- * rule. The same plan() serves the preview and the write, so what the preview
- * counts is what apply() does.
- */
+/** plan() serves preview and write, so the preview matches apply(). */
 class ilSeoRedirectCsv
 {
     /** @var string import mode: a known source is updated */
@@ -65,7 +57,6 @@ class ilSeoRedirectCsv
     }
 
     /**
-     * What an import would do, without writing.
      * @param string $csv the file content
      * @param string $mode one of the MODE_* constants
      * @return array{
@@ -119,7 +110,6 @@ class ilSeoRedirectCsv
     }
 
     /**
-     * Write what plan() reports.
      * @param string $csv
      * @param string $mode
      * @return array{
@@ -148,6 +138,8 @@ class ilSeoRedirectCsv
     }
 
     /**
+     * A returned string is a language key: the content cannot be read.
+     *
      * @param string $csv
      * @return string|null a language key when the content cannot be read at all
      */
@@ -161,6 +153,8 @@ class ilSeoRedirectCsv
     }
 
     /**
+     * Strips the byte order mark and rewinds.
+     *
      * @param string $csv
      * @return resource|false the content without its byte order mark, rewound
      */
@@ -178,7 +172,6 @@ class ilSeoRedirectCsv
     }
 
     /**
-     * The separator the header row uses.
      * @param string $csv
      * @return string
      */
@@ -190,7 +183,6 @@ class ilSeoRedirectCsv
     }
 
     /**
-     * Read the header row.
      * @param resource $stream
      * @param string $csv
      * @return array<string,int> lowercase column name => position
@@ -207,9 +199,8 @@ class ilSeoRedirectCsv
     }
 
     /**
-     * The whole list as CSV text: UTF-8 with a byte order mark so a
-     * spreadsheet opens it correctly. A cell a spreadsheet would read as a
-     * formula is prefixed with an apostrophe.
+     * BOM for spreadsheets; formula-like cells are prefixed with an apostrophe.
+     *
      * @return string
      */
     public function export(): string
@@ -299,7 +290,6 @@ class ilSeoRedirectCsv
     }
 
     /**
-     * Decide add, update or skip for a valid line.
      * @param array<string,mixed> $line
      * @param array<string,mixed>|null $existing the stored entry, if any
      * @param string $mode
@@ -345,6 +335,8 @@ class ilSeoRedirectCsv
     }
 
     /**
+     * null: unknown spelling. An empty cell means active.
+     *
      * @param string $value
      * @return bool|null null for a value that is none of the known spellings;
      *     an empty cell means active

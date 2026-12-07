@@ -16,19 +16,10 @@ use ilSeo\ObjectHandlers\AbstractHandler;
 use ilSeo\ObjectHandlers\AbstractSpecialPageHandler;
 use ilSeo\ObjectHandlers\HandlerFactory;
 
-/**
- * Resolves an anchor href to a SEO-relevant object target. Shared by
- * ilSeoUIHookGUI::rewritePermalinks() (rewrites the anchor) and the graph
- * builder cron job (records the target as an edge instead).
- */
 class ilSeoLinkTargetResolver
 {
     /**
-     * The query keys every listing-row link may carry. A link with any other
-     * key (rtoken, item_ref_id, sort_by, a secondary-id key, ...) carries state
-     * or targets something finer than the object's default view, so it is left
-     * alone, except for the keys the object type's handler declares as
-     * navigation state (AbstractHandler::acceptsListingQueryKeys()).
+     * Any other key carries state or a finer target, except the handler's navigation keys.
      * @var string[]
      */
     private const LISTING_QUERY_KEYS = ["baseclass", "cmdclass", "cmdnode", "ref_id", "cmd"];
@@ -37,9 +28,6 @@ class ilSeoLinkTargetResolver
     private const LISTING_BASE_CLASSES = ["ilrepositorygui", "ilwikihandlergui"];
 
     /**
-     * Resolve a href to a SEO target, trying the goto scheme first, then an
-     * in-page ilCtrl link carrying a secondary-id key, then a plain
-     * repository-listing row.
      * @param string $href
      * @return array{type: string, ref_id: int, secondary_id: int}|null
      */
@@ -51,13 +39,8 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * Resolve a href to the permalink path that replaces it, with a leading
-     * slash ("/slug/", "/" for the homepage), or null when the href must stay
-     * as it is: it points to another host, it names no SEO-relevant object,
-     * the object has no SEO row for the language, or the stored permalink is
-     * broken (see ilSeoPermalink::isValid()). Shared by the page-HTML
-     * rewrite (ilSeoUIHookGUI) and the footer modification
-     * (ilSeoLayoutProvider).
+     * null: the href must stay as it is.
+     *
      * @param string $href decoded href
      * @param ilSeo $seo
      * @param string $lang DB language key (ilSeoLanguage::toDbLang())
@@ -65,14 +48,12 @@ class ilSeoLinkTargetResolver
      */
     public static function resolvePermalinkPath(string $href, ilSeo $seo, string $lang): ?string
     {
-        // An external href such as example.org/goto.php/blog/5 names another
-        // site's object, never this one's: leave it untouched.
+        // Another host's goto link names another site's object.
         if (!self::isSameSiteHref($href)) {
             return null;
         }
 
-        // A same-site ilCtrl link to a special page (e.g. the accessibility
-        // control concept) names it by class, with no ref id to resolve.
+        // Special pages are named by class, with no ref_id.
         $link_handler = self::resolveSpecialPageLink($href);
         if ($link_handler !== null) {
             return "/" . $link_handler->getGotoRedirectTarget();
@@ -82,8 +63,7 @@ class ilSeoLinkTargetResolver
             ?? self::resolveSecondaryIdTarget($href)
             ?? self::resolveReaderViewTarget($href);
         if ($target === null) {
-            // A listing row needs the object's type to be recognised; only an
-            // object with an SEO row is worth that lookup.
+            // Only objects with an SEO row are worth the type lookup.
             $row_ref_id = self::listingRowRefId($href);
             if ($row_ref_id === null || $seo->fetchById($row_ref_id, 0, $lang) === null) {
                 return null;
@@ -97,22 +77,20 @@ class ilSeoLinkTargetResolver
 
         $special_handler = HandlerFactory::forType($target["type"]);
         if ($special_handler instanceof AbstractSpecialPageHandler) {
-            // Special page (e.g. imprint) has no ref id.
+            // Special pages have no ref_id.
             return "/" . $special_handler->getGotoRedirectTarget();
         }
 
-        // Normalize to the "-" sentinel for the default-language row; a
-        // literal language code would miss it.
+        // "-" keys the default-language row.
         $data = $seo->fetchById($target["ref_id"], $target["secondary_id"], $lang);
         if ($data === null) {
-            // Not handled by SEO plugin.
+            // Not handled by the SEO plugin.
             return null;
         }
 
         $permalink = ilSeoPermalink::outgoing($data);
         if ($permalink === null) {
-            // Broken or reserved permalink stored for this row: leave the
-            // original href untouched.
+            // Broken or reserved permalink: keep the original href.
             return null;
         }
 
@@ -120,11 +98,8 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * Load, ahead of the per-link lookups, the SEO rows of every object the
-     * given hrefs name: one query for all of them (ilSeo::prefetch()), plus one
-     * to preload the type of each listing-row object that has a row. Only
-     * reads the hrefs; a link it cannot attribute to an object is skipped, and
-     * resolvePermalinkPath() answers every link the same with or without this.
+     * Optimisation only: results are the same without it.
+     *
      * @param string[] $hrefs decoded hrefs
      * @param ilSeo $seo
      * @param string $lang DB language key (ilSeoLanguage::toDbLang())
@@ -145,7 +120,7 @@ class ilSeoLinkTargetResolver
                 ?? self::resolveSecondaryIdTarget($href)
                 ?? self::resolveReaderViewTarget($href);
             if ($target !== null) {
-                // A special page has no ref id: nothing to load for it.
+                // A special page has no ref_id.
                 if ($target["ref_id"] > 0) {
                     $keys[] = [$target["ref_id"], $target["secondary_id"]];
                 }
@@ -171,10 +146,8 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * Match a same-site ilias.php link that opens a special page by its
-     * baseClass (and cmdClass), for the special pages with no goto target.
-     * The match is the handler's own (AbstractSpecialPageHandler::isBaseClass()).
-     * Extra query keys (cmdNode, cmd) do not matter: the page has no state.
+     * Extra query keys do not matter: the page has no state.
+     *
      * @param string $href
      * @return AbstractSpecialPageHandler|null
      */
@@ -200,21 +173,8 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * Match a repository-listing row link: a same-site ilias.php link that
-     * opens one object's default view and nothing finer. The conditions, all
-     * required:
-     *  - the path is ilias.php, on this host or relative, with no fragment;
-     *  - the base class, when present, is ilrepositorygui or ilwikihandlergui;
-     *  - the query holds only baseClass, cmdClass, cmdNode, ref_id and cmd
-     *    (so no rtoken, item_ref_id, sort or secondary-id key);
-     *  - ref_id is one positive integer;
-     *  - cmdClass is absent or is the object type's own GUI class
-     *    (AbstractHandler::isOwnGuiClass(), case-insensitive), so a tab or
-     *    sub-screen link such as Export (cmdClass=ilexportgui) stays native;
-     *  - cmd is empty, or is the object type's own default-view command
-     *    (AbstractHandler::getDefaultViewCmd(), case-insensitive).
-     * The secondary id is always 0: the row names the object itself. Whether
-     * that object has a permalink is the caller's lookup.
+     * Only an object's own default view; tab and sub-screen links stay native.
+     *
      * @param string $href
      * @return array{type: string, ref_id: int, secondary_id: int}|null
      */
@@ -241,9 +201,6 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * The ref id of a repository-listing row link, from the link alone (no
-     * lookup): the conditions of resolveListingRowTarget() that read only the
-     * href. Null when the href is not such a link.
      * @param string $href
      * @return int|null
      */
@@ -253,11 +210,8 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * The conditions of a repository-listing row link that read only the
-     * href: the ref id, and the lower-case query keys beyond
-     * LISTING_QUERY_KEYS. Those extra keys are acceptable only when the object
-     * type's handler declares them navigation state, which needs the type and
-     * is decided by resolveListingRowTarget().
+     * Extra keys are accepted only if the type's handler declares them navigation state.
+     *
      * @param string $href
      * @return array{ref_id: int, extra_keys: string[]}|null
      */
@@ -298,10 +252,6 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * Whether a command and a command class, both lower case, open the
-     * object type's own default view: the command is empty or the type's
-     * default-view command, and the command class is empty or names the
-     * type's own GUI class (both decided by the type's handler).
      * @param AbstractHandler $handler
      * @param string $cmd
      * @param string $cmd_class
@@ -317,8 +267,6 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * Whether a URL path is this installation's ilias.php entry point,
-     * relative or under the configured base path.
      * @param string $path
      * @return bool
      */
@@ -333,10 +281,6 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * Match the goto.php/go/ static-URL scheme, /go/xyz/123, /goto.php/xyz/123,
-     * or /goto.php?target=xyz_123[_456]. The target parameter may follow
-     * others (/goto.php?client_id=abc&target=xyz_123).
-     *
      * @api Signature is a contract for an outside consumer: do not
      * change or remove it casually.
      * @param string $href
@@ -364,10 +308,8 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * Match an in-page ilCtrl link carrying "ref_id" plus a
-     * ilSeo::SECONDARY_ID_KEYS param, gated by the type handler's view
-     * commands (AbstractHandler::getSecondaryViewCmds()) so an edit/moderate
-     * action is never mistaken for the content view.
+     * Gated on view commands, so edit or moderate links are never rewritten.
+     *
      * @param string $href
      * @return array{type: string, ref_id: int, secondary_id: int}|null
      */
@@ -380,17 +322,13 @@ class ilSeoLinkTargetResolver
 
         $handler = HandlerFactory::forType($link["target"]["type"]);
         $allowed_cmds = array_map("strtolower", $handler->getSecondaryViewCmds());
-        // Not a read-only view cmd for this type (e.g. edit/moderate/delete):
-        // never rewrite.
+        // Not a view command: never rewrite.
         return in_array($link["cmd"], $allowed_cmds, true) ? $link["target"] : null;
     }
 
     /**
-     * Match an in-page ilCtrl link to a secondary page that is not a view
-     * command, but through which the current user can only ever reach the
-     * public view of that same page (AbstractHandler::opensViewForReader(): a
-     * blog posting's edit link for a user without write permission). It
-     * depends on the current user, so it is not part of resolveTarget().
+     * Depends on the current user, so not part of resolveTarget().
+     *
      * @param string $href
      * @return array{type: string, ref_id: int, secondary_id: int}|null
      */
@@ -408,8 +346,6 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * Read an in-page ilCtrl link carrying "ref_id" plus a
-     * ilSeo::SECONDARY_ID_KEYS param.
      * @param string $href
      * @return array{cmd: string, cmd_class: string, target: array{type: string, ref_id: int, secondary_id: int}}|null
      */
@@ -445,11 +381,6 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * Resolve one getInternalLinks() entry (author-inserted <IntLink>) to a
-     * graph edge target. Distinct input shape from resolveTarget() above (a
-     * structured array, not an href), kept as its own method rather than folded
-     * into the goto-URL parsers.
-     *
      * @api Signature is a contract for an outside consumer: do not
      * change or remove it casually.
      * @param array{Target: string, Type: string, TargetFrame?: string,
@@ -464,25 +395,16 @@ class ilSeoLinkTargetResolver
         }
 
         return match ($int_link["Type"] ?? "") {
-            // Despite the "obj" in Target, the trailing id is already a ref_id,
-            // not an obj_id: no _getAllReferences() hop needed.
+            // The trailing id is already a ref_id, despite the "obj" in Target.
             "RepositoryItem" => self::firstSeoEnabledRef([$id], 0),
-            // The trailing id is the lm page's own obj_id; the container ref_id
-            // still needs the lm_id lookup.
             "PageObject" => self::resolveViaContainer(ilLMObject::_lookupContObjID($id), $id),
-            // Same shape as PageObject, container resolved via the wiki's own
-            // id lookup.
             "WikiPage" => self::resolveViaContainer((int) (ilWikiPage::lookupWikiId($id) ?? 0), $id),
             default => null,
         };
     }
 
     /**
-     * Resolve one <ExtLink Href="..."> (author-inserted external link) to a
-     * graph edge target, only when the href is same-site and matches one of
-     * this plugin's own stored permalinks. ILIAS core's own ExtLinkMapper only
-     * recognizes goto.php/go/ URL shapes, not this plugin's rewritten
-     * permalinks, so it cannot be reused here.
+     * Core's ExtLinkMapper only knows goto.php and go/ URLs.
      *
      * @api Signature is a contract for an outside consumer: do not
      * change or remove it casually.
@@ -509,9 +431,8 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * The numeric id embedded in an "il_..." Target string is always its last
-     * "_"-separated segment, regardless of type (same technique ilPageLinker's
-     * own getLinkXML() and LinkManager's copy-mapping use to read it back).
+     * The id is always the last "_" segment, whatever the type.
+     *
      * @param string $target
      * @return int|null
      */
@@ -521,16 +442,13 @@ class ilSeoLinkTargetResolver
             return null;
         }
 
-        // $target already passed str_starts_with() above, so explode() is
-        // always non-empty and end() can never be false here.
+        // str_starts_with() passed above, so end() cannot be false.
         $parts = explode("_", $target);
         $last = end($parts);
         return ctype_digit($last) ? (int) $last : null;
     }
 
     /**
-     * Resolve a PageObject/WikiPage Target's container id to a ref_id, then
-     * apply the same SEO-enabled tie-break as the RepositoryItem case.
      * @param int $container_obj_id
      * @param int $secondary_id
      * @return array{ref_id: int, secondary_id: int}|null
@@ -545,9 +463,8 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * An object can have multiple references; only one worth recording as a
-     * graph edge target: the first that is itself SEO-enabled at this
-     * secondary_id.
+     * Among several references, the first SEO-enabled one.
+     *
      * @param int[] $ref_ids
      * @param int $secondary_id
      * @return array{ref_id: int, secondary_id: int}|null
@@ -565,8 +482,6 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * A relative href (no host at all) is same-site by definition; an absolute
-     * one must match this installation's own configured host.
      * @param string $href
      * @return bool
      */
@@ -581,9 +496,8 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * Strip scheme/host and ILIAS_HTTP_PATH's own base path, normalizing to the
-     * trailing-slash shape ilSeoPermalinkResolver::fetchByPermalink() expects
-     * (mirrors go.php's own "$page" shape, which is always "/"-terminated).
+     * Same trailing-slash shape as go.php's $page.
+     *
      * @param string $href
      * @return string|null
      */
@@ -601,8 +515,7 @@ class ilSeoLinkTargetResolver
 
         $path = ltrim($path, "/");
         if ($path === "") {
-            // The site root: fetchByPermalink("") is exactly how it finds a
-            // homepage row.
+            // "" is how fetchByPermalink() finds the homepage row.
             return "";
         }
 

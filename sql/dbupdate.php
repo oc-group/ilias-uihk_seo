@@ -1,11 +1,6 @@
 <#1>
 <?php
 
-/**
- * ui_uihk_seo_data: per-object-instance SEO metadata (title, description,
- * robots directive, sitemap priority/frequency, resolved object type),
- * keyed by ref_id + secondary_id + lang.
- */
 $table_data = "ui_uihk_seo_data";
 
 if (!$ilDB->tableExists($table_data)) {
@@ -46,7 +41,6 @@ if (!$ilDB->tableExists($table_data)) {
                 "fixed" => false,
                 "notnull" => true,
             ],
-            // Robots meta tag.
             "robots" => [
                 "type" => "text",
                 "length" => 20,
@@ -54,14 +48,12 @@ if (!$ilDB->tableExists($table_data)) {
                 "notnull" => false,
                 "default" => "index, follow",
             ],
-            // Page priority.
             "priority" => [
                 "type" => "integer",
                 "length" => 4,
                 "notnull" => false,
                 "default" => 5,
             ],
-            // Page change frequency: Always, Hourly, Daily, Weekly, Monthly, Yearly, Never.
             "frequency" => [
                 "type" => "text",
                 "length" => 10,
@@ -69,7 +61,6 @@ if (!$ilDB->tableExists($table_data)) {
                 "notnull" => false,
                 "default" => "monthly",
             ],
-            // Resolved object type, e.g. from object_data.type.
             "type" => [
                 "type" => "text",
                 "length" => 5,
@@ -85,12 +76,7 @@ if (!$ilDB->uniqueConstraintExists($table_data, ["permalink"])) {
     $ilDB->addUniqueConstraint($table_data, ["permalink"], "i1");
 }
 
-/**
- * ui_uihk_seo_history: append-only history of every permalink a given
- * ref_id + secondary_id + lang combination has had, with a title/
- * description snapshot and the Unix timestamp it was recorded at. This
- * table has no primary key, unique constraint, or index.
- */
+/** Append-only; no key or index. */
 $table_history = "ui_uihk_seo_history";
 
 if (!$ilDB->tableExists($table_history)) {
@@ -124,14 +110,12 @@ if (!$ilDB->tableExists($table_history)) {
                 "length" => 8,
                 "notnull" => true,
             ],
-            // Title snapshot at the time this permalink was recorded.
             "title" => [
                 "type" => "text",
                 "length" => 255,
                 "fixed" => false,
                 "notnull" => false,
             ],
-            // Description snapshot at the time this permalink was recorded.
             "description" => [
                 "type" => "text",
                 "length" => 255,
@@ -146,11 +130,7 @@ if (!$ilDB->tableExists($table_history)) {
 <#2>
 <?php
 
-/**
- * ui_uihk_seo_redirect: the administrator's redirect list. source_path is the
- * normalised address (lowercase, no trailing slash, optional query string),
- * unique; match_type is exact or prefix; http_code is 301, 302 or 410.
- */
+/** source_path is normalised and unique; match_type: exact|prefix; http_code: 301|302|410. */
 $table_redirect = "ui_uihk_seo_redirect";
 
 if (!$ilDB->tableExists($table_redirect)) {
@@ -231,17 +211,7 @@ if (!$ilDB->uniqueConstraintExists($table_redirect, ["source_path"])) {
 <#3>
 <?php
 
-/**
- * The first segment "go" belongs to core (StaticURL, /go/<namespace>/<id>), so
- * a redirect entry whose source is /go, /go/... or /go?... can never fire:
- * the web server hands the whole subtree to core. Deactivate such entries
- * (kept, so the administrator sees them and can delete them). Only active
- * rows are touched, so a second run, or an install without such rows, changes
- * nothing. The same goes for the plugin's own error pages /404 and /410
- * (exact addresses, see ilSeoPermalink::RESERVED_PERMALINKS). The addresses are
- * literals on purpose: a step is a snapshot and must not follow later edits of
- * ilSeoPermalink::RESERVED_FIRST_SEGMENTS or RESERVED_PERMALINKS.
- */
+/** Never-firing sources are deactivated, not deleted. Literals on purpose: a step is a snapshot. */
 $table_redirect = "ui_uihk_seo_redirect";
 
 if ($ilDB->tableExists($table_redirect)) {
@@ -258,10 +228,7 @@ if ($ilDB->tableExists($table_redirect)) {
 <#4>
 <?php
 
-/**
- * Core owns the first segment "data" (file delivery), so redirect entries with source /data, /data/... or /data?...
- * can never fire: deactivate them (kept visible). Literals on purpose: a step is a snapshot.
- */
+/** Core answers these sources. Literals on purpose: a step must not follow later changes. */
 $table_redirect = "ui_uihk_seo_redirect";
 
 if ($ilDB->tableExists($table_redirect)) {
@@ -272,6 +239,30 @@ if ($ilDB->tableExists($table_redirect)) {
         . " OR " . $ilDB->like("source_path", "text", "/data?%")
         . ")"
     );
+}
+
+?>
+<#5>
+<?php
+
+/** Core answers these sources. Literals on purpose: a step must not follow later changes. */
+$table_redirect = "ui_uihk_seo_redirect";
+
+if ($ilDB->tableExists($table_redirect)) {
+    $res = $ilDB->query("SELECT redirect_id, source_path FROM " . $table_redirect . " WHERE is_active = 1");
+    while ($row = $ilDB->fetchAssoc($res)) {
+        $path = explode("?", (string) $row["source_path"], 2)[0];
+        if (
+            preg_match("~^/?goto_.*_(wiki_wpage.*|usr_[a-z]+|[a-z]+_[0-9]+.*)\.html$~", $path) === 1
+            || preg_match("~^/?[^/]*_user_~", $path) === 1
+        ) {
+            $ilDB->manipulateF(
+                "UPDATE " . $table_redirect . " SET is_active = 0 WHERE redirect_id = %s",
+                ["integer"],
+                [(int) $row["redirect_id"]]
+            );
+        }
+    }
 }
 
 ?>

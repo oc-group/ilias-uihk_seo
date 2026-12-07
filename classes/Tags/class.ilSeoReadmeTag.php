@@ -14,13 +14,9 @@ declare(strict_types=1);
 
 use ILIAS\Data\Meta\Html\Tag;
 
-/**
- * Readme tag for SEO plugin.
- */
 class ilSeoReadmeTag extends Tag
 {
     /**
-     * Readme tag constructor.
      * @param bool $start
      */
     public function __construct(
@@ -29,7 +25,6 @@ class ilSeoReadmeTag extends Tag
     }
 
     /**
-     * Return the html tag.
      * @return string
      */
     public function toHtml(): string

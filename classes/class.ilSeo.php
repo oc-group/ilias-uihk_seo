@@ -14,9 +14,6 @@ declare(strict_types=1);
 
 use ilSeo\ObjectHandlers\HandlerFactory;
 
-/**
- * Seo class.
- */
 class ilSeo
 {
     /** @var array<string,string> obj_type => id_key */
@@ -43,9 +40,6 @@ class ilSeo
     /** @var array<string, array<string, mixed>|null> cache of web data */
     protected static array $pages = [];
 
-    /**
-     * Seo constructor.
-     */
     public function __construct()
     {
         global $DIC;
@@ -57,9 +51,8 @@ class ilSeo
     }
 
     /**
-     * Check if the page is intended for web view. A permalink request always
-     * is, because go.php dispatched it straight to the object type's public
-     * content view. Every other request falls back to the screen-id rule below.
+     * A permalink request always is: go.php dispatched it to the public view.
+     *
      * @return bool
      */
     public static function isPageIntendedForWeb(): bool
@@ -72,10 +65,6 @@ class ilSeo
     }
 
     /**
-     * Whether the current, non-permalink request renders public content. The
-     * per-object-type content-screen rule belongs to that type's handler; the
-     * type is resolved from "ref_id" here because no caller has it resolved at
-     * its own call site.
      * @return bool
      */
     private static function isContentScreenRequest(): bool
@@ -95,7 +84,6 @@ class ilSeo
     }
 
     /**
-     * Resolve the current request's object type from "ref_id", if present.
      * @return string obj_type, or "" when "ref_id" is absent (e.g. imprint,
      *     login/logout)
      */
@@ -113,8 +101,6 @@ class ilSeo
     }
 
     /**
-     * Check if the given object can be accessed by anonymous user.
-     *
      * @api Signature is a contract for an outside consumer: do not
      * change or remove it casually.
      * @param int $ref_id
@@ -130,7 +116,6 @@ class ilSeo
     }
 
     /**
-     * Get the secondary key and value, if known for the given object type.
      * @param string $type of the object
      * @return ilSeoSecondaryComponent|null secondary key and id
      */
@@ -153,8 +138,7 @@ class ilSeo
         }
 
         if ($type === "wiki") {
-            // "wpg_id" alone is not enough: ILIAS also addresses a wiki page by
-            // "page" (title), or by neither param at all (start page).
+            // Wiki pages are also addressed by title ("page") or by neither parameter.
             $resolved = $this->getWikiSecondaryComponentFromPageParam()
                 ?? $this->getWikiSecondaryComponentFromStartPage();
             if ($resolved !== null) {
@@ -166,7 +150,6 @@ class ilSeo
     }
 
     /**
-     * Resolve the wiki secondary_id (wpg_id) from the "page" title GET param.
      * @return ilSeoSecondaryComponent|null
      */
     private function getWikiSecondaryComponentFromPageParam(): ?ilSeoSecondaryComponent
@@ -195,9 +178,8 @@ class ilSeo
     }
 
     /**
-     * Resolve the wiki secondary_id (wpg_id) when neither "wpg_id" nor "page"
-     * is present, mirroring NavigationManager's own start-page fallback; gated
-     * on cmdClass/cmd.
+     * Mirrors NavigationManager's start-page fallback.
+     *
      * @return ilSeoSecondaryComponent|null
      */
     private function getWikiSecondaryComponentFromStartPage(): ?ilSeoSecondaryComponent
@@ -231,7 +213,6 @@ class ilSeo
     }
 
     /**
-     * Cache key of one data row: the composite primary key of the data table.
      * @param int $ref_id
      * @param int $secondary_id
      * @param string $lang raw DB value, "-" for the default-language row
@@ -243,9 +224,8 @@ class ilSeo
     }
 
     /**
-     * Drop one row from the fetchById() cache. Every method that writes or
-     * deletes that row calls this, because nothing else invalidates the cache
-     * for the rest of the request.
+     * Every write or delete must call this: nothing else invalidates the cache.
+     *
      * @param int $ref_id
      * @param int $secondary_id
      * @param string $lang
@@ -257,8 +237,6 @@ class ilSeo
     }
 
     /**
-     * Fetch object permalink.
-     *
      * @api Signature is a contract for an outside consumer: do not
      * change or remove it casually.
      * @param int $ref_id
@@ -270,8 +248,7 @@ class ilSeo
     {
         $key = self::cacheKey($ref_id, $secondary_id, $lang);
 
-        // null is a cached value meaning "no row for this key": the hit test is
-        // array_key_exists(), since isset() would re-query every such key.
+        // null is a cached "no row", so not isset().
         if (array_key_exists($key, self::$pages)) {
             return self::$pages[$key];
         }
@@ -292,14 +269,8 @@ class ilSeo
     private const PREFETCH_CHUNK = 500;
 
     /**
-     * Load the rows of many keys for one language into the fetchById() cache,
-     * one query per chunk of PREFETCH_CHUNK keys instead of one per key. A key
-     * with no row is cached as absent, so the fetchById() that follows never
-     * queries for it. Keys already cached are not queried again.
+     * Two independent IN lists may return unasked key pairs; they are real rows, so cached too.
      *
-     * The query matches the ref ids and secondary ids as two independent
-     * lists, so it can return rows of key pairs nobody asked for; they are
-     * real rows and are cached as such.
      * @param list<array{0: int, 1: int}> $keys [ref_id, secondary_id] pairs
      * @param string $lang raw DB value, "-" for the default-language row
      * @return void
@@ -333,13 +304,6 @@ class ilSeo
     }
 
     /**
-     * Every row in the data table, every language, every type: unfiltered by
-     * crawl-relevance. Unlike fetchCrawlableKeys(), which derives only a
-     * ref_id.secondary_id => true set for two declared type partitions and
-     * carries no other column, this is the bulk projection a caller needs when
-     * it must reason about every language row of a page, or about a type that
-     * is never itself crawlable but still appears as a link-target endpoint.
-     *
      * @api Signature is a contract for an outside consumer: do not
      * change or remove it casually.
      * @return list<array{ref_id:int, secondary_id:int, lang:string,
@@ -368,11 +332,7 @@ class ilSeo
     }
 
     /**
-     * Fetch every language this page has its own SEO data row for, mapping the
-     * "-" default-language sentinel to its real code. Deliberately unfiltered:
-     * a language since deactivated in "seo_langs" is still reported, so a
-     * caller that needs only the languages offerable to a visitor filters the
-     * result itself.
+     * Unfiltered: deactivated languages are reported too.
      *
      * @api Signature is a contract for an outside consumer: do not
      * change or remove it casually.
@@ -397,8 +357,6 @@ class ilSeo
     }
 
     /**
-     * Count configured pages per language (raw DB "lang" column, "-" =
-     * default).
      * @return array<string,int> lang => page count
      */
     public function countByLanguage(): array
@@ -416,8 +374,8 @@ class ilSeo
     }
 
     /**
-     * Count distinct pages (ref_id, secondary_id) across all languages:
-     * the denominator for per-language translation percentages.
+     * Denominator of the per-language translation percentages.
+     *
      * @return int
      */
     public function countDistinctPages(): int
@@ -433,14 +391,8 @@ class ilSeo
     }
 
     /**
-     * Every (ref_id, secondary_id) pair with a row in the data table whose
-     * "type" falls in one of the two allowed sets, keyed
-     * "<ref_id>.<secondary_id>" for a direct lookup against a caller's own node
-     * keys. The two sets are taken as given, not derived here: the caller (a
-     * companion plugin's own crawl-scope partition today) decides what
-     * "object-level" and "sub-page" mean for its scope, so this needs no raw
-     * SELECT DISTINCT against this table from outside the plugin; the schema
-     * stays this class's own to evolve.
+     * Keys are "<ref_id>.<secondary_id>".
+     *
      * @api Signature is a contract for an outside consumer: do not
      * change or remove it casually.
      * @param string[] $object_level_types type values matched only at
@@ -466,14 +418,6 @@ class ilSeo
     }
 
     /**
-     * The per-secondary-id last-change dates
-     * HandlerFactory::forType($type)->lastChangesFor() reports, without
-     * requiring the caller to import HandlerFactory directly; it lives in this
-     * plugin's own namespaced corner and is not itself part of the public
-     * surface. A type with no per-secondary-id date (every type outside
-     * SECONDARY_ID_KEYS) reports an empty array, and a secondary_id not covered
-     * is simply absent from the result, never present with a null or empty
-     * value.
      * @api Signature is a contract for an outside consumer: do not
      * change or remove it casually.
      * @param string $type the SEO row's own "type" column value
@@ -489,12 +433,8 @@ class ilSeo
     }
 
     /**
-     * Whether a permalink, empty or not, is already claimed by a different row.
-     * Split out of save() so a caller can test uniqueness before writing
-     * anything: the homepage confirmation flow needs the answer up front, to
-     * decide between the duplicate-slug error and the confirmation screen,
-     * before there is anything to save at all. save() itself calls this same
-     * check right before it writes, so the two can never disagree.
+     * Separate from save() so the homepage flow can test uniqueness before writing.
+     *
      * @param string $permalink
      * @param int $ref_id the row that would claim it; excluded from the
      *     collision check
@@ -515,9 +455,8 @@ class ilSeo
     }
 
     /**
-     * Save object web metadata. $is_homepage is the explicit toggle, not a
-     * synonym for permalink === "": it is what tells this gate an empty string
-     * was deliberately chosen rather than merely left blank.
+     * $is_homepage tells a deliberately empty permalink from a blank one.
+     *
      * @param int $ref_id
      * @param int $secondary_id
      * @param string $lang
@@ -549,8 +488,7 @@ class ilSeo
 
         try {
             if ($this->isPermalinkTaken($permalink, $ref_id, $secondary_id)) {
-                // Collides with another object; lang is excluded so a stale row
-                // in a different lang is not misread as a self-match.
+                // lang is excluded, so a stale row in another language is not read as a self-match.
                 return false;
             }
 
@@ -574,8 +512,7 @@ class ilSeo
 
             self::forgetCached($ref_id, $secondary_id, $lang);
 
-            // "" is the homepage marker, not an address to 301-redirect from:
-            // never chained into history, so nothing stale is left.
+            // The homepage "" is no address to redirect from, so no history.
             if ($permalink !== "") {
                 $this->db->insert(
                     ilSeoPlugin::TABLE_HISTORY,
@@ -595,17 +532,15 @@ class ilSeo
 
             return true;
         } catch (Exception $e) {
-            // Distinguishable from the deliberate "permalink collides" return
-            // above only in the log.
+            // Only the log tells this apart from the collision return above.
             ilLoggerFactory::getLogger(ilSeoPlugin::PLUGIN_ID)->error("ilSeo::save() failed: " . $e->getMessage());
             return false;
         }
     }
 
     /**
-     * The page wins over the redirect list: entries for the saved address are
-     * deactivated and the editor is told. A failure here never fails the save,
-     * since go.php already skips a redirect for a live permalink.
+     * Never fails the save: go.php already skips redirects for live permalinks.
+     *
      * @param string $permalink
      * @param int $ref_id
      * @param string $title
@@ -624,18 +559,13 @@ class ilSeo
         }
     }
 
-    /**
-     * What the last save did to the redirect list: one entry per exact entry
-     * deactivated and per prefix rule that covers the saved address.
-     * @return array<int,array<string,mixed>>
-     */
+    /** @return array<int,array<string,mixed>> */
     public function getRedirectNotices(): array
     {
         return $this->redirect_notices;
     }
 
     /**
-     * Return an array of seo properties.
      * @param int $ref_id
      * @param int $secondary_value
      * @param string $lang
@@ -647,21 +577,19 @@ class ilSeo
 
         $factory = $DIC->ui()->factory();
 
-        // Seo metadata enabled.
         $not = $this->fetchById($ref_id, $secondary_value, $lang) != null ? "" : "not_";
         $enabled_icon = $factory->symbol()->icon()->custom(
             ilUtil::getImagePath("standard/icon_{$not}ok.svg"),
             $this->plugin->txt("{$not}enabled")
         );
 
-        // Public access.
         $not = $this->hasPublicAccess($ref_id) ? "" : "not_";
         $public_icon = $factory->symbol()->icon()->custom(
             ilUtil::getImagePath("standard/icon_{$not}ok.svg"),
             $this->plugin->txt("page_{$not}public")
         );
 
-        // cont_public_access belongs to the content module, not loaded in plugin configuration context.
+        // cont_public_access is not loaded in the plugin configuration context.
         $this->lng->loadLanguageModule("content");
 
         return [
@@ -671,14 +599,8 @@ class ilSeo
     }
 
     /**
-     * Update only the crawl directives of one row, leaving permalink, title and
-     * description as they stand. A null argument means "leave this column
-     * unchanged"; all three null writes nothing.
+     * Not save(): the permalink is untouched, so no history row or duplicate check is needed.
      *
-     * Distinct from save(), which writes the whole row and appends a history
-     * row on every call: a caller that cannot reach the permalink leaves no
-     * previous permalink to keep redirecting, so that row would be noise. It
-     * also needs no duplicate-permalink check for the same reason.
      * @param int $ref_id
      * @param int $secondary_id
      * @param string $lang
@@ -727,7 +649,6 @@ class ilSeo
     }
 
     /**
-     * Delete object web metadata.
      * @param int $ref_id
      * @param int $secondary_id
      * @param string $lang
@@ -748,15 +669,7 @@ class ilSeo
     }
 
     /**
-     * Delete one page's data rows in every language it has, leaving every other
-     * page of the same ref_id untouched: the granularity between delete() (one
-     * exact composite key) and deleteForRefId() (every page of the object).
-     *
-     * The languages come from the table itself, never from fetchLangsFor(),
-     * which reports the "-" default-language sentinel as the site's real code
-     * and so collapses two distinct rows onto one key for a page holding both.
-     * History rows stay, as delete() leaves them: the object is still there,
-     * and a history row whose data row is gone resolves to nothing anyway.
+     * Languages come from the table: fetchLangsFor() merges "-" with the site code.
      *
      * @api Signature is a contract for an outside consumer: do not
      * change or remove it casually.
@@ -779,10 +692,6 @@ class ilSeo
     }
 
     /**
-     * Delete every data/history row for a ref_id (all languages/secondary_ids
-     * at once), unlike delete(), which targets one exact composite key. For a
-     * ref_id disappearing entirely; see ilSeoPlugin::handleEvent()'s
-     * "deleteReference" hook.
      * @param int $ref_id
      * @return void
      */

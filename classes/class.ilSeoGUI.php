@@ -15,17 +15,7 @@ declare(strict_types=1);
 use ilSeo\ObjectHandlers\HandlerFactory;
 
 /**
- * Plugin GUI main class: the object-level SEO metadata editor and MetaBar quick
- * form.
- *
- * Named as a cmdClass under ilUIPluginRouterGUI, it runs its own commands,
- * which edit the SEO metadata of one repository object or one page inside it.
- * The plugin's administration screens (Overview, Configuration) do not route
- * through this class: they are reached via ilSeoConfigGUI, the classic
- * plugin-configuration GUI, forwarded to from ilObjComponentSettingsGUI
- * (Administration > Plugins > Seo > Configure). This plugin has no
- * Administration menu group of its own.
- *
+ * Object-level editor only; administration screens go through ilSeoConfigGUI.
  * @ilCtrl_isCalledBy ilSeoGUI: ilSeoUIHookGUI, ilUIPluginRouterGUI
  */
 class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
@@ -87,9 +77,6 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     /** @var ilSeoSettings */
     protected ilSeoSettings $settings;
 
-    /**
-     * GUI constructor
-     */
     public function __construct()
     {
         global $DIC;
@@ -112,15 +99,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Delegates incoming commands: each resolves the object named in the
-     * request and checks "write" on that object's ref_id. An actor who may edit
-     * one course's SEO metadata is not thereby an administrator; the
-     * administration screens are a separate class entirely (ilSeoConfigGUI),
-     * gated on "write" on the administration root instead.
-     *
-     * The metabar slate reaches none of this: ilSeoMetaBarProvider calls
-     * renderQuickForm() directly on every page render, so nothing added here
-     * runs on that path.
+     * Every command checks "write" on the object. The metabar slate does not pass through here.
      *
      * @throws ilException if the command is not known
      * @return void
@@ -133,8 +112,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 
         $cmd = $this->ctrl->getCmd();
 
-        // Before the command runs: a request that omits cmdClass is not
-        // token-checked by ilCtrl (see ilSeoRequestGuard).
+        // ilCtrl does not token-check a request that omits cmdClass.
         if (ilSeoRequestGuard::refuses($cmd, $this->getUnsafeGetCommands())) {
             $this->redirectWithoutCommand("err_invalid_token");
             return;
@@ -161,17 +139,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Every command that changes stored state, whatever shape the browser
-     * submits it in. ilCtrl decides POST vs GET from the "cmd=post" query
-     * parameter, not the HTTP method, so a cross-site POST is judged against
-     * this list and getSafePostCommands() never sees it. Both save forms post
-     * to a getLinkTargetByClass() URL, which appends the rtoken only for a
-     * command named here, so listing them protects them and keeps them working.
-     *
-     * Only this class's own commands belong here: this class dispatches no
-     * other GUI's commands any more, so a request naming it as cmdClass can
-     * only ever reach the command switch above, which knows only the commands
-     * listed here.
+     * ilCtrl treats a POST without "cmd=post" as GET, so every writing command is listed.
      * @return string[]
      */
     public function getUnsafeGetCommands(): array
@@ -185,8 +153,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Empty by construction: this class builds no "cmd=post" form action, so no
-     * command of its own ever reaches the POST branch.
+     * No "cmd=post" form action exists here.
      * @return string[]
      */
     public function getSafePostCommands(): array
@@ -195,15 +162,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Landing for a request with no runnable command, which is what ilCtrl
-     * produces by emptying the command when it rejects an unsafe-GET rtoken.
+     * ilCtrl empties the command on a rejected rtoken; redirect to the object with a notice.
      *
-     * getCmd() is deliberately called without a default: unlike
-     * ilSeoOverviewGUI, this class owns no standalone screen of its own to fall
-     * back to. Every one of its own commands either writes or renders an async
-     * modal fragment for JS to consume, so the quiet degrade is a redirect back
-     * to the object with a notice, the same landing every other failure path
-     * here uses, rather than an error screen for a rejected token.
      * @param string $message_key language key of the notice to show
      * @throws ilException if the request carries no ref_id either
      * @return void
@@ -223,8 +183,6 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Get the current language of the given object.
-     * It depends on the object multilang settings and/or the user settings.
      * @param ilObject $object
      * @return string
      */
@@ -251,8 +209,6 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Get the languages supported by the given object.
-     * They depends on the object type and on its multilang settings.
      * @param ilObject $object
      * @return array<string,string> keyword => label
      */
@@ -266,9 +222,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Plugin's "seo_langs" config narrowed to the object's own ILIAS
-     * translation languages; an empty translation list means translation was
-     * never activated, so it is no restriction.
+     * An empty translation list means translation was never activated, so no restriction.
+     *
      * @param ilObject $object
      * @return string[] language codes
      */
@@ -288,13 +243,11 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
             return $available;
         }
 
-        // No overlap with configured SEO languages: fall back to default so the
-        // selector is never empty.
+        // Never leave the language selector empty.
         return $default !== "" ? [$default] : [];
     }
 
     /**
-     * Ensure that an existing object is in the request.
      * @throws ilException if: missing ref_id; not found; permission denied.
      * @return ilObject
      */
@@ -323,12 +276,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * The current request's natural secondary component (whatever page context
-     * ilSeoMetaBarProvider itself resolved), plus whether this class's own
-     * "edit the object instead" switch is active for this request.
-     * presentationItem(), initAdvancedForm(), and save() all need the same
-     * resolution so the preview, the form, and the save target always agree on
-     * which row is being edited.
+     * Preview, form and save must resolve the same row.
+     *
      * @param string $obj_type
      * @return array{0: ilSeoSecondaryComponent|null, 1: bool} [natural
      *     secondary component, switch active]
@@ -345,8 +294,6 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * The metabar quick form: the advanced form's own permalink, title and
-     * description fields, as a page-level form posting to quickSave().
      * @throws LogicException if ref_id not set
      * @return ILIAS\UI\Component\Input\Container\Form\Standard
      */
@@ -365,8 +312,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         $secondary_value = $secondary_key !== null ? $secondary_key->value : 0;
         $db_lang = ilSeoLanguage::toDbLang($lang);
         $seo_data = $this->seo->fetchById($ref_id, $secondary_value, $db_lang);
-        // Overrides shown values on a pending draft; submitLabel() still reads
-        // the real $seo_data, since a draft never means the row was saved.
+        // The draft only changes shown values; submitLabel() reads the stored row.
         $form_seo_data = ilSeoPendingHomepage::mergeIntoSeoData($seo_data, $ref_id, $secondary_value, $db_lang);
         $values = $this->initial_values->initialValues($form_seo_data, $object, $secondary_value, $db_lang);
 
@@ -374,8 +320,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         if ($secondary_key != null) {
             $this->ctrl->setParameterByClass(self::class, $secondary_key->key, $secondary_value);
         }
-        // In the action, so quickSave() gets the resolved language even when
-        // the page was loaded with ?transl=<lang>.
+        // In the action, so quickSave() gets the resolved language.
         $this->ctrl->setParameterByClass(self::class, "transl", $lang);
 
         return $factory->input()->container()->form()->standard(
@@ -389,16 +334,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * The whole metabar slate: an item naming the edited page and stating its
-     * SEO status, the advanced-modal trigger as that item's main action, and
-     * the quick form below.
+     * Must be built before the page writes its script block, or KS assets are lost.
      *
-     * Collected while the page is still being built (MetaBarMainCollector runs
-     * before the page renderer writes its script and onload-code block), so the
-     * Kitchen Sink renderer's own asset registration still reaches the page.
-     * The wrapper element is what templates/css/seo-slate.css scopes on: the
-     * markup inside it is Kitchen Sink's own, shared with every other form on
-     * the page.
      * @throws LogicException if ref_id not set
      * @return string html
      */
@@ -415,8 +352,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 
         $this->injectSlateAssets();
 
-        // Before advancedTrigger(): the async URL inherits the ref_id,
-        // secondary key and transl the form action just primed on ilCtrl.
+        // Before advancedTrigger(): its async URL inherits the parameters set here.
         $form = $this->initQuickForm();
         [$modal, $trigger] = $this->advancedTrigger();
 
@@ -435,10 +371,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * The advanced modal and the button opening it: the modal is empty until
-     * its async URL fills it, and the button carries the show signal. A
-     * standard button, not a shy one, because Item\Standard::withMainAction()
-     * accepts only a standard button or a link.
+     * Standard button: Item::withMainAction() takes no shy button.
+     *
      * @return array{0: ILIAS\UI\Component\Modal\RoundTrip,
      *     1: ILIAS\UI\Component\Button\Standard}
      */
@@ -467,7 +401,6 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Save quick edit form.
      * @throws ilPermissionException if ref_id writable by user
      * @return void
      */
@@ -498,8 +431,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 
         ilSession::clear("seo_alerts");
 
-        // Positional: [0]=permalink [1]=title [2]=description; validating a
-        // possibly-empty permalink is now this method's job, not the field.
+        // Positional: [0] permalink, [1] title, [2] description.
         $lang = ilSeoLanguage::toDbLang($this->getCurrentLanguageOfObject($object));
         $permalink = trim((string) ($data[0] ?? ""));
         $title = trim((string) ($data[1] ?? ""));
@@ -510,7 +442,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
             return;
         }
 
-        // Fetch existing data to preserve robots/priority/frequency.
+        // Preserves robots, priority and frequency.
         $existing = $this->seo->fetchById($ref_id, $secondary_value, $lang);
         $robots = $existing["robots"] ?? ilSeoRobots::DEFAULT_VALUE;
         $priority = ilSeoPriority::normalize((int) ($existing["priority"] ?? ilSeoPriority::DEFAULT_VALUE));
@@ -555,17 +487,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Where a save or a delete lands: the page whose SEO row it acted on, never
-     * the object holding that page. On the object's own screen the metabar
-     * resolves no secondary_id, so a retry started there would silently write
-     * the object's row instead of the page's.
+     * Back to the edited page, not its object: a retry there would write the object's row.
      *
-     * Rebuilt from the ref_id and secondary_id of the edited row, so it names
-     * the right page but not necessarily the exact view it was opened from.
-     * Incidental query context such as a forum thread's paging is not
-     * reproduced (see AbstractHandler::pageUrl(), which also explains why no
-     * language rides along). A row that is the object's own resolves to the
-     * object's permanent link: there is no page below it to return to.
      * @param ilObject $object
      * @param int $secondary_value secondary_id of the edited row, 0 for the
      *     object itself
@@ -578,10 +501,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Report a rejected save and send the user back to the page they were
-     * editing. Neither form can re-render itself in place (both are embedded in
-     * a core-owned page), so the on-screen message is the only way the reason
-     * reaches the user.
+     * Neither form can re-render inside the core page, so the message carries the reason.
+     *
      * @param string $page_url as resolved by editedPageUrl()
      * @param string $message
      * @return void
@@ -593,12 +514,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Where an empty, syntactically valid permalink lands instead of a save.
-     * All three save paths call this: uniqueness is tested first, so only a
-     * free permalink reaches the confirmation screen, reusing
-     * "homepage_already_exists" for a collision. The pending row travels in
-     * session (ilSeoPendingHomepage), since the confirmation screen has no form
-     * to carry hidden fields.
+     * Uniqueness is tested first; the pending row travels in session.
+     *
      * @param int $ref_id
      * @param int $secondary_value
      * @param string $lang
@@ -645,17 +562,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * The ref_id confirmHomepage()/applyHomepage() may act on, or null when
-     * there is none. Never throws: both are reached by a redirect the plugin
-     * itself generated, so a stale, malformed or unauthorized request gets the
-     * same graceful landing as an expired draft, not an exception page.
+     * Never throws: stale requests land like an expired draft.
      *
-     * Permission is ilSeoAccess::canConfirmHomepage()'s union, not the stricter
-     * canEditObject()-only gate checkObjectFromRequest() uses elsewhere in this
-     * class: the screen only confirms a save either origin (quickSave()/save()
-     * or ilSeoOverviewGUI::updatePage()) could already perform unconfirmed, so
-     * it must accept either origin's own authority, not the intersection of
-     * both.
      * @return int|null
      */
     private function resolveHomepageConfirmationRefId(): ?int
@@ -676,12 +584,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Where confirmHomepage()/applyHomepage() both land when there is nothing
-     * this actor may confirm: a stale link, an already-applied or
-     * already-abandoned draft, a draft for a different ref_id, or a ref_id this
-     * actor may not act on. One message for every case deliberately:
-     * distinguishing "expired" from "not authorized" would tell an unauthorized
-     * visitor a draft exists for a page they cannot touch.
+     * One message for all cases, so an unauthorized visitor learns nothing about drafts.
+     *
      * @param int|null $ref_id resolved target, null when the request named none
      *     at all
      * @return void
@@ -695,9 +599,6 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * The homepage confirmation screen itself: a real navigable page, not a
-     * modal, since the submit reaching here is already a native, full-page POST
-     * navigation.
      * @return void
      */
     public function confirmHomepage(): void
@@ -740,16 +641,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Commit the pending homepage save the confirmation screen offered.
-     * Declining never reaches this method at all: the Cancel button on
-     * confirmHomepage() is a plain link back to the pending draft's own
-     * return_url, so the draft simply stays in session until the admin reopens
-     * the same edit and it resurfaces as that form's initial values (see
-     * ilSeoPendingHomepage::mergeIntoSeoData()).
+     * Re-test uniqueness: another admin may have claimed the homepage meanwhile.
      *
-     * Re-tests uniqueness rather than trusting confirmHomepage()'s own check:
-     * time passed on a screen the admin had to read, and another admin could
-     * have claimed the empty permalink in between.
      * @return void
      */
     public function applyHomepage(): void
@@ -788,8 +681,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         ilSeoPendingHomepage::clear();
 
         if (!$result) {
-            // Only reachable if the race the check above guards against still
-            // lost: another save claimed the empty permalink meanwhile.
+            // Lost the race: the homepage was claimed meanwhile.
             $this->rejectSave($return_url, $this->plugin->txt("homepage_already_exists"));
             return;
         }
@@ -799,7 +691,6 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Init advanced edit form.
      * @throws LogicException if ref_id not set
      * @return ILIAS\UI\Component\Input\Container\Form\Standard
      */
@@ -819,27 +710,23 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 
         $db_lang = ilSeoLanguage::toDbLang($this->getCurrentLanguageOfObject($object));
         $seo_data = $this->seo->fetchById($ref_id, $secondary_value, $db_lang);
-        // See initQuickForm(): submitLabel() below still reads the real
-        // $seo_data; only shown field values are overridden by the draft.
+        // The draft only changes shown values; submitLabel() reads the stored row.
         $form_seo_data = ilSeoPendingHomepage::mergeIntoSeoData($seo_data, $ref_id, $secondary_value, $db_lang);
         $values = $this->initial_values->initialValues($form_seo_data, $object, $secondary_value, $db_lang);
 
         $this->ctrl->saveParameterByClass(self::class, "ref_id");
 
-        // The natural key is always propagated, even under the switch override,
-        // matching presentationItem(), so both stay consistent either order.
+        // Propagated even under the switch, matching presentationItem().
         if ($natural_secondary !== null) {
             $this->ctrl->setParameterByClass(self::class, $natural_secondary->key, $natural_secondary->value);
         }
 
-        // Carries the "edit the object" switch to this form POST action, so
-        // save() matches what the form and preview showed.
+        // Carries the switch to the POST action, so save() matches what was shown.
         if ($switched_to_object) {
             $this->ctrl->setParameterByClass(self::class, self::PARAM_SWITCH_TO_OBJECT, "1");
         }
 
-        // Set resolved language explicitly: saveParameterByClass is unreliable
-        // when transl is set in the async configure URL.
+        // saveParameterByClass() is unreliable when transl comes from the async URL.
         $this->ctrl->setParameterByClass(self::class, "transl", $this->getCurrentLanguageOfObject($object));
 
         return $factory->input()->container()->form()->standard(
@@ -849,7 +736,6 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Show the advanced SEO metadata form for the requested object or page.
      * @return never
      */
     public function configure(): never
@@ -866,15 +752,13 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 
         $this->ctrl->saveParameterByClass(self::class, "replaceSignal");
         $this->ctrl->saveParameterByClass(self::class, "ref_id");
-        // Forward the language context so the advanced form POST URL carries
-        // transl.
+        // The form POST URL must carry transl.
         $this->ctrl->saveParameterByClass(self::class, "transl");
 
         $item = $this->presentationItem();
         $form = $this->initAdvancedForm();
 
-        // Same resolution as initAdvancedForm(), only to test for a pending
-        // draft; the already-built form cannot be influenced by it.
+        // Only to detect a pending draft.
         $object = $this->checkObjectFromRequest();
         [$natural_secondary, $switched_to_object] = $this->resolveEditTarget($object->getType());
         $secondary_key = $switched_to_object ? null : $natural_secondary;
@@ -885,8 +769,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
             ? [$this->editor->pendingHomepageNotice(), $item]
             : $item;
 
-        // The modal renders its own submit button, not the form, so it must be
-        // told the label.
+        // The modal renders its own submit button, so it needs the label.
         $modal = $factory->modal()->roundtrip(
             $this->plugin->txt("seo_edit"),
             $content,
@@ -899,11 +782,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * The preview item's actions dropdown: language options (when more than
-     * one) plus the object/page switch (when a natural secondary_id exists for
-     * the page context), merged into one dropdown since
-     * Item\Standard::withActions() accepts only one. Extracted out of
-     * presentationItem() to keep its complexity down.
+     * One dropdown: Item::withActions() accepts only one.
+     *
      * @param ilObject $object
      * @param string $obj_type
      * @param ilSeoSecondaryComponent|null $natural_secondary the page context's
@@ -927,8 +807,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         $query = $DIC->http()->wrapper()->query();
         $refinery = $DIC->refinery();
 
-        // Preserved and restored after the loop: setParameterByClass() inside
-        // it leaves ctrl tracked "transl" on whichever language ran last.
+        // setParameterByClass() in the loop leaves "transl" on the last language, so restore it.
         $current_transl = $query->has("transl")
             ? $query->retrieve("transl", $refinery->kindlyTo()->string())
             : null;
@@ -954,8 +833,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
                 ? sprintf($this->plugin->txt("advanced_switch_to_page"), $this->plugin->txt("advanced_content_type_{$obj_type}"))
                 : sprintf($this->plugin->txt("advanced_switch_to_object"), $this->lng->txt("obj_{$obj_type}"));
 
-            // Flip the override for this one link (it links to the other
-            // state), then restore it so both keep the same target.
+            // Flipped for this one link, then restored.
             $this->ctrl->setParameterByClass(self::class, self::PARAM_SWITCH_TO_OBJECT, $switched_to_object ? null : "1");
             $options[] = $factory->button()->shy($switch_label, "#")->withOnClick(
                 $replace_signal->withAsyncRenderUrl(
@@ -969,8 +847,6 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
             return null;
         }
 
-        // "Switch language" only when that is genuinely the only option; a
-        // generic label once the object/page switch is in the same menu.
         $label = ($has_language_options && $natural_secondary === null)
             ? $this->lng->txt("switch_language")
             : $this->plugin->txt("advanced_actions_label");
@@ -979,9 +855,6 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * SEO presentation of the object for the modal: the shared head, plus the
-     * actions only the modal offers (the language/target dropdown and the
-     * delete of the shown row).
      * @return ILIAS\UI\Component\Item\Standard
      */
     public function presentationItem(): ILIAS\UI\Component\Item\Standard
@@ -998,8 +871,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         [$natural_secondary, $switched_to_object] = $this->resolveEditTarget($obj_type);
         $secondary_key = $switched_to_object ? null : $natural_secondary;
         $secondary_value = $secondary_key !== null ? $secondary_key->value : 0;
-        // The natural key stays propagated under the switch override, so links
-        // below track this modal page; the flag is set separately.
+        // Propagated even under the switch; the flag is set separately.
         if ($natural_secondary !== null) {
             $this->ctrl->setParameterByClass(self::class, $natural_secondary->key, $natural_secondary->value);
         }
@@ -1036,7 +908,6 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Save the advanced SEO metadata form.
      * @return void
      */
     public function save(): void
@@ -1053,15 +924,13 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         $ref_id = $object->getRefId();
         $obj_type = $object->getType();
 
-        // Same resolution as presentationItem()/initAdvancedForm(): the switch
-        // param feeds this form POST, so save() must match what was shown.
+        // save() must match what the form showed.
         [, $switched_to_object] = $this->resolveEditTarget($obj_type);
         $secondary_key = $switched_to_object ? null : $this->seo->getSecondaryComponentFromRequest($obj_type);
         $secondary_value = $secondary_key !== null ? $secondary_key->value : 0;
         $page_url = $this->editedPageUrl($object, $secondary_value);
 
-        // Uses the object's language exactly as the form itself was built with,
-        // so this can never disagree with what was actually displayed.
+        // Same language the form was built with.
         $lang = ilSeoLanguage::toDbLang($this->getCurrentLanguageOfObject($object));
 
         $modal = $factory->modal()->roundtrip("", null, $this->initAdvancedForm()->getInputs())
@@ -1073,8 +942,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
             return;
         }
 
-        // Fetch existing data so decode() can preserve priority/frequency while
-        // the index group is off, instead of resetting them to defaults.
+        // Keeps priority/frequency while the index group is off.
         $existing = $this->seo->fetchById($ref_id, $secondary_value, $lang);
         $values = $this->editor->decode($data, $existing);
 
@@ -1122,13 +990,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Request the deletion of SEO metadata.
+     * Carry the switch, or an object-level delete would hit the page row.
      *
-     * PARAM_SWITCH_TO_OBJECT is propagated like ref_id and transl:
-     * presentationItem() builds the link to this command with the switch state
-     * it was rendering, and doDelete() resolves its target from the same
-     * parameter, so without carrying it here a confirmed object-level deletion
-     * would delete the page-level row instead.
      * @return never
      */
     public function delete(): never
@@ -1193,15 +1056,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * Delete the SEO metadata of exactly the row the modal was showing: one
-     * language of one page, or of the object itself while the object/page
-     * switch is active.
+     * Resolved like save(), and only for the shown language.
      *
-     * The target is resolved the same way save() resolves it, so the delete and
-     * the save offered in the same modal always act on the same row. The scope
-     * stays per-language, unlike the Site Structure's own delete action: there
-     * the unit is a node, which has no language at all, while this modal edits
-     * one language and names it.
      * @throws ilPermissionException if ref_id not writable by user
      * @return void
      */
@@ -1216,8 +1072,6 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         $secondary_value = $secondary_component !== null ? $secondary_component->value : 0;
 
         $display_lang = $this->displayLanguage();
-        // Same landing rule as a save: the page whose metadata was just deleted
-        // is where a user re-adds it.
         $page_url = $this->editedPageUrl($object, $secondary_value);
         $this->seo->delete($ref_id, $secondary_value, ilSeoLanguage::toDbLang($display_lang));
 
@@ -1230,10 +1084,6 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * The language this request acts on, as the code to show a user: the
-     * "transl" parameter when present, otherwise the site's SEO default, which
-     * is what the "-" sentinel stands for in the data rows. toDbLang() maps it
-     * back for a DB call.
      * @return string
      */
     private function displayLanguage(): string
@@ -1251,12 +1101,8 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
     }
 
     /**
-     * The slate's own stylesheet, plus the permalink field's client-side
-     * sanitiser.
+     * Full-page render only: addCss() is discarded on async requests.
      *
-     * Full-page render only: an async request's addCss() is discarded. The
-     * stylesheet is the slate's alone. It hides a doubled submit button inside
-     * the .seo-slate wrapper, which no other screen renders.
      * @return void
      */
     private function injectSlateAssets(): void

@@ -14,13 +14,7 @@ declare(strict_types=1);
 
 use ILIAS\Repository\BaseGUIRequest;
 
-/**
- * Typed accessors for the request parameters the plugin's GUI classes read
- * directly, i.e. everything not already handled by a form class. Each accessor
- * resolves POST first and the query string second, and returns a neutral empty
- * value when the parameter is absent, so callers never guard with has()
- * themselves.
- */
+/** POST first, then query string; an absent parameter reads as empty. */
 class ilSeoGUIRequest
 {
     use BaseGUIRequest;
@@ -42,9 +36,7 @@ class ilSeoGUIRequest
     }
 
     /**
-     * The row ids submitted by a table bulk action as an "ids[]" array, keys
-     * preserved. A scalar "ids" value yields [], not a one-element selection:
-     * the mass-edit and mass-delete forms always submit the array form.
+     * A scalar "ids" yields [].
      * @return string[]
      */
     public function getIds(): array
@@ -53,8 +45,6 @@ class ilSeoGUIRequest
     }
 
     /**
-     * The mass-edit form's "index" field, "" when the form's "leave unchanged"
-     * option was selected. Callers validate the value against the allowed set.
      * @return string
      */
     public function getMassEditIndex(): string
@@ -63,7 +53,6 @@ class ilSeoGUIRequest
     }
 
     /**
-     * The mass-edit form's "follow" field, "" when left unchanged.
      * @return string
      */
     public function getMassEditFollow(): string
@@ -72,9 +61,8 @@ class ilSeoGUIRequest
     }
 
     /**
-     * The mass-edit form's "priority" field as submitted, "" when left
-     * unchanged. Kept as a string so that "unchanged" stays distinguishable
-     * from the value 0.
+     * A string, so "unchanged" stays distinct from 0.
+     *
      * @return string
      */
     public function getMassEditPriority(): string
@@ -83,7 +71,6 @@ class ilSeoGUIRequest
     }
 
     /**
-     * The mass-edit form's "frequency" field, "" when left unchanged.
      * @return string
      */
     public function getMassEditFrequency(): string

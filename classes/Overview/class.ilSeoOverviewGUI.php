@@ -15,10 +15,6 @@ declare(strict_types=1);
 use ILIAS\UI\Component\Input\Container\Filter\FilterInput;
 
 /**
- * Overview screen of the SEO administration area: an entry per page the plugin
- * knows about, as a permalinks table, plus its mass-edit/mass-delete commands.
- * Forwarded to from ilSeoConfigGUI, which owns the page header and the tabs.
- *
  * @ilCtrl_isCalledBy ilSeoOverviewGUI: ilSeoConfigGUI
  */
 class ilSeoOverviewGUI implements ilCtrlSecurityInterface
@@ -101,9 +97,6 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     /** @var ilSeoSettings */
     protected ilSeoSettings $settings;
 
-    /**
-     * Class constructor.
-     */
     public function __construct()
     {
         global $DIC;
@@ -126,12 +119,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Handles commands. The page header and tabs are set by the forwarding
-     * parent (ilSeoConfigGUI) before reaching here.
-     *
-     * Every command requires "write" on the administration root, the table
-     * render included, since it lists every page the plugin knows about. The
-     * switch is also the allowlist that makes $this->$cmd() safe.
+     * Every command lists or changes all pages; the switch is the allowlist for $this->$cmd().
      *
      * @throws ilException if command is not known
      * @return void
@@ -140,12 +128,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     {
         $cmd = $this->ctrl->getCmd(self::CMD_SHOW);
 
-        // ILIAS enters a plugin's configuration through ilPluginConfigGUI
-        // with cmd=configure, and ilCtrl carries that command through the
-        // forward into this screen, which has no command by that name. The
-        // entry command cannot be rewritten before the forward either:
-        // ilCtrl::setCmd() exists on ILIAS 9 but was removed from the public
-        // interface on 10, so it is normalised here, where both majors agree.
+        // cmd=configure is carried through the forward; normalised here, as ILIAS 10 removed setCmd().
         if ($cmd === ilSeoConfigGUI::CMD_CONFIGURE) {
             $cmd = self::CMD_SHOW;
         }
@@ -179,11 +162,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Every command that changes stored state, whatever shape the browser
-     * submits it in. ilCtrl decides POST vs GET from the "cmd=post" query
-     * parameter, not the HTTP method, so a cross-site POST is judged against
-     * this list and getSafePostCommands() never sees it. The real form actions
-     * are unaffected: getFormAction() already carries the rtoken.
+     * ilCtrl treats a POST without "cmd=post" as GET, so every writing command is listed.
      * @return string[]
      */
     public function getUnsafeGetCommands(): array
@@ -197,8 +176,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Nothing opts out of POST protection: every POST command here writes or
-     * deletes.
+     * Every POST command writes or deletes.
      * @return string[]
      */
     public function getSafePostCommands(): array
@@ -207,18 +185,8 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Show admin pages list: KS Filter (ilUIFilterService) plus the KS Pages
-     * table, redirecting to mass-edit/mass-delete on a bulk action. Building
-     * the filter via ilUIFilterService::standard() is unconditional and
-     * self-dispatching: it reads/writes its own session state and the
-     * "cmdFilter" GET param on every call, regardless of the ilCtrl command
-     * that reached this method.
+     * The permalink script is registered here: the async row modal cannot do it.
      *
-     * The permalink sanitiser is registered here, not in editPage(): this is
-     * the only full-page render of this screen, and the row modal's field
-     * cannot register it itself. Nothing else of the object-page slate applies
-     * here. Its stylesheet only hides a doubled submit button inside a wrapper
-     * this screen does not render.
      * @return void
      */
     public function show(): void
@@ -259,8 +227,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
                 $this->ctrl->redirect($this, self::CMD_SHOW);
             }
 
-            // ilCtrl can't carry an array parameter here, so comma-join instead
-            // (encodeRowId() output never contains a comma).
+            // ilCtrl cannot carry an array here; encoded row ids never contain a comma.
             $this->ctrl->setParameter($this, "ids", implode(",", $ids));
             if ($action === ilSeoOverviewTableGUI::ACTION_MASS_EDIT) {
                 $this->ctrl->redirect($this, self::CMD_SHOW_MASS_EDIT);
@@ -293,20 +260,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Build the Overview screen's KS Filter inputs; session persistence,
-     * activation/expand state and value restoration are all handled inside
-     * ilUIFilterService::standard(), so this method only builds the (empty)
-     * inputs. No manual "" => "All" option here: FilterContextRenderer already
-     * prepends its own empty-value placeholder ("-") to every Select, so adding
-     * one duplicates the no-filter choice as both "-" and "All". The sitemap
-     * select is named after what it can actually do: of the eight statuses the
-     * column shows, only SQL_FILTERABLE survives a WHERE clause; "not
-     * public"/"not reachable" are per-row PHP and would need the whole table
-     * scanned, which pagination rules out. Since offering them would return
-     * only a subset of what the option promises, the input is labelled an
-     * exclusion picker listing only the reasons it answers completely;
-     * FilterContextRenderer renders no byline, so the scope must live in the
-     * label.
+     * No "All" option (the renderer adds an empty one); only SQL-decidable statuses.
      * @return array<string,FilterInput>
      */
     private function buildPagesFilterInputs(): array
@@ -346,8 +300,6 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Read a KS table row-id token's value; a bulk (multi) action always
-     * sends an array of the checked rows' ids.
      * @param string $param_name
      * @return string[]
      */
@@ -366,11 +318,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         );
     }
 
-    /**
-     * Read the comma-joined "ids" GET parameter forwarded by show() (see the
-     * setParameter() comment there for why it is not a plain array).
-     * @return string[]
-     */
+    /** @return string[] */
     private function retrieveCommaJoinedIds(): array
     {
         $query = $this->http->wrapper()->query();
@@ -382,8 +330,8 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Show mass edit form for selected pages. Ids arrive as a comma-joined
-     * GET string, forwarded by show() from the KS bulk action's selection.
+     * Ids arrive comma-joined from show().
+     *
      * @return void
      */
     protected function showMassEdit(): void
@@ -400,8 +348,6 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Show mass delete confirmation. Ids arrive as a comma-joined GET
-     * string, see showMassEdit().
      * @return void
      */
     protected function showMassDelete(): void
@@ -431,7 +377,6 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Apply mass delete.
      * @return void
      */
     protected function applyMassDelete(): void
@@ -457,7 +402,6 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Show delete confirmation in modal.
      * @return never
      */
     public function deletePageRequest(): void
@@ -490,7 +434,6 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Delete SEO page record.
      * @return void
      */
     public function deletePage(): void
@@ -518,9 +461,8 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Async target of the Pages table's per-row "edit" action; row identity
-     * arrives via the action's row-id token (ilSeo-encoded), not individual GET
-     * params.
+     * Row identity arrives through the action's row-id token.
+     *
      * @return void
      */
     public function editPage(): void
@@ -541,12 +483,10 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         $secondary_id = $row_id["secondary_id"];
         $lang = $row_id["lang"];
 
-        // Before getFormAction(): the POST action has to carry the row's own
-        // parameters.
+        // Before getFormAction(): the action has to carry the row parameters.
         $this->primeRowParameters($ref_id, $secondary_id, $lang);
 
-        // Only the field set gets the pending-draft overlay; head and label
-        // below describe the stored row.
+        // Only the field set gets the draft overlay; head and label describe the stored row.
         $seo_data = $this->seo->fetchById($ref_id, $secondary_id, $lang);
         $form_seo_data = ilSeoPendingHomepage::mergeIntoSeoData($seo_data, $ref_id, $secondary_id, $lang);
 
@@ -565,8 +505,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
             )
         );
 
-        // Delete button replaces this same modal's content, so use its own
-        // replace signal.
+        // The delete button replaces this modal's own content.
         $this->ctrl->setParameter($this, "replaceSignal", $modal->getReplaceSignal()->getId());
         $this->ctrl->saveParameterByClass(self::class, "replaceSignal");
 
@@ -584,20 +523,14 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
             ),
         ]);
 
-        // Last: a roundtrip modal inherits withSubmitLabel() from the form
-        // interface, which returns a form, so nothing else chains after it.
+        // withSubmitLabel() returns a form, so nothing can be chained after it.
         echo $this->renderer->renderAsync($modal->withSubmitLabel($this->editor->submitLabel($seo_data)));
         exit;
     }
 
     /**
-     * A mass-edit select's options, led by the empty "leave unchanged" entry.
+     * ilSelectInputGUI preselects the first option, so the empty "unchanged" entry must lead.
      *
-     * It has to come first and it has to exist: ilSelectInputGUI always
-     * pre-selects its first option, so whichever option leads the list is what
-     * every submission writes to every selected row, whether or not the admin
-     * touched the field. Without an empty first entry the "unchanged" semantics
-     * applyMassEdit() implements are unreachable.
      * @param array<string,string> $options value => label
      * @return array<string,string>
      */
@@ -607,9 +540,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Option value => translated label for a mass-edit select. The values stay
-     * the raw robots tokens the apply step reads; only the label is translated,
-     * from the "mass_edit_<token>" language key.
+     * Values stay the raw robots tokens; only the label is translated.
      * @param string[] $tokens
      * @return array<string,string>
      */
@@ -624,7 +555,6 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Initialize mass edit form for selected pages.
      * @param string[] $ids
      * @return ilPropertyFormGUI
      */
@@ -670,10 +600,8 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * The object an SEO row describes, or null once its ref_id stops resolving.
-     * A row outlives the object it was saved for, and it still has to be
-     * editable and deletable from here, so a purged reference is a state the
-     * modal reports rather than an error.
+     * SEO rows outlive their object and must stay editable and deletable.
+     *
      * @param int $ref_id
      * @return ilObject|null
      */
@@ -683,9 +611,6 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Put the edited row's identity on ilCtrl, so every link and form action
-     * built after this call carries it. Both the modal and the command it posts
-     * to prime the same three.
      * @param int $ref_id
      * @param int $secondary_id
      * @param string $lang
@@ -693,15 +618,13 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
      */
     private function primeRowParameters(int $ref_id, int $secondary_id, string $lang): void
     {
-        // Prefixed: "ref_id" is ilCtrl own routing param, "lang" is the
-        // UI-language switch, re-rendering the row screen in that language.
+        // Prefixed: "ref_id" is ilCtrl routing and "lang" switches the UI language.
         $this->ctrl->setParameter($this, "seo_ref_id", $ref_id);
         $this->ctrl->setParameter($this, "secondary_id", $secondary_id);
         $this->ctrl->setParameter($this, "seo_lang", $lang);
     }
 
     /**
-     * Update SEO data for a single page.
      * @return void
      */
     public function updatePage(): void
@@ -723,8 +646,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         }
         $lang = $query->retrieve("seo_lang", $refinery->kindlyTo()->string());
 
-        // One read of the row, rebuilding the field set the modal rendered, so
-        // what withRequest() validates against is what the admin was shown.
+        // Rebuild the field set the modal rendered, so validation matches what was shown.
         $this->primeRowParameters($seo_ref_id, $secondary_id, $lang);
 
         $existing = $this->seo->fetchById($seo_ref_id, $secondary_id, $lang);
@@ -736,8 +658,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         $data = $form->getData();
 
         if ($data === null) {
-            // Named after the field that failed, like both object-level forms:
-            // this modal enforces the same rules, so owes the same answer.
+            // Name the field that failed, like the object-level forms.
             $this->tpl->setOnScreenMessage(
                 "failure",
                 ilSeoFormValidation::failureMessage($form->getInputs(), $this->plugin),
@@ -746,8 +667,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
             $this->ctrl->redirect($this, self::CMD_SHOW);
         }
 
-        // An empty permalink is a legitimate decode() result, resolved below;
-        // $existing keeps priority/frequency while the index group is off.
+        // $existing keeps priority/frequency when the index group is off.
         $values = $this->editor->decode($data, $existing);
 
         if (ilSeoPermalink::isReserved($values["permalink"])) {
@@ -760,8 +680,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
             return;
         }
 
-        // Through ilSeo::save(), never raw: the duplicate-permalink check and
-        // history-redirect row both live only there.
+        // Through save(): only it checks duplicates and records the history redirect.
         $saved = $this->seo->save(
             $seo_ref_id,
             $secondary_id,
@@ -786,16 +705,8 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Stash the submitted row and send the browser to ilSeoGUI's own homepage
-     * confirmation screen; see that class's confirmHomepage()/applyHomepage()
-     * and its own routeToHomepageConfirmation(), which this mirrors rather than
-     * duplicating the screen itself. The row modal that offered this edit is
-     * async and cannot be reopened from a plain GET redirect, so both the
-     * confirm and the decline path return here to the Overview list rather than
-     * to the row itself; a decline still loses nothing, because the pending
-     * draft resurfaces as the row's initial values the next time editPage()
-     * opens it (see ilSeoPendingHomepage::mergeIntoSeoData(), used in
-     * editPage() above).
+     * The async modal cannot be reopened by redirect, so both answers return to the list.
+     *
      * @param int $ref_id
      * @param int $secondary_id
      * @param string $lang
@@ -829,8 +740,6 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Whether a submitted mass-edit value is one the form actually offers. The
-     * empty string means "leave unchanged" and is always accepted.
      * @param string $value submitted value
      * @param string[] $options the values the form declares
      * @return bool
@@ -841,10 +750,8 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Whether a submitted mass-edit priority is a whole number inside the
-     * form's range. The empty string means "leave unchanged"; the column is an
-     * integer, so a fractional or signed value is rejected rather than
-     * truncated.
+     * The column is an integer, so fractional values are rejected, not truncated.
+     *
      * @param string $priority submitted value
      * @return bool
      */
@@ -864,9 +771,6 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Whether every submitted mass-edit field holds a value the form itself
-     * offers. An empty value is always accepted: it is the "leave unchanged"
-     * option.
      * @param string $index submitted value
      * @param string $follow submitted value
      * @param string $priority submitted value
@@ -886,9 +790,8 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Resolve the crawl directives to write for one row given the submitted
-     * (possibly empty, meaning "leave unchanged") field values. Every column
-     * gets a slot, so "leave unchanged" travels onwards as null.
+     * null means "leave unchanged".
+     *
      * @param array<string,mixed> $row current row (needs "robots")
      * @param string $index "index"/"noindex", or "" to leave unchanged
      * @param string $follow "follow"/"nofollow", or "" to leave unchanged
@@ -907,8 +810,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         $robots = null;
 
         if ($index !== "" || $follow !== "") {
-            // Read the kept directive by name, not position: swapping the two,
-            // or giving only one, fills the wrong slot.
+            // Read the kept directive by name, not position.
             [$current_index, $current_follow] = ilSeoRobots::directives(
                 (string) ($row["robots"] ?? ilSeoRobots::DEFAULT_VALUE)
             );
@@ -927,7 +829,6 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Apply the submitted mass-edit values to one selected row.
      * @param string $id row key as submitted, in encodeRowId() form
      * @param string $index "index"/"noindex", or "" to leave unchanged
      * @param string $follow "follow"/"nofollow", or "" to leave unchanged
@@ -947,15 +848,13 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         $row = $this->seo->fetchById($row_id["ref_id"], $row_id["secondary_id"], $row_id["lang"]);
 
         if ($row === null) {
-            // In the rendered table but matching no record now (deleted
-            // concurrently, stale resubmit): skip it, do not fail the batch.
+            // Row deleted meanwhile: skip it, do not fail the batch.
             return false;
         }
 
         $updates = $this->resolveMassEditUpdates($row, $index, $follow, $priority, $frequency);
 
-        // Not save(): mass edit owns only crawl directives; a whole-row write
-        // would append a history entry per row for an untouched permalink.
+        // Not save(): a whole-row write would append history for an untouched permalink.
         $this->seo->updateCrawlDirectives(
             $row_id["ref_id"],
             $row_id["secondary_id"],
@@ -969,7 +868,6 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Apply mass edit changes to selected pages.
      * @return void
      */
     protected function applyMassEdit(): void
@@ -990,8 +888,7 @@ class ilSeoOverviewGUI implements ilCtrlSecurityInterface
         $priority = $this->request->getMassEditPriority();
         $frequency = $this->request->getMassEditFrequency();
 
-        // These values reach the public sitemap, so form constraints apply here
-        // too; refused, not coerced, so a rewrite never hides.
+        // These values reach the sitemap: refuse, never coerce.
         if (!$this->isValidMassEditRequest($index, $follow, $priority, $frequency)) {
             $this->tpl->setOnScreenMessage("failure", $this->lng->txt("form_input_not_valid"), true);
             $this->ctrl->redirect($this, self::CMD_SHOW);

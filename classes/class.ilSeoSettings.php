@@ -12,17 +12,6 @@
 
 declare(strict_types=1);
 
-/**
- * Typed accessors over the installation's SEO settings, held in the core
- * "settings" table under the module named by self::MODULE. One named getter and
- * setter per key, so no caller has to know the key string, the stored encoding
- * or the default.
- *
- * Constructed without arguments rather than injected: several callers run under
- * a partial bootstrap, and injecting the store would make every one of them
- * name the module. Only the uninstall wipe needs it by name, which is what
- * self::MODULE is public for.
- */
 final class ilSeoSettings
 {
     /** @var string ilSetting module every key below is stored under */
@@ -38,8 +27,8 @@ final class ilSeoSettings
     private ilSetting $store;
 
     /**
-     * ilSetting keeps one row set per module for the whole request, so building
-     * this repeatedly costs no extra query.
+     * ilSetting caches per module, so repeated construction costs no query.
+     *
      * @return void
      */
     public function __construct()
@@ -48,19 +37,8 @@ final class ilSeoSettings
     }
 
     /**
-     * The site name published alongside every page, defaulting to the
-     * installation URL.
+     * A stored "" bypasses ilSetting's default, so it is treated as unset.
      *
-     * The trim-empty check below is a read-side repair, not a duplicate of the
-     * write-side mandatory rule in ilSeoFormValidation::mandatory(). That rule
-     * stops a NEW empty title from being saved; it does nothing for an
-     * installation whose stored value was already empty or whitespace-only
-     * before that validation existed. ilSetting::set() persists "" as a real
-     * row rather than deleting it, and ilSetting::get()'s own default only
-     * fires when the key was never written, so a stored "" would otherwise come
-     * back verbatim forever. Treating a stored value that is empty after trim()
-     * as if it were unset restores the same ILIAS_HTTP_PATH default a
-     * never-written key already gets.
      * @return string
      */
     public function getWebTitle(): string
@@ -78,10 +56,8 @@ final class ilSeoSettings
     }
 
     /**
-     * The configured default SEO language code exactly as stored, or "" when
-     * nothing is stored. The code is not checked against the installed
-     * languages here. ilSeoLanguage::getDefaultLang() is the accessor that
-     * validates it and falls back to the site default.
+     * Not validated: ilSeoLanguage::getDefaultLang() does that.
+     *
      * @return string
      */
     public function getDefaultLang(): string
@@ -91,12 +67,7 @@ final class ilSeoSettings
         return is_string($default) ? $default : "";
     }
 
-    /**
-     * The configured secondary SEO language codes, [] when nothing is stored.
-     * Non-string entries are dropped, so the result is always a list of
-     * strings.
-     * @return string[]
-     */
+    /** @return string[] */
     public function getSecondaryLangs(): array
     {
         $secondary = $this->languages()["secondary"] ?? [];
@@ -108,8 +79,6 @@ final class ilSeoSettings
     }
 
     /**
-     * Overwrite the whole language configuration: there is no partial update,
-     * the language form always rebuilds both values from its own POST.
      * @param string $default
      * @param string[] $secondary
      * @return void
@@ -124,11 +93,7 @@ final class ilSeoSettings
         $this->setString(self::KEY_LANGUAGES, json_encode($config) ?: "{}");
     }
 
-    /**
-     * The decoded language configuration, always an array: malformed or absent
-     * JSON yields [], which makes both language getters total.
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     private function languages(): array
     {
         $decoded = json_decode($this->getString(self::KEY_LANGUAGES, "{}"), true);

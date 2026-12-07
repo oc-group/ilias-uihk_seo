@@ -14,10 +14,7 @@ declare(strict_types=1);
 
 namespace ilSeo\ObjectHandlers;
 
-/**
- * HTML learning module dispatch: its GUI has no "view" command, so a permalink
- * opens the info screen, as the object's own core goto does.
- */
+/** The HTML module GUI has no "view" command, so a permalink opens the info screen. */
 class HtlmHandler extends AbstractHandler
 {
     /**

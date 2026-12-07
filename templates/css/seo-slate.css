@@ -8,21 +8,12 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-/**
- * Kitchen Sink renders a Form\Standard's submit button and its "* Required"
- * hint in both the header and the footer, with no option to ask for one; in a
- * slate the pair reads as two actions, so the header goes. Every selector is
- * anchored on this plugin's own wrapper, since the markup it names belongs to
- * every Kitchen Sink form on the page.
- */
+/* KS repeats submit button and hint in the header; hide it, only inside this plugin's wrapper. */
 .seo-slate .c-form > .c-form__header {
     display: none;
 }
 
-/*
- * The slate wrapper carries no padding of its own; match the Item's own 15px
- * inset above it.
- */
+/* Match the 15px inset of the Item above. */
 .seo-slate .c-form {
     padding: 0 15px 15px;
 }

@@ -14,16 +14,7 @@ declare(strict_types=1);
 
 namespace ilSeo\ObjectHandlers;
 
-/**
- * DCL dispatch: a redirect-free ilCtrl forward into ilDclRecordListGUI (root,
- * secondary_id 0) or ilDclDetailedViewGUI (record, secondary_id != 0), needed
- * because ilRepositoryGUI plus a bare cmd cannot reach either nested class on
- * its own. Without the ilCtrl priming below, ilObjDataCollectionGUI's own "no
- * next class" fallback lands on its final listRecords() stub, which redirects
- * (HTTP 302) rather than rendering. "table_id" is resolved via a direct query
- * rather than ilDclCache::getRecordCache(), whose full record-model constructor
- * needs $DIC->event(), not registered before initILIAS().
- */
+/** Priming avoids core's 302; no ilDclCache, which needs $DIC->event() before initILIAS(). */
 class DataCollectionHandler extends AbstractHandler
 {
     /**
@@ -48,17 +39,6 @@ class DataCollectionHandler extends AbstractHandler
     }
 
     /**
-     * Two direct parent-child ilCtrl hops plus setCmd(), so the permalink
-     * resolves within the same request/response instead of a real HTTP
-     * redirect. Root case (secondary_id 0): ilRepositoryGUI ->
-     * ilObjDataCollectionGUI -> ilDclRecordListGUI, cmd "listRecords". Without
-     * this priming, ilObjDataCollectionGUI::executeCommand()'s "no next class"
-     * fallback reaches its own final listRecords(), which is a bare
-     * redirectByClass(ilDclRecordListGUI::class, "show") stub, not the renderer
-     * itself (the actual table HTML is only ever built by
-     * ilDclRecordListGUI::listRecords()). Record case (secondary_id != 0):
-     * ilRepositoryGUI -> ilObjDataCollectionGUI -> ilDclDetailedViewGUI, cmd
-     * "renderRecord".
      * @param int $secondary_id
      * @return void
      */
@@ -84,12 +64,7 @@ class DataCollectionHandler extends AbstractHandler
         $_GET["cmd"] = "renderRecord";
     }
 
-    /**
-     * The record case of finalizeGotoDispatch() above, spelled as a link. The
-     * root case needs none: secondary_id 0 never reaches here (see
-     * AbstractHandler::pageUrl()).
-     * @return array{0: class-string[], 1: string}
-     */
+    /** @return array{0: class-string[], 1: string} */
     protected function getPageTarget(): ?array
     {
         return [
@@ -99,10 +74,6 @@ class DataCollectionHandler extends AbstractHandler
     }
 
     /**
-     * A record is addressed by its table as well as by its own id, both for the
-     * permalink dispatch above and for a link built to it, which is why
-     * prepareGotoDispatch() reads its "table_id" from here. The direct query is
-     * explained in the class docblock.
      * @param int $secondary_id
      * @return array<string, int|string>
      */
@@ -140,11 +111,8 @@ class DataCollectionHandler extends AbstractHandler
     }
 
     /**
-     * A record permalink is only reachable when its table view's "Detailed
-     * View" is active: ilDclDetailedViewGUI::checkAccess() gates every visitor,
-     * root included, on ilDclDetailedViewDefinition::isActive(). The table view
-     * is resolved the same way this plugin's own go.php dispatch does
-     * (ilDclTable::getFirstTableViewId()).
+     * Detailed View must be active: core gates every visitor on it, root included.
+     *
      * @param int $secondary_id
      * @param int $user_id
      * @return bool
@@ -157,8 +125,7 @@ class DataCollectionHandler extends AbstractHandler
 
         $record = \ilDclCache::getRecordCache($secondary_id);
         if ($record->getId() === 0) {
-            // Record no longer exists; nothing for a visitor to reach either
-            // way.
+            // Record no longer exists.
             return false;
         }
 
@@ -171,10 +138,8 @@ class DataCollectionHandler extends AbstractHandler
     }
 
     /**
-     * A record's own date, falling back to its creation date while it has never
-     * been edited (the same fallback ilDclBaseRecordModel::doRead() applies).
-     * The record's Detailed View COPage is keyed on the table view, not the
-     * record, so it is not a per-record date.
+     * Falls back to the creation date; the COPage belongs to the table view, not the record.
+     *
      * @param int[] $secondary_ids
      * @param string $lang
      * @return array<int, string>
@@ -193,15 +158,7 @@ class DataCollectionHandler extends AbstractHandler
     }
 
     /**
-     * ilObjDataCollectionGUI::executeCommand() sets the help screen-id
-     * component to "dcl" unconditionally, then
-     * ilDclDetailedViewGUI::renderRecord() sets scr to "dcl_record". Neither
-     * matches the parent's screen-id clauses, and the record's own COPage
-     * ("Detailed View") renders via a direct showPage() call in presentation
-     * mode, which never sets the "copg" component the wiki/blog COPage flows
-     * do. ilCtrl::getCmdClass()/getCmd() stay set to exactly what
-     * finalizeGotoDispatch() primed regardless, so they are used here as the
-     * fallback content-view signal instead.
+     * Neither the screen-id nor the COPage flow identifies a record view.
      * @return array{0: class-string, 1: string}
      */
     protected function getContentViewSignature(): ?array
@@ -210,10 +167,8 @@ class DataCollectionHandler extends AbstractHandler
     }
 
     /**
-     * The generic signature fallback covers most cases; this override adds
-     * the one it cannot: ilObjDataCollectionGUI::executeCommand() forwards
-     * even the plain root listRecords() command into ilDclRecordListGUI, a
-     * routing quirk unique to this handler.
+     * Even the root listRecords() is forwarded into ilDclRecordListGUI.
+     *
      * @param string $screen_id "component/scr/sub_scr", per
      *     ilHelpGUI::getScreenId()
      * @return bool
@@ -231,10 +186,8 @@ class DataCollectionHandler extends AbstractHandler
     }
 
     /**
-     * Core's own record link, the target ilObjDataCollectionGUI::_goto() reads:
-     * dcl_<ref_id>_<table_id>_<tableview_id>_<record_id>. The table and table
-     * view come from getPageParams(); a record that no longer resolves takes
-     * the object's link.
+     * Format read by ilObjDataCollectionGUI::_goto(): dcl_<ref>_<table>_<tableview>_<record>.
+     *
      * @param int $ref_id
      * @param int $secondary_id
      * @return string
@@ -254,10 +207,7 @@ class DataCollectionHandler extends AbstractHandler
         );
     }
 
-    /**
-     * The record's read-only view.
-     * @return string[]
-     */
+    /** @return string[] */
     public function getSecondaryViewCmds(): array
     {
         return ["renderRecord"];

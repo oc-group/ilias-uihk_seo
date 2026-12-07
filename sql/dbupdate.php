@@ -259,8 +259,7 @@ if ($ilDB->tableExists($table_redirect)) {
 <?php
 
 /**
- * Core owns the first segment "data" (file delivery), so redirect entries with source /data, /data/... or /data?...
- * can never fire: deactivate them (kept visible). Literals on purpose: a step is a snapshot.
+ * Core answers these sources, so they never fire. Literals on purpose: a step is a snapshot.
  */
 $table_redirect = "ui_uihk_seo_redirect";
 
@@ -279,8 +278,7 @@ if ($ilDB->tableExists($table_redirect)) {
 <?php
 
 /**
- * Legacy core links (goto_*.html, <client>_user_<login>) are left to core by the web server, so a redirect
- * entry with such a source can never fire: deactivate them (kept visible). Patterns are literals: a step is a snapshot.
+ * Core answers these sources, so they never fire. Literals on purpose: a step is a snapshot.
  */
 $table_redirect = "ui_uihk_seo_redirect";
 

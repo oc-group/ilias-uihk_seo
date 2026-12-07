@@ -390,7 +390,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      *     row; "is_publishable" is whether that row clears the sitemap gate
      * @param array{default_locale: string, alternative_locales: string[], hreflang_alternates: array<int, array{hreflang: string, href: string}>} $language_context
      * @param \ILIAS\Data\Meta\Html\Tag[] $additional_resources
-     * @param bool $with_base_tag
      * @return ilSeoTagCollection
      */
     protected function generateSeoMetadata(
@@ -408,7 +407,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return new ilSeoTagCollection(
             new ilSeoPropertyTag("og:type", "website"),
             new ilSeoPropertyTag("og:site_name", $website_title),
-            // A <base> turns href="#" into a link to the site root: only where the address bar is rewritten.
+            // A <base> sends href="#" to the site root.
             $with_base_tag ? new ilSeoBaseTag() : new NullTag(),
             new ilSeoPropertyTag("og:title", $row_values["title"]),
             new ilSeoPropertyTag("og:url", $canonical_url),

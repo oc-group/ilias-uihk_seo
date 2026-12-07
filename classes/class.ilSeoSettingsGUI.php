@@ -17,47 +17,69 @@ declare(strict_types=1);
  */
 class ilSeoSettingsGUI implements ilCtrlSecurityInterface
 {
+    /** @var string show the Settings screen command */
     public const CMD_SHOW = "show";
 
+    /** @var string save the settings command */
     public const CMD_SAVE = "save";
 
+    /** @var string form key of the general-settings section */
     private const KEY_SETTINGS = "settings";
 
+    /** @var string form key of the per-language section */
     private const KEY_LANGUAGES = "languages";
 
+    /** @var string form key and input name of the website title */
     private const KEY_WEB_TITLE = "web_title";
 
-    /** Also the key ilSeoSettings stores it under. */
+    /** @var string form key of the default language, and the key ilSeoSettings stores it under */
     private const KEY_DEFAULT_LANG = "default";
 
+    /** @var string key the normalised secondary languages are handed over under */
     private const KEY_SECONDARY_LANGS = "secondary";
 
+    /** @var string input name of the default-language select */
     private const NAME_DEFAULT_LANG = "seo_default_lang";
 
+    /** @var string input name prefix of the per-language activation checkboxes */
     private const NAME_ACTIVE_PREFIX = "seo_lang_";
 
+    /** @var int bytes the website title accepts */
     private const WEB_TITLE_MAX_LENGTH = 100;
 
+    /** @var ilCtrlInterface */
     protected ilCtrlInterface $ctrl;
 
+    /** @var ilGlobalTemplateInterface */
     protected ilGlobalTemplateInterface $tpl;
 
+    /** @var ilLanguage */
     protected ilLanguage $lng;
 
+    /** @var \ILIAS\UI\Factory */
     protected \ILIAS\UI\Factory $factory;
 
+    /** @var \ILIAS\UI\Renderer */
     protected \ILIAS\UI\Renderer $renderer;
 
+    /** @var \ILIAS\HTTP\Services */
     protected \ILIAS\HTTP\Services $http;
 
+    /** @var \ILIAS\Refinery\Factory */
     protected \ILIAS\Refinery\Factory $refinery;
 
+    /** @var ilSeoPlugin */
     protected ilSeoPlugin $plugin;
 
+    /** @var ilSeoSettings */
     protected ilSeoSettings $settings;
 
+    /** @var ilSeoRewriteRules */
     protected ilSeoRewriteRules $rules;
 
+    /**
+     * @return void
+     */
     public function __construct()
     {
         global $DIC;
@@ -77,7 +99,9 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
 
     /**
      * Both commands expose or change the whole configuration; the switch is the allowlist.
-     * @throws ilException
+     *
+     * @throws ilException if command is not known
+     * @return void
      */
     public function executeCommand(): void
     {
@@ -119,6 +143,9 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
         return [];
     }
 
+    /**
+     * @return void
+     */
     public function show(): void
     {
         $this->tpl->addCss("components/ILIAS/COPage/css/syntaxhighlight.css");
@@ -126,7 +153,11 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
         $this->tpl->setRightContent($this->renderer->render($this->rewriteStatusPanel()));
     }
 
-    /** Re-render, not redirect, or the inline errors are lost. */
+    /**
+     * Re-render, not redirect, or the inline errors are lost.
+     *
+     * @return void
+     */
     public function save(): void
     {
         $form = $this->initSettingsForm()->withRequest($this->http->request());
@@ -156,6 +187,9 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
         $this->ctrl->redirect($this, self::CMD_SHOW);
     }
 
+    /**
+     * @return \ILIAS\UI\Component\Input\Container\Form\Standard
+     */
     private function initSettingsForm(): \ILIAS\UI\Component\Input\Container\Form\Standard
     {
         return $this->factory->input()->container()->form()->standard(
@@ -167,7 +201,11 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
         );
     }
 
-    /** Both configs are shown: server detection can be wrong behind a proxy. */
+    /**
+     * Both configs are shown: server detection can be wrong behind a proxy.
+     *
+     * @return \ILIAS\UI\Component\Panel\Secondary\Legacy
+     */
     private function rewriteStatusPanel(): \ILIAS\UI\Component\Panel\Secondary\Legacy
     {
         $parts = [
@@ -205,8 +243,16 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * @param array{0: string, 1: string}|null $onetime_setup
+     * @param string $heading_key
+     * @param string $instructions_key
+     * @param string $missing_key
+     * @param string|null $content
+     * @param string $display_path
+     * @param array{0: string, 1: string}|null $onetime_setup [instructions lang
+     *     key, code snippet]
      * @param array{0: string, 1: string, 2: string}|null $extra_details
+     *     [summary lang key, instructions lang key, code snippet]
+     * @return string
      */
     private function rewriteServerHtml(
         string $heading_key,
@@ -258,7 +304,11 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
         return "<p>" . $this->renderer->render([$button, $modal]) . "</p>";
     }
 
-    /** withRequired()'s default accepts a blank-only title, which is then stored empty. */
+    /**
+     * withRequired()'s default accepts a blank-only title, which is then stored empty.
+     *
+     * @return \ILIAS\UI\Component\Input\Field\Section
+     */
     private function settingsSection(): \ILIAS\UI\Component\Input\Field\Section
     {
         $field = $this->factory->input()->field();
@@ -281,6 +331,9 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
         );
     }
 
+    /**
+     * @return \ILIAS\UI\Component\Input\Field\Section
+     */
     private function languagesSection(): \ILIAS\UI\Component\Input\Field\Section
     {
         $field = $this->factory->input()->field();
@@ -329,7 +382,12 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
         return $section;
     }
 
-    /** @param array<string,int> $counts */
+    /**
+     * @param array<string,int> $counts pages per stored language code
+     * @param int $total distinct configured pages across all languages
+     * @param string $lang_key
+     * @return string
+     */
     private function pagesByline(array $counts, int $total, string $lang_key): string
     {
         $pages = (int) ($counts[ilSeoLanguage::toDbLang($lang_key)] ?? 0);
@@ -338,7 +396,11 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
         return sprintf($this->plugin->txt("seo_lang_pages_info"), $pages, $total, $percent);
     }
 
-    /** Enforces "the default language is always active" inside the form itself. */
+    /**
+     * Enforces "the default language is always active" inside the form itself.
+     *
+     * @return ILIAS\Refinery\Transformation
+     */
     private function languageNormalisation(): ILIAS\Refinery\Transformation
     {
         return $this->refinery->custom()->transformation(

@@ -17,27 +17,39 @@ use Psr\Http\Message\ServerRequestInterface;
 
 class ilSeoRedirectTableGUI
 {
+    /** @var string row action id: edit */
     public const ACTION_EDIT = "edit";
 
+    /** @var string row action id and confirm action: activate */
     public const ACTION_ACTIVATE = "activate";
 
+    /** @var string row action id and confirm action: deactivate */
     public const ACTION_DEACTIVATE = "deactivate";
 
+    /** @var string row action id and confirm action: delete */
     public const ACTION_DELETE = "delete";
 
-    /** @var string[] */
+    /** @var string[] URLBuilder parameter namespace */
     public const NS = ["xseo", "redirect"];
 
+    /** @var string local name of the row-id token */
     public const PARAM_ROW_ID = "row_id";
 
+    /** @var \ILIAS\UI\Factory */
     private \ILIAS\UI\Factory $factory;
 
+    /** @var ilLanguage */
     private ilLanguage $lng;
 
+    /** @var ilDBInterface */
     private ilDBInterface $db;
 
+    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
+    /**
+     * @return void
+     */
     public function __construct()
     {
         global $DIC;
@@ -48,14 +60,20 @@ class ilSeoRedirectTableGUI
         $this->plugin = ilSeoPlugin::getInstance();
     }
 
+    /**
+     * @return string
+     */
     public static function rowParam(): string
     {
         return implode(URLBuilder::SEPARATOR, self::NS) . URLBuilder::SEPARATOR . self::PARAM_ROW_ID;
     }
 
     /**
-     * @param array<string,string> $confirm_urls
+     * @param string $edit_url absolute URL of the edit command
+     * @param array<string,string> $confirm_urls action id => absolute URL
      * @param array<string,mixed> $filter
+     * @param ServerRequestInterface $request
+     * @return \ILIAS\UI\Component\Table\Data
      */
     public function buildList(
         string $edit_url,
@@ -96,7 +114,11 @@ class ilSeoRedirectTableGUI
             ->withRequest($request);
     }
 
-    /** @param array<int,array<string,mixed>> $lines */
+    /**
+     * @param array<int,array<string,mixed>> $lines
+     * @param ServerRequestInterface $request
+     * @return \ILIAS\UI\Component\Table\Data
+     */
     public function buildReport(array $lines, ServerRequestInterface $request): \ILIAS\UI\Component\Table\Data
     {
         $col = $this->factory->table()->column();
@@ -116,6 +138,12 @@ class ilSeoRedirectTableGUI
             ->withRequest($request);
     }
 
+    /**
+     * @param \ILIAS\UI\Component\Table\Action\Factory $action
+     * @param string $label
+     * @param string $url
+     * @return \ILIAS\UI\Component\Table\Action\Action
+     */
     private function single(\ILIAS\UI\Component\Table\Action\Factory $action, string $label, string $url): \ILIAS\UI\Component\Table\Action\Action
     {
         [$builder, $token] = (new URLBuilder((new \ILIAS\Data\Factory())->uri($url)))
@@ -124,6 +152,12 @@ class ilSeoRedirectTableGUI
         return $action->single($label, $builder, $token);
     }
 
+    /**
+     * @param \ILIAS\UI\Component\Table\Action\Factory $action
+     * @param string $label
+     * @param string $url
+     * @return \ILIAS\UI\Component\Table\Action\Action
+     */
     private function multi(\ILIAS\UI\Component\Table\Action\Factory $action, string $label, string $url): \ILIAS\UI\Component\Table\Action\Action
     {
         [$builder, $token] = (new URLBuilder((new \ILIAS\Data\Factory())->uri($url)))

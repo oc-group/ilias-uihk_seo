@@ -17,27 +17,22 @@ use ilSeo\ObjectHandlers\HandlerFactory;
 /** Hand-written transliteration table: ext-intl and ext-iconv are not required by ILIAS. */
 class ilSeoPermalink
 {
+    /** @var string shape of a valid permalink: one or more "/"-terminated segments, each starting with a letter or digit */
     public const PERMALINK_REGEXP = "/^([a-z0-9][a-z0-9-]*\/)+$/s";
 
-    /**
-     * Subtrees the web server hands to core.
-     * @var string[]
-     */
+    /** @var string[] first segments owned by ILIAS core ("go": short links, "data": file delivery); no permalink may start with one */
     public const RESERVED_FIRST_SEGMENTS = ["go", "data"];
 
-    /**
-     * The plugin's own error pages, reserved exactly.
-     * @var string[]
-     */
+    /** @var string[] addresses of the plugin's own error pages (the web server template points its 404 handler at 404/; 410/ is kept for the same family): reserved exactly, not as a subtree, since only the page itself is the plugin's */
     public const RESERVED_PERMALINKS = ["404/", "410/"];
 
-    /** Also shipped to the browser by clientRules(). */
+    /** @var string regexp character class a normalized permalink may contain; clientRules() ships it to the browser too */
     public const ALLOWED_CHARS = "a-z0-9/";
 
-    /** Also shipped to the browser by clientRules(). */
+    /** @var string what a run outside ALLOWED_CHARS collapses into; shared with the client side like ALLOWED_CHARS */
     public const SEPARATOR = "-";
 
-    /** @var array<string,string> */
+    /** @var array<string,string> diacritic and digraph Latin letters mapped to the plain ASCII a URL reader expects */
     private const TRANSLITERATIONS = [
         "À" => "A", "Á" => "A", "Â" => "A", "Ã" => "A", "Ā" => "A", "Ă" => "A", "Ą" => "A",
         "à" => "a", "á" => "a", "â" => "a", "ã" => "a", "ā" => "a", "ă" => "a", "ą" => "a",
@@ -71,7 +66,14 @@ class ilSeoPermalink
         "Þ" => "Th", "þ" => "th", "ß" => "ss", "ẞ" => "Ss",
     ];
 
-    /** "" is valid only for the homepage row. */
+    /**
+     * "" is valid only for the homepage row.
+     *
+     * @param string $permalink
+     * @param bool $is_homepage whether this permalink belongs to the row marked
+     *     as homepage
+     * @return bool
+     */
     public static function isValid(string $permalink, bool $is_homepage = false): bool
     {
         if ($is_homepage) {
@@ -81,7 +83,12 @@ class ilSeoPermalink
         return $permalink !== "" && preg_match(self::PERMALINK_REGEXP, $permalink) === 1;
     }
 
-    /** Disallowed characters become separators, not removed, so words stay readable. Idempotent. */
+    /**
+     * Disallowed characters become separators, not removed, so words stay readable. Idempotent.
+     *
+     * @param string $raw
+     * @return string
+     */
     public static function normalize(string $raw): string
     {
         $permalink = strtr(trim($raw), self::TRANSLITERATIONS);
@@ -100,6 +107,10 @@ class ilSeoPermalink
         return $segments === [] ? "" : implode("/", $segments) . "/";
     }
 
+    /**
+     * @param string $permalink
+     * @return bool
+     */
     public static function isReserved(string $permalink): bool
     {
         $first = explode("/", $permalink, 2)[0];
@@ -111,7 +122,10 @@ class ilSeoPermalink
 
     /**
      * null when invalid or reserved: every emitter goes through here.
-     * @param array<string,mixed>|null $row
+     *
+     * @param array<string,mixed>|null $row a data row, null when there is none
+     * @return string|null the permalink without a leading slash, "" for the
+     *     homepage
      */
     public static function outgoing(?array $row): ?string
     {
@@ -126,7 +140,9 @@ class ilSeoPermalink
 
     /**
      * Rules shipped to seo-permalink.js so it holds no copy; normalize() stays the authority.
-     * @return array{transliterations: array<string,string>, allowed: string, separator: string}
+     *
+     * @return array{transliterations: array<string,string>, allowed: string,
+     *     separator: string}
      */
     public static function clientRules(): array
     {

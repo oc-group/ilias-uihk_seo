@@ -24,10 +24,13 @@ class ilSeoLinkTargetResolver
      */
     private const LISTING_QUERY_KEYS = ["baseclass", "cmdclass", "cmdnode", "ref_id", "cmd"];
 
-    /** @var string[] */
+    /** @var string[] base classes of a listing row's object view */
     private const LISTING_BASE_CLASSES = ["ilrepositorygui", "ilwikihandlergui"];
 
-    /** @return array{type: string, ref_id: int, secondary_id: int}|null */
+    /**
+     * @param string $href
+     * @return array{type: string, ref_id: int, secondary_id: int}|null
+     */
     public static function resolveTarget(string $href): ?array
     {
         return self::resolveGotoTarget($href)
@@ -35,7 +38,14 @@ class ilSeoLinkTargetResolver
             ?? self::resolveListingRowTarget($href);
     }
 
-    /** null: the href must stay as it is. */
+    /**
+     * null: the href must stay as it is.
+     *
+     * @param string $href decoded href
+     * @param ilSeo $seo
+     * @param string $lang DB language key (ilSeoLanguage::toDbLang())
+     * @return string|null
+     */
     public static function resolvePermalinkPath(string $href, ilSeo $seo, string $lang): ?string
     {
         // Another host's goto link names another site's object.
@@ -89,7 +99,11 @@ class ilSeoLinkTargetResolver
 
     /**
      * Optimisation only: results are the same without it.
-     * @param string[] $hrefs
+     *
+     * @param string[] $hrefs decoded hrefs
+     * @param ilSeo $seo
+     * @param string $lang DB language key (ilSeoLanguage::toDbLang())
+     * @return void
      */
     public static function prefetchTargets(array $hrefs, ilSeo $seo, string $lang): void
     {
@@ -131,7 +145,12 @@ class ilSeoLinkTargetResolver
         }
     }
 
-    /** Extra query keys do not matter: the page has no state. */
+    /**
+     * Extra query keys do not matter: the page has no state.
+     *
+     * @param string $href
+     * @return AbstractSpecialPageHandler|null
+     */
     private static function resolveSpecialPageLink(string $href): ?AbstractSpecialPageHandler
     {
         $parts = parse_url($href);
@@ -155,6 +174,8 @@ class ilSeoLinkTargetResolver
 
     /**
      * Only an object's own default view; tab and sub-screen links stay native.
+     *
+     * @param string $href
      * @return array{type: string, ref_id: int, secondary_id: int}|null
      */
     public static function resolveListingRowTarget(string $href): ?array
@@ -179,6 +200,10 @@ class ilSeoLinkTargetResolver
         return ["type" => $type, "ref_id" => $row["ref_id"], "secondary_id" => 0];
     }
 
+    /**
+     * @param string $href
+     * @return int|null
+     */
     private static function listingRowRefId(string $href): ?int
     {
         return self::listingRowCandidate($href)["ref_id"] ?? null;
@@ -186,6 +211,8 @@ class ilSeoLinkTargetResolver
 
     /**
      * Extra keys are accepted only if the type's handler declares them navigation state.
+     *
+     * @param string $href
      * @return array{ref_id: int, extra_keys: string[]}|null
      */
     private static function listingRowCandidate(string $href): ?array
@@ -224,6 +251,12 @@ class ilSeoLinkTargetResolver
         return ["ref_id" => (int) $query["ref_id"], "extra_keys" => $extra_keys];
     }
 
+    /**
+     * @param AbstractHandler $handler
+     * @param string $cmd
+     * @param string $cmd_class
+     * @return bool
+     */
     private static function opensDefaultView(AbstractHandler $handler, string $cmd, string $cmd_class): bool
     {
         if ($cmd !== "" && $cmd !== $handler->getDefaultViewCmd()) {
@@ -233,6 +266,10 @@ class ilSeoLinkTargetResolver
         return $cmd_class === "" || $handler->isOwnGuiClass($cmd_class);
     }
 
+    /**
+     * @param string $path
+     * @return bool
+     */
     private static function isIliasEntryPointPath(string $path): bool
     {
         $base_path = defined("ILIAS_HTTP_PATH") ? (string) parse_url((string) ILIAS_HTTP_PATH, PHP_URL_PATH) : "";
@@ -244,7 +281,9 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * @api External contract: do not change the signature.
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
+     * @param string $href
      * @return array{type: string, ref_id: int, secondary_id: int}|null
      */
     public static function resolveGotoTarget(string $href): ?array
@@ -270,6 +309,8 @@ class ilSeoLinkTargetResolver
 
     /**
      * Gated on view commands, so edit or moderate links are never rewritten.
+     *
+     * @param string $href
      * @return array{type: string, ref_id: int, secondary_id: int}|null
      */
     public static function resolveSecondaryIdTarget(string $href): ?array
@@ -287,6 +328,8 @@ class ilSeoLinkTargetResolver
 
     /**
      * Depends on the current user, so not part of resolveTarget().
+     *
+     * @param string $href
      * @return array{type: string, ref_id: int, secondary_id: int}|null
      */
     public static function resolveReaderViewTarget(string $href): ?array
@@ -303,6 +346,7 @@ class ilSeoLinkTargetResolver
     }
 
     /**
+     * @param string $href
      * @return array{cmd: string, cmd_class: string, target: array{type: string, ref_id: int, secondary_id: int}}|null
      */
     private static function secondaryIdLink(string $href): ?array
@@ -337,8 +381,10 @@ class ilSeoLinkTargetResolver
     }
 
     /**
-     * @api External contract: do not change the signature.
-     * @param array{Target: string, Type: string, TargetFrame?: string, Anchor?: string} $int_link
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
+     * @param array{Target: string, Type: string, TargetFrame?: string,
+     *     Anchor?: string} $int_link
      * @return array{ref_id: int, secondary_id: int}|null
      */
     public static function resolveIntLinkTarget(array $int_link): ?array
@@ -359,7 +405,10 @@ class ilSeoLinkTargetResolver
 
     /**
      * Core's ExtLinkMapper only knows goto.php and go/ URLs.
-     * @api External contract: do not change the signature.
+     *
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
+     * @param string $href
      * @return array{ref_id: int, secondary_id: int}|null
      */
     public static function resolveExtLinkTarget(string $href): ?array
@@ -381,7 +430,12 @@ class ilSeoLinkTargetResolver
             : null;
     }
 
-    /** The id is always the last "_" segment, whatever the type. */
+    /**
+     * The id is always the last "_" segment, whatever the type.
+     *
+     * @param string $target
+     * @return int|null
+     */
     private static function lastIdSegment(string $target): ?int
     {
         if (!str_starts_with($target, "il_")) {
@@ -394,7 +448,11 @@ class ilSeoLinkTargetResolver
         return ctype_digit($last) ? (int) $last : null;
     }
 
-    /** @return array{ref_id: int, secondary_id: int}|null */
+    /**
+     * @param int $container_obj_id
+     * @param int $secondary_id
+     * @return array{ref_id: int, secondary_id: int}|null
+     */
     private static function resolveViaContainer(int $container_obj_id, int $secondary_id): ?array
     {
         if ($container_obj_id === 0) {
@@ -406,7 +464,9 @@ class ilSeoLinkTargetResolver
 
     /**
      * Among several references, the first SEO-enabled one.
+     *
      * @param int[] $ref_ids
+     * @param int $secondary_id
      * @return array{ref_id: int, secondary_id: int}|null
      */
     private static function firstSeoEnabledRef(array $ref_ids, int $secondary_id): ?array
@@ -421,6 +481,10 @@ class ilSeoLinkTargetResolver
         return null;
     }
 
+    /**
+     * @param string $href
+     * @return bool
+     */
     public static function isSameSiteHref(string $href): bool
     {
         $host = parse_url($href, PHP_URL_HOST);
@@ -431,7 +495,12 @@ class ilSeoLinkTargetResolver
         return defined("ILIAS_HTTP_PATH") && $host === parse_url((string) ILIAS_HTTP_PATH, PHP_URL_HOST);
     }
 
-    /** Same trailing-slash shape as go.php's $page. */
+    /**
+     * Same trailing-slash shape as go.php's $page.
+     *
+     * @param string $href
+     * @return string|null
+     */
     private static function extractPermalinkPath(string $href): ?string
     {
         $path = (string) parse_url($href, PHP_URL_PATH);

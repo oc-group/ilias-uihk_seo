@@ -16,12 +16,20 @@ use ILIAS\UI\Component\Input\Container\Filter\FilterInput;
 
 class ilSeoRedirectForms
 {
+    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
+    /** @var ilLanguage */
     private ilLanguage $lng;
 
+    /** @var \ILIAS\UI\Factory */
     private \ILIAS\UI\Factory $factory;
 
+    /**
+     * @param ilSeoPlugin $plugin
+     * @param \ILIAS\UI\Factory $factory
+     * @return void
+     */
     public function __construct(ilSeoPlugin $plugin, \ILIAS\UI\Factory $factory)
     {
         global $DIC;
@@ -61,7 +69,11 @@ class ilSeoRedirectForms
         return $typed;
     }
 
-    /** @param array<string,mixed> $values */
+    /**
+     * @param array<string,mixed> $values field values by field key
+     * @param string $action the form action URL
+     * @return \ILIAS\UI\Component\Input\Container\Form\Standard
+     */
     public function entryForm(array $values, string $action): \ILIAS\UI\Component\Input\Container\Form\Standard
     {
         $field = $this->factory->input()->field();
@@ -106,6 +118,12 @@ class ilSeoRedirectForms
         return $this->factory->input()->container()->form()->standard($action, $inputs);
     }
 
+    /**
+     * @param string $action the form action URL
+     * @param string $submit_cmd
+     * @param string $cancel_cmd
+     * @return ilPropertyFormGUI
+     */
     public function uploadForm(string $action, string $submit_cmd, string $cancel_cmd): ilPropertyFormGUI
     {
         $form = new ilPropertyFormGUI();

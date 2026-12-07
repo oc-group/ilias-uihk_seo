@@ -17,21 +17,26 @@ use ilSeo\ObjectHandlers\HandlerFactory;
 /** A message is [lang key, optional "%s" value]; warnings do not refuse the entry. */
 class ilSeoRedirectValidator
 {
-    /**
-     * Keep in step with the rewrite template.
-     * @var string[]
-     */
+    /** @var string[] legacy core link paths the web server leaves to core, as in the rewrite template */
     private const CORE_PASS_THROUGH = [
         "~^/?goto_.*_(wiki_wpage.*|usr_[a-z]+|[a-z]+_[0-9]+.*)\.html$~",
         "~^/?[^/]*_user_~",
     ];
 
+    /** @var ilDBInterface */
     private ilDBInterface $db;
 
+    /** @var ilSeoRedirectRepository */
     private ilSeoRedirectRepository $repository;
 
+    /** @var string */
     private string $http_path;
 
+    /**
+     * @param ilDBInterface $db
+     * @param string $http_path the installation's base address
+     * @return void
+     */
     public function __construct(ilDBInterface $db, string $http_path)
     {
         $this->db = $db;
@@ -48,6 +53,7 @@ class ilSeoRedirectValidator
      *     note: string,
      *     active: bool
      * } $input
+     * @param int|null $own_id the entry being edited, may keep its source
      * @return array{
      *     entry: array<string,mixed>|null,
      *     errors: array<int,array<int,string>>,
@@ -110,7 +116,14 @@ class ilSeoRedirectValidator
         return ["entry" => null, "errors" => $errors, "warnings" => $warnings];
     }
 
-    /** @return array<int,array<int,string>> */
+    /**
+     * @param string $source
+     * @param string $match
+     * @param int $code
+     * @param string $destination empty for a 410
+     * @param string $note
+     * @return array<int,array<int,string>>
+     */
     private function fieldErrors(string $source, string $match, int $code, string $destination, string $note): array
     {
         $errors = [];
@@ -136,6 +149,8 @@ class ilSeoRedirectValidator
 
     /**
      * The web server never hands these sources to the plugin.
+     *
+     * @param string $source normalised
      * @return array<int,array<int,string>>
      */
     private function reservedErrors(string $source): array
@@ -159,7 +174,11 @@ class ilSeoRedirectValidator
             : [];
     }
 
-    /** @return array<int,array<int,string>> */
+    /**
+     * @param string $source
+     * @param int|null $own_id
+     * @return array<int,array<int,string>>
+     */
     private function duplicateErrors(string $source, ?int $own_id): array
     {
         $existing = $this->repository->fetchBySource($source);
@@ -169,7 +188,16 @@ class ilSeoRedirectValidator
             : [];
     }
 
-    /** @return array{ errors: array<int,array<int,string>>, warnings: array<int,array<int,string>> } */
+    /**
+     * @param string $source
+     * @param string $match
+     * @param string $destination
+     * @param int|null $own_id
+     * @return array{
+     *     errors: array<int,array<int,string>>,
+     *     warnings: array<int,array<int,string>>
+     * }
+     */
     private function routingNotices(string $source, string $match, string $destination, ?int $own_id): array
     {
         $none = ["errors" => [], "warnings" => []];
@@ -194,7 +222,13 @@ class ilSeoRedirectValidator
             : $none;
     }
 
-    /** A second hop is never followed. */
+    /**
+     * A second hop is never followed.
+     *
+     * @param string $target a source key
+     * @param int|null $own_id
+     * @return bool
+     */
     public function isChain(string $target, ?int $own_id = null): bool
     {
         $parts = explode("?", $target, 2);
@@ -203,7 +237,11 @@ class ilSeoRedirectValidator
         return $hit !== null && (int) $hit["redirect_id"] !== $own_id;
     }
 
-    /** @return array<int,array<int,string>> */
+    /**
+     * @param string $source normalised
+     * @param string $match
+     * @return array<int,array<int,string>>
+     */
     private function sourceConflicts(string $source, string $match): array
     {
         $path = ilSeoRedirectPath::pathOf($source);

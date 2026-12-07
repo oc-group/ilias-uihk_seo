@@ -21,32 +21,45 @@ use Psr\Http\Message\ServerRequestInterface;
 /** Row identity is encodeRowId()'s (ref_id, secondary_id, lang) triple. */
 class ilSeoOverviewTableGUI
 {
+    /** @var string bulk action id: mass edit */
     public const ACTION_MASS_EDIT = "mass_edit";
 
+    /** @var string bulk action id: mass delete */
     public const ACTION_MASS_DELETE = "mass_delete";
 
-    /** @var string[] */
+    /** @var string[] URLBuilder parameter namespace, shared by every acquired token below */
     public const NS = ["xseo", "pages"];
 
+    /** @var string local name of the bulk action-selector token */
     public const PARAM_TABLE_ACTION = "table_action";
 
+    /** @var string local name of the bulk row-id token (checkbox selection) */
     public const PARAM_ROW_ID = "row_id";
 
+    /** @var string local name of the single "edit" action's row-id token */
     public const PARAM_EDIT_ROW_ID = "edit_row_id";
 
-    /** Also the filter key. */
+    /** @var string column id of the sitemap status, shared with the filter key it is driven by */
     public const COL_SITEMAP_STATUS = "sitemap_status";
 
+    /** @var string column id of the duplicate-metadata flag */
     public const COL_DUPLICATE = "duplicate";
 
+    /** @var \ILIAS\UI\Factory */
     private \ILIAS\UI\Factory $factory;
 
+    /** @var ilLanguage */
     private ilLanguage $lng;
 
+    /** @var ilDBInterface */
     private ilDBInterface $db;
 
+    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
+    /**
+     * @return void
+     */
     public function __construct()
     {
         global $DIC;
@@ -57,13 +70,22 @@ class ilSeoOverviewTableGUI
         $this->plugin = ilSeoPlugin::getInstance();
     }
 
-    /** URLBuilderToken names are deterministic, so no re-acquire is needed. */
+    /**
+     * URLBuilderToken names are deterministic, so no re-acquire is needed.
+     *
+     * @param string $local_name
+     * @return string
+     */
     public static function paramName(string $local_name): string
     {
         return implode(URLBuilder::SEPARATOR, self::NS) . URLBuilder::SEPARATOR . $local_name;
     }
 
-    /** @return array{0: URLBuilder, 1: URLBuilderToken, 2: URLBuilderToken} */
+    /**
+     * @param string $list_url absolute URL of CMD_SHOW
+     * @return array{0: URLBuilder, 1: URLBuilderToken, 2: URLBuilderToken}
+     *     builder, action token, row-id token
+     */
     public function acquireBulkActions(string $list_url): array
     {
         $df = new \ILIAS\Data\Factory();
@@ -72,7 +94,10 @@ class ilSeoOverviewTableGUI
         return $url_builder->acquireParameters(self::NS, self::PARAM_TABLE_ACTION, self::PARAM_ROW_ID);
     }
 
-    /** @return array{0: URLBuilder, 1: URLBuilderToken} */
+    /**
+     * @param string $edit_url absolute URL of CMD_PAGE_EDIT
+     * @return array{0: URLBuilder, 1: URLBuilderToken} builder, row-id token
+     */
     public function acquireEditAction(string $edit_url): array
     {
         $df = new \ILIAS\Data\Factory();
@@ -81,7 +106,20 @@ class ilSeoOverviewTableGUI
         return $url_builder->acquireParameter(self::NS, self::PARAM_EDIT_ROW_ID);
     }
 
-    /** @param array<string,mixed> $filter */
+    /**
+     * @param URLBuilder $bulk_url_builder
+     * @param URLBuilderToken $action_token
+     * @param URLBuilderToken $bulk_row_token
+     * @param URLBuilder $edit_url_builder
+     * @param URLBuilderToken $edit_row_token
+     * @param array<string,mixed> $filter lang/robots/frequency, "" meaning
+     *     "all"
+     * @param int $pages_total distinct pages the plugin holds metadata for,
+     *     shown in the title and unfiltered
+     * @param ServerRequestInterface $request
+     * @param string $table_id
+     * @return \ILIAS\UI\Component\Table\Data
+     */
     public function build(
         URLBuilder $bulk_url_builder,
         URLBuilderToken $action_token,
@@ -129,7 +167,14 @@ class ilSeoOverviewTableGUI
         ];
     }
 
-    /** @return array<string,\ILIAS\UI\Component\Table\Action\Action> */
+    /**
+     * @param URLBuilder $bulk_url_builder
+     * @param URLBuilderToken $action_token
+     * @param URLBuilderToken $bulk_row_token
+     * @param URLBuilder $edit_url_builder
+     * @param URLBuilderToken $edit_row_token
+     * @return array<string,\ILIAS\UI\Component\Table\Action\Action>
+     */
     private function buildActions(
         URLBuilder $bulk_url_builder,
         URLBuilderToken $action_token,

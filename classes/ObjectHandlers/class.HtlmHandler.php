@@ -17,6 +17,9 @@ namespace ilSeo\ObjectHandlers;
 /** The HTML module GUI has no "view" command, so a permalink opens the info screen. */
 class HtlmHandler extends AbstractHandler
 {
+    /**
+     * @return string
+     */
     protected function dispatchCmd(): string
     {
         return "infoScreen";

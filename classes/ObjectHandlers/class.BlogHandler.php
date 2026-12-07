@@ -17,6 +17,10 @@ namespace ilSeo\ObjectHandlers;
 /** ilRepositoryGUI plus a bare cmd cannot reach the nested posting GUI. */
 class BlogHandler extends AbstractHandler
 {
+    /**
+     * @param int $secondary_id
+     * @return void
+     */
     public function prepareGotoDispatch(int $secondary_id): void
     {
         $_GET["baseClass"] = \ilRepositoryGUI::class;
@@ -28,7 +32,12 @@ class BlogHandler extends AbstractHandler
         }
     }
 
-    /** ilCtrl priming avoids an HTTP redirect. */
+    /**
+     * ilCtrl priming avoids an HTTP redirect.
+     *
+     * @param int $secondary_id
+     * @return void
+     */
     public function finalizeGotoDispatch(int $secondary_id): void
     {
         if ($secondary_id === 0) {
@@ -60,7 +69,13 @@ class BlogHandler extends AbstractHandler
         ];
     }
 
-    /** Inactive postings redirect to the blog overview for non-contributors. */
+    /**
+     * Inactive postings redirect to the blog overview for non-contributors.
+     *
+     * @param int $secondary_id
+     * @param int $user_id
+     * @return bool
+     */
     public function isPageReachable(int $secondary_id, int $user_id): bool
     {
         if ($secondary_id === 0) {
@@ -72,7 +87,9 @@ class BlogHandler extends AbstractHandler
 
     /**
      * "il_blog_posting" only has "created"; the change date is on the COPage row.
+     *
      * @param int[] $secondary_ids
+     * @param string $lang
      * @return array<int, string>
      */
     public function lastChangesFor(array $secondary_ids, string $lang): array
@@ -80,6 +97,11 @@ class BlogHandler extends AbstractHandler
         return $this->copageLastChanges("blp", $secondary_ids, $lang);
     }
 
+    /**
+     * @param int $secondary_id
+     * @param string $lang
+     * @return string
+     */
     public function itemTitle(int $secondary_id, string $lang): string
     {
         return \ilBlogPosting::lookupTitle($secondary_id);
@@ -96,7 +118,9 @@ class BlogHandler extends AbstractHandler
 
     /**
      * bmn or prvm alone is navigation state; both together select a month's postings.
+     *
      * @param string[] $extra_keys
+     * @return bool
      */
     public function acceptsListingQueryKeys(array $extra_keys): bool
     {
@@ -104,7 +128,14 @@ class BlogHandler extends AbstractHandler
         return in_array($extra_keys, [[], ["bmn"], ["prvm"]], true);
     }
 
-    /** The side navigation links postings with the edit command; readers get the public view. */
+    /**
+     * The side navigation links postings with the edit command; readers get the public view.
+     *
+     * @param string $cmd_class
+     * @param string $cmd
+     * @param int $ref_id
+     * @return bool
+     */
     public function opensViewForReader(string $cmd_class, string $cmd, int $ref_id): bool
     {
         global $DIC;
@@ -114,6 +145,11 @@ class BlogHandler extends AbstractHandler
             && !$DIC->access()->checkAccess("write", "", $ref_id);
     }
 
+    /**
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @return string
+     */
     public function coreGotoUrl(int $ref_id, int $secondary_id): string
     {
         if ($secondary_id === 0) {

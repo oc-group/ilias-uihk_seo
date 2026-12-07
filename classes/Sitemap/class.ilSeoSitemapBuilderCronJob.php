@@ -16,18 +16,25 @@ use ILIAS\Cron\Schedule\CronJobScheduleType;
 
 class ilSeoSitemapBuilderCronJob extends ilCronJob
 {
+    /** @var string */
     public const CRON_JOB_ID = ilSeoPlugin::PLUGIN_ID . "_sitemap_builder";
 
+    /** @var string */
     public const SITEMAP_FILE_NAME = "sitemap.xml";
 
+    /** @var string */
     public const SITEMAP_INDEX_FILE_NAME = "sitemap-index.xml";
 
+    /** @var string */
     public const ROBOTS_FILE_NAME = "robots.txt";
 
+    /** @var ilSeoPlugin */
     protected ilSeoPlugin $plugin;
 
+    /** @var ilDBInterface */
     protected ilDBInterface $db;
 
+    /** @var ilSeo */
     protected ilSeo $seo;
 
     /**
@@ -38,51 +45,81 @@ class ilSeoSitemapBuilderCronJob extends ilCronJob
         $this->plugin = $plugin;
     }
 
+    /**
+     * @return string
+     */
     public function getId(): string
     {
         return self::CRON_JOB_ID;
     }
 
+    /**
+     * @return string
+     */
     public function getTitle(): string
     {
         return $this->plugin->txt("sitemap_builder");
     }
 
+    /**
+     * @return string
+     */
     public function getDescription(): string
     {
         return $this->plugin->txt("sitemap_builder_info");
     }
 
+    /**
+     * @return CronJobScheduleType
+     */
     public function getDefaultScheduleType(): CronJobScheduleType
     {
         return CronJobScheduleType::SCHEDULE_TYPE_IN_DAYS;
     }
 
+    /**
+     * @return int
+     */
     public function getDefaultScheduleValue(): ?int
     {
         return 1;
     }
 
+    /**
+     * @return bool
+     */
     public function hasAutoActivation(): bool
     {
         return false;
     }
 
+    /**
+     * @return bool
+     */
     public function hasFlexibleSchedule(): bool
     {
         return true;
     }
 
+    /**
+     * @return bool
+     */
     public function hasCustomSettings(): bool
     {
         return false;
     }
 
+    /**
+     * @return bool
+     */
     public function isManuallyExecutable(): bool
     {
         return true;
     }
 
+    /**
+     * @return ilCronJobResult
+     */
     public function run(): ilCronJobResult
     {
         global $DIC;
@@ -157,7 +194,9 @@ class ilSeoSitemapBuilderCronJob extends ilCronJob
 
     /**
      * The only record of the rows the query never returned.
+     *
      * @param array<int, array<string, mixed>> $pages
+     * @return void
      */
     protected function logRunSummary(array $pages): void
     {
@@ -178,12 +217,20 @@ class ilSeoSitemapBuilderCronJob extends ilCronJob
         );
     }
 
-    /** Not under public/: composer du wipes it on every ILIAS 10 build. */
+    /**
+     * Not under public/: composer du wipes it on every ILIAS 10 build.
+     *
+     * @return string
+     */
     protected static function storageDir(): string
     {
         return ilSeoPlugin::PLUGIN_FS_DIR . "/assets";
     }
 
+    /**
+     * @param string $page
+     * @return string|null
+     */
     public static function resolveStaticFile(string $page): ?string
     {
         return match ($page) {
@@ -193,7 +240,10 @@ class ilSeoSitemapBuilderCronJob extends ilCronJob
         };
     }
 
-    /** @throws InvalidArgumentException */
+    /**
+     * @throws InvalidArgumentException if the save directory is not writable
+     * @return \Icamys\SitemapGenerator\SitemapGenerator
+     */
     protected function createGenerator(): \Icamys\SitemapGenerator\SitemapGenerator
     {
         $config = new \Icamys\SitemapGenerator\Config();
@@ -209,7 +259,11 @@ class ilSeoSitemapBuilderCronJob extends ilCronJob
         return $generator;
     }
 
-    /** @param array<int, array<string, mixed>> $pages */
+    /**
+     * @param \Icamys\SitemapGenerator\SitemapGenerator $generator
+     * @param array<int, array<string, mixed>> $pages
+     * @return void
+     */
     protected function addUrls(\Icamys\SitemapGenerator\SitemapGenerator $generator, array $pages): void
     {
         $alternates = $this->groupAlternates($pages);
@@ -265,12 +319,18 @@ class ilSeoSitemapBuilderCronJob extends ilCronJob
         return $alternates;
     }
 
-    /** @param array<string, mixed> $page */
+    /**
+     * @param array<string, mixed> $page
+     * @return string
+     */
     protected static function pageKey(array $page): string
     {
         return $page["ref_id"] . "." . $page["secondary_id"];
     }
 
+    /**
+     * @return ilCronJobResult
+     */
     protected function deleteSitemap(): ilCronJobResult
     {
         $this->removeSitemapFiles();
@@ -282,7 +342,11 @@ class ilSeoSitemapBuilderCronJob extends ilCronJob
         );
     }
 
-    /** Removed, not emptied: an empty file is invalid XML. */
+    /**
+     * Removed, not emptied: an empty file is invalid XML.
+     *
+     * @return void
+     */
     public function removeSitemapFiles(): void
     {
         $paths = [
@@ -301,6 +365,9 @@ class ilSeoSitemapBuilderCronJob extends ilCronJob
         }
     }
 
+    /**
+     * @return void
+     */
     public function removeSitemapFromRobots(): void
     {
         $robots_path = self::storageDir() . "/" . self::ROBOTS_FILE_NAME;
@@ -323,6 +390,11 @@ class ilSeoSitemapBuilderCronJob extends ilCronJob
         }
     }
 
+    /**
+     * @param int $status
+     * @param string $message
+     * @return ilCronJobResult
+     */
     protected function result(int $status, string $message): ilCronJobResult
     {
         $result = new ilCronJobResult();

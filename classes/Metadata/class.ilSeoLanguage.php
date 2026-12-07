@@ -14,7 +14,11 @@ declare(strict_types=1);
 
 class ilSeoLanguage
 {
-    /** Also reached from go.php before initILIAS() has registered "lng". */
+    /**
+     * Also reached from go.php before initILIAS() has registered "lng".
+     *
+     * @return string
+     */
     public static function getDefaultLang(): string
     {
         global $DIC;
@@ -32,7 +36,11 @@ class ilSeoLanguage
         return self::resolveSiteDefaultLangWithoutLng();
     }
 
-    /** Mirrors ilLanguage::__construct(): client ini default, overridden by the "language" setting. */
+    /**
+     * Mirrors ilLanguage::__construct(): client ini default, overridden by the "language" setting.
+     *
+     * @return string
+     */
     private static function resolveSiteDefaultLangWithoutLng(): string
     {
         global $DIC;
@@ -64,7 +72,12 @@ class ilSeoLanguage
         return $default;
     }
 
-    /** "-" marks the default-language row. DB-facing only, never shown to users. */
+    /**
+     * "-" marks the default-language row. DB-facing only, never shown to users.
+     *
+     * @param string $lang
+     * @return string
+     */
     public static function toDbLang(string $lang): string
     {
         return $lang === self::getDefaultLang() ? "-" : $lang;

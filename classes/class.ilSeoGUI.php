@@ -20,44 +20,61 @@ use ilSeo\ObjectHandlers\HandlerFactory;
  */
 class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 {
+    /** @var string save quick form command */
     public const CMD_QUICK_SAVE = "quickSave";
 
+    /** @var string show advanced seo metadata form */
     public const CMD_CONFIGURE = "configure";
 
+    /** @var string save advanced seo metadata */
     public const CMD_SAVE = "save";
 
+    /** @var string render the delete confirmation */
     public const CMD_DELETE_REQUEST = "delete";
 
-    /** Must equal doDelete()'s name: executeCommand() calls $this->$cmd(). */
+    /** @var string delete metadata command; must equal doDelete()'s name, executeCommand() calls $this->$cmd() */
     public const CMD_DELETE = "doDelete";
 
+    /** @var string show the homepage confirmation screen quickSave()/save()/ilSeoOverviewGUI::updatePage() all route to */
     public const CMD_CONFIRM_HOMEPAGE = "confirmHomepage";
 
+    /** @var string commit the pending homepage save the confirmation screen offered */
     public const CMD_APPLY_HOMEPAGE = "applyHomepage";
 
-    /** Forces the object row instead of the page's secondary_id. */
+    /** @var string GET param: its presence forces the object-level row instead of the page context's secondary_id */
     public const PARAM_SWITCH_TO_OBJECT = "seo_switch_object";
 
+    /** @var ilCtrlInterface */
     protected ilCtrlInterface $ctrl;
 
+    /** @var ilGlobalTemplateInterface */
     protected ilGlobalTemplateInterface $tpl;
 
+    /** @var ilLanguage */
     protected ilLanguage $lng;
 
+    /** @var ilDBInterface */
     protected ilDBInterface $db;
 
+    /** @var ilTabsGUI */
     protected ilTabsGUI $tabs;
 
+    /** @var ilSeoPlugin */
     protected ilSeoPlugin $plugin;
 
+    /** @var ilSeo */
     protected ilSeo $seo;
 
+    /** @var ilSeoMetadataFields */
     protected ilSeoMetadataFields $fields;
 
+    /** @var ilSeoMetadataEditor */
     protected ilSeoMetadataEditor $editor;
 
+    /** @var ilSeoInitialValues */
     protected ilSeoInitialValues $initial_values;
 
+    /** @var ilSeoSettings */
     protected ilSeoSettings $settings;
 
     public function __construct()
@@ -83,7 +100,9 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 
     /**
      * Every command checks "write" on the object. The metabar slate does not pass through here.
-     * @throws ilException
+     *
+     * @throws ilException if the command is not known
+     * @return void
      */
     public function executeCommand(): void
     {
@@ -144,7 +163,10 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 
     /**
      * ilCtrl empties the command on a rejected rtoken; redirect to the object with a notice.
-     * @throws ilException
+     *
+     * @param string $message_key language key of the notice to show
+     * @throws ilException if the request carries no ref_id either
+     * @return void
      */
     private function redirectWithoutCommand(string $message_key): void
     {
@@ -160,7 +182,10 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         $this->ctrl->redirectToUrl(ilLink::_getLink($ref_id));
     }
 
-    /** @param ilObject $object */
+    /**
+     * @param ilObject $object
+     * @return string
+     */
     protected function getCurrentLanguageOfObject($object): string
     {
         global $DIC;
@@ -185,7 +210,7 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 
     /**
      * @param ilObject $object
-     * @return array<string,string>
+     * @return array<string,string> keyword => label
      */
     protected function getLanguagesOfObject($object): array
     {
@@ -198,8 +223,9 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 
     /**
      * An empty translation list means translation was never activated, so no restriction.
+     *
      * @param ilObject $object
-     * @return string[]
+     * @return string[] language codes
      */
     private function getAvailableLanguageCodes($object): array
     {
@@ -221,7 +247,10 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         return $default !== "" ? [$default] : [];
     }
 
-    /** @throws ilException */
+    /**
+     * @throws ilException if: missing ref_id; not found; permission denied.
+     * @return ilObject
+     */
     protected function checkObjectFromRequest(): ilObject
     {
         global $DIC;
@@ -248,7 +277,10 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 
     /**
      * Preview, form and save must resolve the same row.
-     * @return array{0: ilSeoSecondaryComponent|null, 1: bool}
+     *
+     * @param string $obj_type
+     * @return array{0: ilSeoSecondaryComponent|null, 1: bool} [natural
+     *     secondary component, switch active]
      */
     private function resolveEditTarget(string $obj_type): array
     {
@@ -261,7 +293,10 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         return [$natural, $switched_to_object];
     }
 
-    /** @throws LogicException */
+    /**
+     * @throws LogicException if ref_id not set
+     * @return ILIAS\UI\Component\Input\Container\Form\Standard
+     */
     public function initQuickForm(): ILIAS\UI\Component\Input\Container\Form\Standard
     {
         global $DIC;
@@ -300,7 +335,9 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 
     /**
      * Must be built before the page writes its script block, or KS assets are lost.
-     * @throws LogicException
+     *
+     * @throws LogicException if ref_id not set
+     * @return string html
      */
     public function renderQuickForm(): string
     {
@@ -335,7 +372,9 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 
     /**
      * Standard button: Item::withMainAction() takes no shy button.
-     * @return array{0: ILIAS\UI\Component\Modal\RoundTrip, 1: ILIAS\UI\Component\Button\Standard}
+     *
+     * @return array{0: ILIAS\UI\Component\Modal\RoundTrip,
+     *     1: ILIAS\UI\Component\Button\Standard}
      */
     private function advancedTrigger(): array
     {
@@ -361,7 +400,10 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         return [$modal, $button];
     }
 
-    /** @throws ilPermissionException */
+    /**
+     * @throws ilPermissionException if ref_id writable by user
+     * @return void
+     */
     public function quickSave(): void
     {
         global $DIC;
@@ -444,21 +486,47 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         $this->ctrl->redirectToUrl($page_url);
     }
 
-    /** Back to the edited page, not its object: a retry there would write the object's row. */
+    /**
+     * Back to the edited page, not its object: a retry there would write the object's row.
+     *
+     * @param ilObject $object
+     * @param int $secondary_value secondary_id of the edited row, 0 for the
+     *     object itself
+     * @return string
+     */
     private function editedPageUrl(ilObject $object, int $secondary_value): string
     {
         return HandlerFactory::forType($object->getType())
             ->pageUrl($object->getRefId(), $secondary_value);
     }
 
-    /** Neither form can re-render inside the core page, so the message carries the reason. */
+    /**
+     * Neither form can re-render inside the core page, so the message carries the reason.
+     *
+     * @param string $page_url as resolved by editedPageUrl()
+     * @param string $message
+     * @return void
+     */
     private function rejectSave(string $page_url, string $message): void
     {
         $this->tpl->setOnScreenMessage("failure", $message, true);
         $this->ctrl->redirectToUrl($page_url);
     }
 
-    /** Uniqueness is tested first; the pending row travels in session. */
+    /**
+     * Uniqueness is tested first; the pending row travels in session.
+     *
+     * @param int $ref_id
+     * @param int $secondary_value
+     * @param string $lang
+     * @param string $title
+     * @param string $description
+     * @param string $robots
+     * @param int $priority
+     * @param string $frequency
+     * @param string $return_url where the confirm/cancel actions lead back to
+     * @return void
+     */
     private function routeToHomepageConfirmation(
         int $ref_id,
         int $secondary_value,
@@ -493,7 +561,11 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         );
     }
 
-    /** Never throws: stale requests land like an expired draft. */
+    /**
+     * Never throws: stale requests land like an expired draft.
+     *
+     * @return int|null
+     */
     private function resolveHomepageConfirmationRefId(): ?int
     {
         global $DIC;
@@ -511,7 +583,13 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         return ilSeoAccess::canConfirmHomepage($ref_id) ? $ref_id : null;
     }
 
-    /** One message for all cases, so an unauthorized visitor learns nothing about drafts. */
+    /**
+     * One message for all cases, so an unauthorized visitor learns nothing about drafts.
+     *
+     * @param int|null $ref_id resolved target, null when the request named none
+     *     at all
+     * @return void
+     */
     private function landNoHomepageConfirmation(?int $ref_id): void
     {
         $this->tpl->setOnScreenMessage("info", $this->plugin->txt("homepage_confirm_expired"), true);
@@ -520,6 +598,9 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         );
     }
 
+    /**
+     * @return void
+     */
     public function confirmHomepage(): void
     {
         global $DIC;
@@ -559,7 +640,11 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         $this->tpl->printToStdout();
     }
 
-    /** Re-test uniqueness: another admin may have claimed the homepage meanwhile. */
+    /**
+     * Re-test uniqueness: another admin may have claimed the homepage meanwhile.
+     *
+     * @return void
+     */
     public function applyHomepage(): void
     {
         $ref_id = $this->resolveHomepageConfirmationRefId();
@@ -605,7 +690,10 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         $this->ctrl->redirectToUrl($return_url);
     }
 
-    /** @throws LogicException */
+    /**
+     * @throws LogicException if ref_id not set
+     * @return ILIAS\UI\Component\Input\Container\Form\Standard
+     */
     public function initAdvancedForm(): ILIAS\UI\Component\Input\Container\Form\Standard
     {
         global $DIC;
@@ -647,6 +735,9 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         )->withSubmitLabel($this->fields->submitLabel($seo_data));
     }
 
+    /**
+     * @return never
+     */
     public function configure(): never
     {
         global $DIC;
@@ -690,7 +781,20 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         exit;
     }
 
-    /** One dropdown: Item::withActions() accepts only one. */
+    /**
+     * One dropdown: Item::withActions() accepts only one.
+     *
+     * @param ilObject $object
+     * @param string $obj_type
+     * @param ilSeoSecondaryComponent|null $natural_secondary the page context's
+     *     own secondary_id, ignoring the switch override; null means none
+     *     exists for this view (e.g. an object-level list), so nothing
+     *     unambiguous to switch to
+     * @param bool $switched_to_object whether the switch override is currently
+     *     active
+     * @param ILIAS\UI\Implementation\Component\ReplaceSignal $replace_signal
+     * @return ILIAS\UI\Component\Dropdown\Standard|null
+     */
     private function buildActionsDropdown(
         ilObject $object,
         string $obj_type,
@@ -750,6 +854,9 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         return $factory->dropdown()->standard($options)->withLabel($label);
     }
 
+    /**
+     * @return ILIAS\UI\Component\Item\Standard
+     */
     public function presentationItem(): ILIAS\UI\Component\Item\Standard
     {
         global $DIC;
@@ -800,6 +907,9 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         return $item;
     }
 
+    /**
+     * @return void
+     */
     public function save(): void
     {
         global $DIC;
@@ -879,7 +989,11 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         $this->ctrl->redirectToUrl($page_url);
     }
 
-    /** Carry the switch, or an object-level delete would hit the page row. */
+    /**
+     * Carry the switch, or an object-level delete would hit the page row.
+     *
+     * @return never
+     */
     public function delete(): never
     {
         global $DIC;
@@ -943,7 +1057,9 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
 
     /**
      * Resolved like save(), and only for the shown language.
-     * @throws ilPermissionException
+     *
+     * @throws ilPermissionException if ref_id not writable by user
+     * @return void
      */
     public function doDelete(): void
     {
@@ -967,6 +1083,9 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         $this->ctrl->redirectToUrl($page_url);
     }
 
+    /**
+     * @return string
+     */
     private function displayLanguage(): string
     {
         global $DIC;
@@ -981,7 +1100,11 @@ class ilSeoGUI implements ilCtrlBaseClassInterface, ilCtrlSecurityInterface
         return $transl === "-" ? ilSeoLanguage::getDefaultLang() : $transl;
     }
 
-    /** Full-page render only: addCss() is discarded on async requests. */
+    /**
+     * Full-page render only: addCss() is discarded on async requests.
+     *
+     * @return void
+     */
     private function injectSlateAssets(): void
     {
         $this->tpl->addCss(ilSeoPlugin::PLUGIN_DIR . "/templates/css/seo-slate.css");

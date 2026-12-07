@@ -15,8 +15,22 @@ declare(strict_types=1);
 /** One session slot, never consumed on read; every successful save clears it. */
 class ilSeoPendingHomepage
 {
+    /** @var string ilSession key; one slot for the whole session, see class docblock */
     private const SESSION_KEY = "seo_pending_homepage";
 
+    /**
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang stored-row language, "-" for the default-language row
+     * @param string $title
+     * @param string $description
+     * @param string $robots
+     * @param int $priority
+     * @param string $frequency
+     * @param string $return_url where both the confirm and the cancel action
+     *     lead back to
+     * @return void
+     */
     public static function stash(
         int $ref_id,
         int $secondary_id,
@@ -51,6 +65,10 @@ class ilSeoPendingHomepage
 
     /**
      * Only the exact row, so a draft never leaks into another page's form.
+     *
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang
      * @return array<string,mixed>|null
      */
     public static function peekFor(int $ref_id, int $secondary_id, string $lang): ?array
@@ -67,17 +85,33 @@ class ilSeoPendingHomepage
         return $matches ? $pending : null;
     }
 
+    /**
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang
+     * @return bool
+     */
     public static function isPendingFor(int $ref_id, int $secondary_id, string $lang): bool
     {
         return self::peekFor($ref_id, $secondary_id, $lang) !== null;
     }
 
+    /**
+     * @return void
+     */
     public static function clear(): void
     {
         ilSession::clear(self::SESSION_KEY);
     }
 
-    /** Called after every successful save, so a stale draft cannot resurface. */
+    /**
+     * Called after every successful save, so a stale draft cannot resurface.
+     *
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang
+     * @return void
+     */
     public static function clearIfMatches(int $ref_id, int $secondary_id, string $lang): void
     {
         if (self::peekFor($ref_id, $secondary_id, $lang) !== null) {
@@ -86,7 +120,11 @@ class ilSeoPendingHomepage
     }
 
     /**
-     * @param array<string,mixed>|null $seo_data
+     * @param array<string,mixed>|null $seo_data the row as stored, null when
+     *     there is none
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @param string $lang
      * @return array<string,mixed>|null
      */
     public static function mergeIntoSeoData(?array $seo_data, int $ref_id, int $secondary_id, string $lang): ?array

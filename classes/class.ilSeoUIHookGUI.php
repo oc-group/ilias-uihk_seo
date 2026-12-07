@@ -20,20 +20,28 @@ use ilSeo\ObjectHandlers\HandlerFactory;
  */
 class ilSeoUIHookGUI extends ilUIHookPluginGUI
 {
+    /** @var string template id of the main menu */
     private const MAINBAR_TEMPLATE = "components/ILIAS/UI/src/templates/default/MainControls/tpl.mainbar.html";
 
+    /** @var string template id of the breadcrumbs */
     private const BREADCRUMBS_TEMPLATE = "components/ILIAS/UI/src/templates/default/Breadcrumbs/tpl.breadcrumbs.html";
 
+    /** @var string template id of the footer */
     private const FOOTER_TEMPLATE = "components/ILIAS/UI/src/templates/default/MainControls/tpl.footer.html";
 
+    /** @var string prefix of the rewritten hrefs of the region being processed */
     private string $href_prefix = "";
 
+    /** @var ilCtrlInterface */
     protected ilCtrlInterface $ctrl;
 
+    /** @var ilLanguage */
     protected ilLanguage $lng;
 
+    /** @var ilDBInterface */
     protected ilDBInterface $db;
 
+    /** @var ilSeoPlugin */
     protected ilSeoPlugin $plugin;
 
     public function __construct()
@@ -47,6 +55,9 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         $this->plugin = ilSeoPlugin::getInstance();
     }
 
+    /**
+     * @return void
+     */
     public function gotoHook(): void
     {
         global $DIC;
@@ -106,8 +117,16 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * @param array<string, mixed> $a_par
-     * @return array{mode: string, html: string}
+     * @param string $a_comp component name (e.g. Services/Utilities,
+     *     Services/Dashboard, Services/MainMenu, Services/Container)
+     * @param string $a_part template operation (template_load, template_get or
+     *     template_show)
+     * @param array<string, mixed> $a_par contains template data, including
+     *     tpl_id and html
+     *
+     * @return array{mode: string, html: string} HTML operation (APPEND,
+     *     PREPEND, REPLACE, KEEP) and HTML code
+     * @see ilUIHookPluginGUI
      */
     public function getHTML(
         string $a_comp,
@@ -125,7 +144,10 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         return parent::getHTML($a_comp, $a_part, $a_par);
     }
 
-    /** @param string[] $classes */
+    /**
+     * @param string[] $classes names
+     * @return bool true iff the current ctrl path is the given one
+     */
     protected function checkCmdNode(array $classes): bool
     {
         $class_path = $this->ctrl->getCurrentClassPath();
@@ -141,7 +163,12 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         return true;
     }
 
-    /** @param array<string, mixed> $a_par */
+    /**
+     * @param string $a_comp
+     * @param string $a_part
+     * @param array<string, mixed> $a_par
+     * @return bool
+     */
     protected function isMainPageTemplate(
         string $a_comp,
         string $a_part,
@@ -153,7 +180,10 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
 
     /**
      * Their links are rewritten on every page, not only on permalink requests.
+     *
+     * @param string $a_part
      * @param array<string, mixed> $a_par
+     * @return bool
      */
     protected function isLinkRegionTemplate(string $a_part, array $a_par = []): bool
     {
@@ -196,6 +226,8 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
+     * @param string $a_comp
+     * @param string $a_part
      * @param array<string, mixed> $a_par
      * @return array{mode: string, html: string}
      */
@@ -230,15 +262,21 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         ];
     }
 
-    /** Quote-aware, stops at the first closing tag. */
+    /** @var string one <script ...>...</script> element, quote-aware and non-greedy so it stops at the first close */
     private const SCRIPT_ELEMENT_PATTERN = '/(<script\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>.*?<\/script\s*>)/is';
 
-    /** Quote-aware: a ">" inside an attribute value does not close the tag. */
+    /** @var string one <a ...> start tag, quote-aware so a ">" inside a quoted attribute value is never its own close */
     private const ANCHOR_OPEN_TAG_PATTERN = '/<a\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i';
 
+    /** @var string one <script ...> start tag, same quote-aware shape as ANCHOR_OPEN_TAG_PATTERN */
     private const SCRIPT_OPEN_TAG_PATTERN = '/<script\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i';
 
-    /** String-based: a DOM round-trip can corrupt inline <script> content. */
+    /**
+     * String-based: a DOM round-trip can corrupt inline <script> content.
+     *
+     * @param string $html
+     * @return string
+     */
     private function rewritePermalinks(string $html): string
     {
         $html = $this->ensureBaseHref($html);
@@ -246,6 +284,11 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         return $this->rewriteAnchors($html, fn (string $script): string => $this->neutralizeHashNavigation($script));
     }
 
+    /**
+     * @param string $html
+     * @param callable|null $script_filter takes one script region, returns it
+     * @return string
+     */
     private function rewriteAnchors(string $html, ?callable $script_filter): string
     {
         if ($script_filter === null && stripos($html, "<a") === false) {
@@ -287,6 +330,8 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
 
     /**
      * Only feeds the prefetch, so a misread href costs a lookup, never a wrong rewrite.
+     *
+     * @param string $html
      * @return string[]
      */
     private function collectAnchorHrefs(string $html): array
@@ -309,6 +354,12 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         return $hrefs;
     }
 
+    /**
+     * @param string $html
+     * @param ilSeo $seo
+     * @param string $lang
+     * @return string
+     */
     private function rewriteAnchorHrefs(string $html, ilSeo $seo, string $lang): string
     {
         $rewritten = preg_replace_callback(
@@ -320,7 +371,14 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         return $rewritten !== null ? $rewritten : $html;
     }
 
-    /** Attributes are consumed left to right, so "href=" inside another value never matches. */
+    /**
+     * Attributes are consumed left to right, so "href=" inside another value never matches.
+     *
+     * @param string $tag
+     * @param ilSeo $seo
+     * @param string $lang
+     * @return string
+     */
     private function rewriteHrefInAnchorTag(string $tag, ilSeo $seo, string $lang): string
     {
         $found = preg_match_all(
@@ -369,6 +427,12 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         return $tag;
     }
 
+    /**
+     * @param string $href
+     * @param ilSeo $seo
+     * @param string $lang
+     * @return string|null
+     */
     private function resolveHrefTarget(string $href, ilSeo $seo, string $lang): ?string
     {
         $path = ilSeoLinkTargetResolver::resolvePermalinkPath($href, $seo, $lang);
@@ -376,7 +440,12 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         return $path === null ? null : $this->href_prefix . $path;
     }
 
-    /** Under a <base href>, location = '#' would navigate to the site root. */
+    /**
+     * Under a <base href>, location = '#' would navigate to the site root.
+     *
+     * @param string $script_segment
+     * @return string
+     */
     private function neutralizeHashNavigation(string $script_segment): string
     {
         $result = preg_replace(
@@ -388,7 +457,12 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         return $result !== null ? $result : $script_segment;
     }
 
-    /** Permalink requests only; a <base> breaks "#" links, hence the fragment guard. */
+    /**
+     * Permalink requests only; a <base> breaks "#" links, hence the fragment guard.
+     *
+     * @param string $html
+     * @return string
+     */
     private function ensureBaseHref(string $html): string
     {
         if (!defined("IL_SEO_PERMALINK_REQUEST")) {
@@ -427,7 +501,13 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         return substr($html, 0, $head_start) . $head_region . substr($html, $head_end);
     }
 
-    /** A file, not an inline script or data: URL, which a strict CSP can block. */
+    /**
+     * A file, not an inline script or data: URL, which a strict CSP can block.
+     *
+     * @param string $head_region
+     * @param int $insert_at
+     * @return string
+     */
     private function injectFragmentGuard(string $head_region, int $insert_at): string
     {
         if ($this->headRegionHasFragmentGuard($head_region)) {
@@ -439,6 +519,10 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         return substr($head_region, 0, $insert_at) . $script . substr($head_region, $insert_at);
     }
 
+    /**
+     * @param string $head_region
+     * @return bool
+     */
     private function headRegionHasFragmentGuard(string $head_region): bool
     {
         $script_tag_count = preg_match_all(self::SCRIPT_OPEN_TAG_PATTERN, $head_region, $script_tags);

@@ -15,24 +15,39 @@ declare(strict_types=1);
 /** Targets must stay under Customizing/ or data/: composer du wipes the webroot. */
 class ilSeoRewriteRules
 {
+    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
+    /**
+     * @return string
+     */
     private function apacheTargetPath(): string
     {
         return ilSeoPlugin::PLUGIN_FS_DIR . "/assets/apache.conf";
     }
 
+    /**
+     * @return string
+     */
     private function nginxTargetPath(): string
     {
         return ilSeoPlugin::PLUGIN_FS_DIR . "/assets/nginx.conf";
     }
 
+    /**
+     * @param ilSeoPlugin $plugin
+     * @return void
+     */
     public function __construct(ilSeoPlugin $plugin)
     {
         $this->plugin = $plugin;
     }
 
-    /** Only picks which config the status panel shows first. */
+    /**
+     * Only picks which config the status panel shows first.
+     *
+     * @return bool
+     */
     public static function isNginx(): bool
     {
         $software = $_SERVER["SERVER_SOFTWARE"] ?? "";
@@ -40,22 +55,35 @@ class ilSeoRewriteRules
         return stripos($software, "nginx") !== false;
     }
 
+    /**
+     * @return string
+     */
     public function apacheDisplayPath(): string
     {
         return ltrim(ilSeoPlugin::PLUGIN_DIR, "./") . "/assets/apache.conf";
     }
 
+    /**
+     * @return string
+     */
     public function nginxDisplayPath(): string
     {
         return ltrim(ilSeoPlugin::PLUGIN_DIR, "./") . "/assets/nginx.conf";
     }
 
+    /**
+     * @return string|null
+     */
     public function apacheConfigContents(): ?string
     {
         return $this->readFile($this->apacheTargetPath());
     }
 
-    /** realpath() only tidies the displayed path. */
+    /**
+     * realpath() only tidies the displayed path.
+     *
+     * @return string
+     */
     public function apacheIncludeSnippet(): string
     {
         $plugin_dir = realpath(ilSeoPlugin::PLUGIN_FS_DIR) ?: ilSeoPlugin::PLUGIN_FS_DIR;
@@ -63,6 +91,9 @@ class ilSeoRewriteRules
         return "IncludeOptional " . $plugin_dir . "/assets/apache.conf\nRewriteOptions Inherit";
     }
 
+    /**
+     * @return string
+     */
     public function nginxPortFixSnippet(): string
     {
         return implode("\n", [
@@ -77,7 +108,11 @@ class ilSeoRewriteRules
         ]);
     }
 
-    /** Built in memory: no nginx file is written. Escape with ilSeoEscape::html() when embedding. */
+    /**
+     * Built in memory: no nginx file is written. Escape with ilSeoEscape::html() when embedding.
+     *
+     * @return string
+     */
     public function nginxConfigContents(): string
     {
         $nginx = $this->plugin->getTemplate("default/tpl.nginx.conf", false, true);
@@ -87,7 +122,12 @@ class ilSeoRewriteRules
         return $nginx->get();
     }
 
-    /** null before the first apply() or when the file is unreadable. */
+    /**
+     * null before the first apply() or when the file is unreadable.
+     *
+     * @param string $target
+     * @return string|null
+     */
     private function readFile(string $target): ?string
     {
         if (!is_file($target)) {
@@ -99,7 +139,11 @@ class ilSeoRewriteRules
         return $content !== false ? $content : null;
     }
 
-    /** ILIAS_RELATIVE_PATH is unused by the template: only domain-root installs are supported. */
+    /**
+     * ILIAS_RELATIVE_PATH is unused by the template: only domain-root installs are supported.
+     *
+     * @return bool false when the file could not be written
+     */
     public function apply(): bool
     {
         $apache = $this->plugin->getTemplate("default/tpl.apache.conf", false, true);
@@ -109,6 +153,9 @@ class ilSeoRewriteRules
         return file_put_contents($this->apacheTargetPath(), $apache->get()) !== false;
     }
 
+    /**
+     * @return bool false only when the rewrite itself failed
+     */
     public function remove(): bool
     {
         $apache_removed = $this->removeFile($this->apacheTargetPath());
@@ -117,7 +164,12 @@ class ilSeoRewriteRules
         return $apache_removed && $nginx_removed;
     }
 
-    /** false only when an existing file could not be deleted. */
+    /**
+     * false only when an existing file could not be deleted.
+     *
+     * @param string $target
+     * @return bool false only when an existing file could not be deleted
+     */
     private function removeFile(string $target): bool
     {
         if (!is_file($target)) {

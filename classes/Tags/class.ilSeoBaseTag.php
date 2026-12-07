@@ -20,6 +20,9 @@ class ilSeoBaseTag extends Tag
     {
     }
 
+    /**
+     * @return string
+     */
     public function toHtml(): string
     {
         $url = ilSeoEscape::html(ILIAS_HTTP_PATH . "/");

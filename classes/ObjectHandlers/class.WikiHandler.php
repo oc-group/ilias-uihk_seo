@@ -17,6 +17,10 @@ namespace ilSeo\ObjectHandlers;
 /** Wiki pages render under screen-id "copgwpg", so the generic content rule does not match. */
 class WikiHandler extends AbstractHandler
 {
+    /**
+     * @param int $secondary_id
+     * @return void
+     */
     public function prepareGotoDispatch(int $secondary_id): void
     {
         $_GET["baseClass"] = \ilRepositoryGUI::class;
@@ -29,7 +33,12 @@ class WikiHandler extends AbstractHandler
         }
     }
 
-    /** A wiki-root permalink resolves the start page first. Must run before ILIAS finishes initializing. */
+    /**
+     * A wiki-root permalink resolves the start page first. Must run before ILIAS finishes initializing.
+     *
+     * @param int $secondary_id
+     * @return void
+     */
     public function finalizeGotoDispatch(int $secondary_id): void
     {
         global $DIC;
@@ -79,6 +88,7 @@ class WikiHandler extends AbstractHandler
 
     /**
      * @param int[] $secondary_ids
+     * @param string $lang
      * @return array<int, string>
      */
     public function lastChangesFor(array $secondary_ids, string $lang): array
@@ -86,7 +96,13 @@ class WikiHandler extends AbstractHandler
         return $this->copageLastChanges("wpg", $secondary_ids, $lang);
     }
 
-    /** "-" is the master language and the fallback. */
+    /**
+     * "-" is the master language and the fallback.
+     *
+     * @param int $secondary_id
+     * @param string $lang
+     * @return string
+     */
     public function itemTitle(int $secondary_id, string $lang): string
     {
         // The cast folds "no row" (null) and "no title" into one miss.
@@ -98,7 +114,12 @@ class WikiHandler extends AbstractHandler
         return $title;
     }
 
-    /** The wiki's admin screens use component "wiki" and must not match. */
+    /**
+     * The wiki's admin screens use component "wiki" and must not match.
+     *
+     * @param string $screen_id
+     * @return bool
+     */
     public function isContentScreen(string $screen_id): bool
     {
         [, , $forwarded_class, $cmd] = array_pad(explode("/", $screen_id, 4), 4, "");
@@ -106,7 +127,13 @@ class WikiHandler extends AbstractHandler
         return $forwarded_class === "wiki_page" && !str_starts_with($cmd, "edit");
     }
 
-    /** Not the wpage_ permalink: for visitors without read it ends in a TypeError. */
+    /**
+     * Not the wpage_ permalink: for visitors without read it ends in a TypeError.
+     *
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @return string
+     */
     public function coreGotoUrl(int $ref_id, int $secondary_id): string
     {
         $title = $secondary_id === 0 ? null : \ilWikiPage::lookupTitle($secondary_id);

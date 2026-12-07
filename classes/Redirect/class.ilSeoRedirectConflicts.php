@@ -15,11 +15,18 @@ declare(strict_types=1);
 /** The page wins over a redirect: exact entries are deactivated, prefix rules only reported. */
 final class ilSeoRedirectConflicts
 {
+    /** @var string notice kind: an exact entry was deactivated */
     public const EXACT = "exact";
 
+    /** @var string notice kind: a prefix rule covers the address and stays */
     public const PREFIX = "prefix";
 
-    /** @return array<int,array<string,mixed>> */
+    /**
+     * @param ilDBInterface $db
+     * @param string $permalink the saved permalink, such as "courses/"
+     * @param string $label what owns it, for the note of a deactivated entry
+     * @return array<int,array<string,mixed>>
+     */
     public static function resolve(ilDBInterface $db, string $permalink, string $label): array
     {
         $path = ilSeoRedirectPath::normalizePath($permalink);
@@ -43,7 +50,11 @@ final class ilSeoRedirectConflicts
         return $notices;
     }
 
-    /** @param array<int,array<string,mixed>> $notices */
+    /**
+     * @param array<int,array<string,mixed>> $notices
+     * @param string $permalink
+     * @return void
+     */
     public static function announce(array $notices, string $permalink): void
     {
         global $DIC;
@@ -66,6 +77,7 @@ final class ilSeoRedirectConflicts
     }
 
     /**
+     * @param string $kind
      * @param array<string,mixed> $row
      * @return array<string,mixed>
      */
@@ -79,7 +91,13 @@ final class ilSeoRedirectConflicts
         ];
     }
 
-    /** The old note gives way to the length limit, the marker never does. */
+    /**
+     * The old note gives way to the length limit, the marker never does.
+     *
+     * @param string $note
+     * @param string $marker
+     * @return string
+     */
     private static function appendMarker(string $note, string $marker): string
     {
         $room = ilSeoRedirectPath::MAX_NOTE_LENGTH - mb_strlen($marker, "UTF-8") - 1;

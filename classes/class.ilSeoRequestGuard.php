@@ -15,13 +15,21 @@ declare(strict_types=1);
 /** ilCtrl skips the rtoken check when cmdClass is omitted, so each GUI checks itself. */
 class ilSeoRequestGuard
 {
-    /** @param string[] $protected */
+    /**
+     * @param string $cmd the command about to run
+     * @param string[] $protected the GUI's state-changing commands
+     * @return bool
+     */
     public static function refuses(string $cmd, array $protected): bool
     {
         return in_array($cmd, $protected, true) && !self::hasValidToken();
     }
 
-    /** Fails closed. */
+    /**
+     * Fails closed.
+     *
+     * @return bool
+     */
     public static function hasValidToken(): bool
     {
         global $DIC;

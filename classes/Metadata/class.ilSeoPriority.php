@@ -15,13 +15,21 @@ declare(strict_types=1);
 /** A KS Select throws on a value outside its options, so stored values pass normalize(). */
 class ilSeoPriority
 {
+    /** @var int value a row falls back to when it holds nothing usable */
     public const DEFAULT_VALUE = 5;
 
+    /** @var int */
     public const MIN = 1;
 
+    /** @var int */
     public const MAX = 10;
 
-    /** Clamped, so an out-of-range row keeps its end of the scale. */
+    /**
+     * Clamped, so an out-of-range row keeps its end of the scale.
+     *
+     * @param int $priority stored priority value
+     * @return int
+     */
     public static function normalize(int $priority): int
     {
         return max(self::MIN, min(self::MAX, $priority));

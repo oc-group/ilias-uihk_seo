@@ -17,6 +17,10 @@ namespace ilSeo\ObjectHandlers;
 /** Priming avoids core's 302; no ilDclCache, which needs $DIC->event() before initILIAS(). */
 class DataCollectionHandler extends AbstractHandler
 {
+    /**
+     * @param int $secondary_id
+     * @return void
+     */
     public function prepareGotoDispatch(int $secondary_id): void
     {
         $_GET["baseClass"] = \ilRepositoryGUI::class;
@@ -34,6 +38,10 @@ class DataCollectionHandler extends AbstractHandler
         }
     }
 
+    /**
+     * @param int $secondary_id
+     * @return void
+     */
     public function finalizeGotoDispatch(int $secondary_id): void
     {
         if ($secondary_id === 0) {
@@ -65,7 +73,10 @@ class DataCollectionHandler extends AbstractHandler
         ];
     }
 
-    /** @return array<string, int|string> */
+    /**
+     * @param int $secondary_id
+     * @return array<string, int|string>
+     */
     protected function getPageParams(int $secondary_id): array
     {
         global $DIC;
@@ -99,7 +110,13 @@ class DataCollectionHandler extends AbstractHandler
         return $params;
     }
 
-    /** Detailed View must be active: core gates every visitor on it, root included. */
+    /**
+     * Detailed View must be active: core gates every visitor on it, root included.
+     *
+     * @param int $secondary_id
+     * @param int $user_id
+     * @return bool
+     */
     public function isPageReachable(int $secondary_id, int $user_id): bool
     {
         if ($secondary_id === 0) {
@@ -122,7 +139,9 @@ class DataCollectionHandler extends AbstractHandler
 
     /**
      * Falls back to the creation date; the COPage belongs to the table view, not the record.
+     *
      * @param int[] $secondary_ids
+     * @param string $lang
      * @return array<int, string>
      */
     public function lastChangesFor(array $secondary_ids, string $lang): array
@@ -147,7 +166,13 @@ class DataCollectionHandler extends AbstractHandler
         return [\ilDclDetailedViewGUI::class, "renderRecord"];
     }
 
-    /** Even the root listRecords() is forwarded into ilDclRecordListGUI. */
+    /**
+     * Even the root listRecords() is forwarded into ilDclRecordListGUI.
+     *
+     * @param string $screen_id "component/scr/sub_scr", per
+     *     ilHelpGUI::getScreenId()
+     * @return bool
+     */
     public function isContentScreen(string $screen_id): bool
     {
         global $DIC;
@@ -160,7 +185,13 @@ class DataCollectionHandler extends AbstractHandler
             && $DIC->ctrl()->getCmd() === "listRecords";
     }
 
-    /** Format read by ilObjDataCollectionGUI::_goto(): dcl_<ref>_<table>_<tableview>_<record>. */
+    /**
+     * Format read by ilObjDataCollectionGUI::_goto(): dcl_<ref>_<table>_<tableview>_<record>.
+     *
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @return string
+     */
     public function coreGotoUrl(int $ref_id, int $secondary_id): string
     {
         $params = $secondary_id === 0 ? [] : $this->getPageParams($secondary_id);

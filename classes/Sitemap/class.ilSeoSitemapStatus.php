@@ -17,56 +17,65 @@ use ilSeo\ObjectHandlers\HandlerFactory;
 /** Shared by the cron job and the Pages table, so the column never disagrees with the file. */
 class ilSeoSitemapStatus
 {
-    /** lastmod is the sub-page's own date. */
+    /** @var string in the sitemap; lastmod is the addressed sub-page's own date */
     public const IN_PAGE_DATE = "in_page_date";
 
-    /** lastmod is the object's date. */
+    /** @var string in the sitemap; lastmod is the object-level date */
     public const IN_OBJECT_DATE = "in_object_date";
 
-    /** No usable date: lastmod is omitted. */
+    /** @var string in the sitemap; no usable date, so lastmod is omitted */
     public const IN_NO_DATE = "in_no_date";
 
+    /** @var string excluded: the row's language is no longer active in "seo_langs" */
     public const OUT_LANG_INACTIVE = "out_lang_inactive";
 
+    /** @var string excluded: the reference is trashed, or its object row is gone */
     public const OUT_NO_OBJECT = "out_no_object";
 
+    /** @var string excluded: the robots value carries "noindex" */
     public const OUT_NOINDEX = "out_noindex";
 
+    /** @var string excluded: not readable by the anonymous user */
     public const OUT_NOT_PUBLIC = "out_not_public";
 
+    /** @var string excluded: the addressed page cannot be opened by a visitor */
     public const OUT_UNREACHABLE = "out_unreachable";
 
-    /** @var string[] */
+    /** @var string[] the statuses that mean the row is written to sitemap.xml */
     public const PUBLISHED = [self::IN_PAGE_DATE, self::IN_OBJECT_DATE, self::IN_NO_DATE];
 
-    /**
-     * Only these can be filtered in SQL.
-     * @var string[]
-     */
+    /** @var string[] the exclusion reasons a WHERE clause can decide alone, hence the only ones the Pages tab may filter on */
     public const SQL_FILTERABLE = [
         self::OUT_LANG_INACTIVE,
         self::OUT_NO_OBJECT,
     ];
 
-    /**
-     * Their page_object.parent_id is not an obj_id.
-     * @var string[]
-     */
+    /** @var string[] parent_type values whose page_object.parent_id is not an obj_id and must not be aggregated as one */
     private const FOREIGN_PAGE_PARENT_TYPES = [
         "auth", "impr", "lobj", "prtf", "prtt", "qfbg", "qfbs", "qht", "stys",
     ];
 
-    /** @var string[]|null */
+    /** @var string[]|null memoized activeDbLangs() */
     private static ?array $active_langs = null;
 
+    /** @var ilSeo */
     private ilSeo $seo;
 
+    /**
+     * @param ?ilSeo $seo
+     * @return void
+     */
     public function __construct(?ilSeo $seo = null)
     {
         $this->seo = $seo ?? new ilSeo();
     }
 
-    /** INNER JOIN publishes live references only; LEFT JOIN keeps dead ones visible. */
+    /**
+     * INNER JOIN publishes live references only; LEFT JOIN keeps dead ones visible.
+     *
+     * @param ilDBInterface $db
+     * @return string
+     */
     public static function objectDateSubquery(ilDBInterface $db): string
     {
         return "SELECT r.ref_id, 1 AS has_object, COALESCE(p.last_change, r.last_update) AS last_change
@@ -103,7 +112,12 @@ class ilSeoSitemapStatus
 
     /**
      * Not noindex: deciding it in SQL would substring-match the robots tokens.
-     * @throws InvalidArgumentException
+     *
+     * @param ilDBInterface $db
+     * @param string $status one of SQL_FILTERABLE
+     * @param string $alias table alias the fragment correlates on
+     * @throws InvalidArgumentException if the status is not SQL-decidable
+     * @return string
      */
     public static function sqlExclusion(ilDBInterface $db, string $status, string $alias): string
     {
@@ -118,23 +132,39 @@ class ilSeoSitemapStatus
         };
     }
 
+    /**
+     * @param string $status
+     * @return bool
+     */
     public static function isInSitemap(string $status): bool
     {
         return in_array($status, self::PUBLISHED, true);
     }
 
-    /** @param array<string, mixed> $row */
+    /**
+     * @param array<string, mixed> $row
+     * @return bool
+     */
     public static function isPublishableRow(array $row): bool
     {
         return self::rowExclusion($row) === null;
     }
 
-    /** A zero date does not throw, it formats as year -1. */
+    /**
+     * A zero date does not throw, it formats as year -1.
+     *
+     * @param string $last_change
+     * @return bool
+     */
     public static function hasUsableDate(string $last_change): bool
     {
         return strtotime($last_change) > 0;
     }
 
+    /**
+     * @param string $status
+     * @return string
+     */
     public static function langKey(string $status): string
     {
         return "sitemap_status_" . $status;
@@ -163,7 +193,13 @@ class ilSeoSitemapStatus
         return $classified;
     }
 
-    /** @param array<string, mixed> $row */
+    /**
+     * @param array<string, mixed> $row
+     * @param bool $has_own_date whether a handler supplied the addressed
+     *     sub-page's own date
+     * @param string $last_change the date that would be published
+     * @return string
+     */
     private function statusOf(array $row, bool $has_own_date, string $last_change): string
     {
         // A trashed or object-less reference outranks the row's own columns.
@@ -196,7 +232,9 @@ class ilSeoSitemapStatus
 
     /**
      * An empty permalink is the homepage row and is published.
+     *
      * @param array<string, mixed> $row
+     * @return string|null
      */
     private static function rowExclusion(array $row): ?string
     {

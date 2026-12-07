@@ -17,70 +17,105 @@ declare(strict_types=1);
  */
 class ilSeoRedirectGUI implements ilCtrlSecurityInterface
 {
+    /** @var string show the list */
     public const CMD_SHOW = "show";
 
+    /** @var string show the empty entry form */
     public const CMD_ADD = "add";
 
+    /** @var string show the entry form of one entry */
     public const CMD_EDIT = "edit";
 
+    /** @var string save the entry form */
     public const CMD_SAVE = "save";
 
+    /** @var string ask before activating, deactivating or deleting */
     public const CMD_CONFIRM = "confirmAction";
 
+    /** @var string activate, deactivate or delete */
     public const CMD_APPLY = "applyAction";
 
+    /** @var string show the CSV upload form */
     public const CMD_IMPORT = "import";
 
+    /** @var string take the uploaded file */
     public const CMD_IMPORT_UPLOAD = "importUpload";
 
+    /** @var string show what the import would do */
     public const CMD_IMPORT_PREVIEW = "importPreview";
 
+    /** @var string write the previewed import */
     public const CMD_IMPORT_APPLY = "importApply";
 
+    /** @var string show what the import did */
     public const CMD_IMPORT_REPORT = "importReport";
 
+    /** @var string drop the uploaded file */
     public const CMD_IMPORT_CANCEL = "importCancel";
 
+    /** @var string download the list as CSV */
     public const CMD_EXPORT = "export";
 
+    /** @var string session key of the KS filter */
     public const FILTER_ID = "uihk_seo_redirect_filter";
 
+    /** @var string GET parameter: the entry being edited */
     private const PARAM_ID = "redirect_id";
 
+    /** @var string request parameter: the confirmed action */
     private const PARAM_ACTION = "redirect_action";
 
+    /** @var string session key of the uploaded file and its mode */
     private const SESSION_UPLOAD = "uihk_seo_redirect_upload";
 
+    /** @var string session key of the finished import's report */
     private const SESSION_REPORT = "uihk_seo_redirect_report";
 
+    /** @var ilCtrlInterface */
     protected ilCtrlInterface $ctrl;
 
+    /** @var ilLanguage */
     protected ilLanguage $lng;
 
+    /** @var ilGlobalTemplateInterface */
     protected ilGlobalTemplateInterface $tpl;
 
+    /** @var \ILIAS\UI\Factory */
     protected \ILIAS\UI\Factory $factory;
 
+    /** @var \ILIAS\UI\Renderer */
     protected \ILIAS\UI\Renderer $renderer;
 
+    /** @var \ILIAS\HTTP\Services */
     protected \ILIAS\HTTP\Services $http;
 
+    /** @var \ILIAS\Refinery\Factory */
     protected \ILIAS\Refinery\Factory $refinery;
 
+    /** @var ilUIService */
     protected ilUIService $ui_service;
 
+    /** @var ilSeoPlugin */
     protected ilSeoPlugin $plugin;
 
+    /** @var ilSeoRedirectRepository */
     protected ilSeoRedirectRepository $repository;
 
+    /** @var ilSeoRedirectValidator */
     protected ilSeoRedirectValidator $validator;
 
+    /** @var ilSeoRedirectCsv */
     protected ilSeoRedirectCsv $csv;
 
+    /** @var ilSeoRedirectTableGUI */
     protected ilSeoRedirectTableGUI $table;
 
+    /** @var ilSeoRedirectForms */
     protected ilSeoRedirectForms $forms;
 
+    /**
+     * @return void
+     */
     public function __construct()
     {
         global $DIC;
@@ -102,7 +137,10 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         $this->forms = new ilSeoRedirectForms($this->plugin, $this->factory);
     }
 
-    /** @throws ilException */
+    /**
+     * @throws ilException if command is not known
+     * @return void
+     */
     public function executeCommand(): void
     {
         $cmd = $this->ctrl->getCmd(self::CMD_SHOW);
@@ -161,6 +199,9 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         return [];
     }
 
+    /**
+     * @return void
+     */
     public function show(): void
     {
         $ks_filter = $this->ui_service->filter()->standard(
@@ -206,6 +247,9 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         ]));
     }
 
+    /**
+     * @return void
+     */
     public function add(): void
     {
         $this->renderForm(
@@ -214,6 +258,9 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         );
     }
 
+    /**
+     * @return void
+     */
     public function edit(): void
     {
         $ids = $this->rowIds();
@@ -233,7 +280,11 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         ], $this->formAction((int) $row["redirect_id"])), $this->plugin->txt("redirect_edit"));
     }
 
-    /** A refusal re-renders the posted values. */
+    /**
+     * A refusal re-renders the posted values.
+     *
+     * @return void
+     */
     public function save(): void
     {
         $query = $this->http->wrapper()->query();
@@ -280,6 +331,9 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         $this->ctrl->redirect($this, self::CMD_SHOW);
     }
 
+    /**
+     * @return void
+     */
     public function confirmAction(): void
     {
         $action = $this->requestedAction();
@@ -315,6 +369,9 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         $this->tpl->setContent($form->getHTML());
     }
 
+    /**
+     * @return void
+     */
     public function applyAction(): void
     {
         $post = $this->http->wrapper()->post();
@@ -340,6 +397,9 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         $this->ctrl->redirect($this, self::CMD_SHOW);
     }
 
+    /**
+     * @return void
+     */
     public function import(): void
     {
         $this->tpl->setContent($this->forms->uploadForm(
@@ -349,6 +409,9 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         )->getHTML());
     }
 
+    /**
+     * @return void
+     */
     public function importUpload(): void
     {
         $form = $this->forms->uploadForm(
@@ -379,6 +442,9 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         $this->ctrl->redirect($this, self::CMD_IMPORT_PREVIEW);
     }
 
+    /**
+     * @return void
+     */
     public function importPreview(): void
     {
         $upload = $this->sessionUpload();
@@ -404,6 +470,9 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         ]) . $form->getHTML());
     }
 
+    /**
+     * @return void
+     */
     public function importApply(): void
     {
         $upload = $this->sessionUpload();
@@ -413,6 +482,9 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         $this->ctrl->redirect($this, self::CMD_IMPORT_REPORT);
     }
 
+    /**
+     * @return void
+     */
     public function importReport(): void
     {
         $plan = ilSession::get(self::SESSION_REPORT);
@@ -430,12 +502,18 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         ]));
     }
 
+    /**
+     * @return void
+     */
     public function importCancel(): void
     {
         ilSession::clear(self::SESSION_UPLOAD);
         $this->ctrl->redirect($this, self::CMD_SHOW);
     }
 
+    /**
+     * @return void
+     */
     public function export(): void
     {
         ilUtil::deliverData($this->csv->export(), "seo-redirects.csv", "text/csv; charset=utf-8");
@@ -454,6 +532,9 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         ];
     }
 
+    /**
+     * @return string|null the confirmed action named by the request
+     */
     private function requestedAction(): ?string
     {
         $query = $this->http->wrapper()->query();
@@ -494,7 +575,10 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         return ["csv" => (string) $upload["csv"], "mode" => (string) $upload["mode"]];
     }
 
-    /** @param array<string,int> $counts */
+    /**
+     * @param array<string,int> $counts
+     * @return string
+     */
     private function countsText(array $counts): string
     {
         return sprintf(
@@ -505,7 +589,10 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         );
     }
 
-    /** @param array<int,array<int,string>> $messages */
+    /**
+     * @param array<int,array<int,string>> $messages
+     * @return string
+     */
     private function messages(array $messages): string
     {
         return implode("<br>", array_map(
@@ -516,6 +603,10 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         ));
     }
 
+    /**
+     * @param int|null $id the entry being edited, null for a new one
+     * @return string
+     */
     private function formAction(?int $id): string
     {
         $this->ctrl->setParameter($this, self::PARAM_ID, $id);
@@ -525,11 +616,20 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         return $action;
     }
 
+    /**
+     * @param string $cmd
+     * @return string absolute URL of the command
+     */
     private function absoluteUrl(string $cmd): string
     {
         return ILIAS_HTTP_PATH . "/" . ltrim($this->ctrl->getLinkTarget($this, $cmd), "./");
     }
 
+    /**
+     * @param \ILIAS\UI\Component\Input\Container\Form\Standard $form
+     * @param string $title
+     * @return void
+     */
     private function renderForm(\ILIAS\UI\Component\Input\Container\Form\Standard $form, string $title): void
     {
         $this->tpl->setContent($this->renderer->render(

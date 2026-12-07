@@ -15,7 +15,14 @@ declare(strict_types=1);
 /** Trashing negates the tree id, so "in this tree" also means "not trashed". */
 final class ilSeoReachability
 {
-    /** Delegates to the set form so the two predicates cannot drift. */
+    /**
+     * Delegates to the set form so the two predicates cannot drift.
+     *
+     * @param ilDBInterface $db
+     * @param ilTree $tree
+     * @param int $ref_id
+     * @return bool
+     */
     public static function isReachable(ilDBInterface $db, ilTree $tree, int $ref_id): bool
     {
         return self::unreachableRefIds($db, $tree, [$ref_id]) === [];
@@ -23,9 +30,13 @@ final class ilSeoReachability
 
     /**
      * One query instead of ilTree::isInTree() per ref_id.
-     * @api External contract: do not change the signature.
+     *
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
+     * @param ilDBInterface $db
+     * @param ilTree $tree
      * @param int[] $ref_ids
-     * @return array<int,bool>
+     * @return array<int,bool> ref_id => true
      */
     public static function unreachableRefIds(ilDBInterface $db, ilTree $tree, array $ref_ids): array
     {

@@ -15,9 +15,13 @@ declare(strict_types=1);
 /** Always compare whole tokens: "nofollow" contains "follow". */
 class ilSeoRobots
 {
+    /** @var string permissive default an unset or unreadable value falls back to */
     public const DEFAULT_VALUE = "index,follow";
 
-    /** @return string[] */
+    /**
+     * @param string $robots stored robots value, e.g. "index, follow"
+     * @return string[]
+     */
     public static function tokens(string $robots): array
     {
         $tokens = array_map(
@@ -28,6 +32,11 @@ class ilSeoRobots
         return array_values(array_filter($tokens, fn (string $token): bool => $token !== ""));
     }
 
+    /**
+     * @param string $robots stored robots value, e.g. "index,follow"
+     * @param string $token single directive to look for, e.g. "follow"
+     * @return bool
+     */
     public static function hasToken(string $robots, string $token): bool
     {
         return in_array(strtolower(trim($token)), self::tokens($robots), true);
@@ -35,7 +44,11 @@ class ilSeoRobots
 
     /**
      * Only an explicit "nofollow" stops link equity.
-     * @api External contract: do not change the signature.
+     *
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
+     * @param string $robots stored robots value, e.g. "index,follow"
+     * @return bool
      */
     public static function follows(string $robots): bool
     {
@@ -44,6 +57,8 @@ class ilSeoRobots
 
     /**
      * Canonical order and spelling, safe to write back.
+     *
+     * @param string $robots stored robots value, e.g. "index,follow"
      * @return array{0:string,1:string}
      */
     public static function directives(string $robots): array
@@ -54,7 +69,12 @@ class ilSeoRobots
         ];
     }
 
-    /** @api External contract: do not change the signature. */
+    /**
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
+     * @param string $robots stored robots value, e.g. "index,follow"
+     * @return string
+     */
     public static function langKey(string $robots): string
     {
         [$index, $follow] = self::directives($robots);

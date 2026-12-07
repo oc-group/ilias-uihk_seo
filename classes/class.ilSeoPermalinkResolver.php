@@ -14,14 +14,21 @@ declare(strict_types=1);
 
 class ilSeoPermalinkResolver
 {
+    /** @var ilDBInterface */
     private ilDBInterface $db;
 
+    /**
+     * @param ilDBInterface $db
+     */
     public function __construct(ilDBInterface $db)
     {
         $this->db = $db;
     }
 
-    /** @return array<string, mixed>|null */
+    /**
+     * @param string $permalink
+     * @return array<string, mixed>|null
+     */
     public function fetchByPermalink(string $permalink): ?array
     {
         $res = $this->db->queryF(
@@ -32,6 +39,10 @@ class ilSeoPermalinkResolver
         return $this->db->fetchAssoc($res) ?? null;
     }
 
+    /**
+     * @param string $permalink
+     * @return string|null
+     */
     public function getPermalinkFromHistory(string $permalink): ?string
     {
         $res = $this->db->queryF(

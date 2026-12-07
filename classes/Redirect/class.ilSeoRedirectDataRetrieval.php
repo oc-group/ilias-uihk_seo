@@ -20,19 +20,24 @@ use ILIAS\UI\Component\Table\DataRowBuilder;
 /** Text columns render raw, so stored values are escaped here. */
 class ilSeoRedirectDataRetrieval implements DataRetrieval
 {
+    /** @var ilSeoRedirectRepository */
     private ilSeoRedirectRepository $repository;
 
+    /** @var ilSeoRedirectValidator */
     private ilSeoRedirectValidator $validator;
 
+    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
-    /**
-     * "" means "all".
-     * @var array<string,mixed>
-     */
+    /** @var array<string,mixed> q, code, status, match; "" meaning all */
     private array $filter;
 
-    /** @param array<string,mixed> $filter */
+    /**
+     * @param ilDBInterface $db
+     * @param ilSeoPlugin $plugin
+     * @param array<string,mixed> $filter
+     * @return void
+     */
     public function __construct(ilDBInterface $db, ilSeoPlugin $plugin, array $filter)
     {
         $this->repository = new ilSeoRedirectRepository($db);
@@ -42,9 +47,13 @@ class ilSeoRedirectDataRetrieval implements DataRetrieval
     }
 
     /**
+     * @param DataRowBuilder $row_builder
      * @param string[] $visible_column_ids
-     * @param ?array<string,mixed> $filter_data
-     * @param ?array<string,mixed> $additional_parameters
+     * @param Range $range
+     * @param Order $order
+     * @param ?array<string,mixed> $filter_data unused, filter via constructor
+     * @param ?array<string,mixed> $additional_parameters unused
+     * @return \Generator
      */
     public function getRows(
         DataRowBuilder $row_builder,
@@ -60,8 +69,9 @@ class ilSeoRedirectDataRetrieval implements DataRetrieval
     }
 
     /**
-     * @param ?array<string,mixed> $filter_data
-     * @param ?array<string,mixed> $additional_parameters
+     * @param ?array<string,mixed> $filter_data unused
+     * @param ?array<string,mixed> $additional_parameters unused
+     * @return int
      */
     public function getTotalRowCount(?array $filter_data, ?array $additional_parameters): int
     {

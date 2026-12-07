@@ -18,23 +18,33 @@ declare(strict_types=1);
  */
 class ilSeoConfigGUI extends ilPluginConfigGUI
 {
-    /** The bare "Configure" action of core's plugin list. */
+    /** @var string default command: the bare "Configure" action core's plugin list builds */
     public const CMD_CONFIGURE = "configure";
 
+    /** @var string first-level tab identifier for the Overview screen */
     private const TAB_OVERVIEW = "tab_overview";
 
+    /** @var string first-level tab identifier for the Configuration screen */
     private const TAB_CONFIGURATION = "tab_configuration";
 
+    /** @var string first-level tab identifier for the Redirect screen */
     private const TAB_REDIRECT = "tab_redirect";
 
+    /** @var ilCtrlInterface */
     private ilCtrlInterface $ctrl;
 
+    /** @var ilGlobalTemplateInterface */
     private ilGlobalTemplateInterface $tpl;
 
+    /** @var ilTabsGUI */
     private ilTabsGUI $tabs;
 
+    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
+    /**
+     * @return void
+     */
     public function __construct()
     {
         global $DIC;
@@ -48,7 +58,8 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
 
     /**
      * @param string $cmd
-     * @throws ilException
+     * @throws ilException if the command is not known
+     * @return void
      */
     public function performCommand($cmd): void
     {
@@ -79,6 +90,9 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
         }
     }
 
+    /**
+     * @return void
+     */
     private function forwardToOverview(): void
     {
         $this->initHeader(self::TAB_OVERVIEW, "screen_overview_title", "screen_overview_desc", ilSeoPlugin::iconPath("seo_overview"));
@@ -86,6 +100,9 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
         $this->ctrl->forwardCommand(new ilSeoOverviewGUI());
     }
 
+    /**
+     * @return void
+     */
     private function forwardToSettings(): void
     {
         $this->initHeader(
@@ -99,6 +116,9 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
         $this->ctrl->forwardCommand(new ilSeoSettingsGUI());
     }
 
+    /**
+     * @return void
+     */
     private function forwardToRedirect(): void
     {
         $this->initHeader(
@@ -111,7 +131,15 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
         $this->ctrl->forwardCommand(new ilSeoRedirectGUI());
     }
 
-    /** ilPluginConfigGUI already set a generic title and description, so both are replaced. */
+    /**
+     * ilPluginConfigGUI already set a generic title and description, so both are replaced.
+     *
+     * @param string $active_tab one of the TAB_* constants
+     * @param string $title_key
+     * @param string $desc_key
+     * @param string $icon_path web path of the icon file
+     * @return void
+     */
     private function initHeader(string $active_tab, string $title_key, string $desc_key, string $icon_path): void
     {
         $this->tabs->addTab(

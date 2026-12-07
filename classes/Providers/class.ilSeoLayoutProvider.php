@@ -60,7 +60,12 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             ->repository();
     }
 
-    /** A modification of this class would override core's on a restricted layout. */
+    /**
+     * A modification of this class would override core's on a restricted layout.
+     *
+     * @param CalledContexts $screen_context_stack
+     * @return bool
+     */
     private function isLayoutRestricted(CalledContexts $screen_context_stack): bool
     {
         return ilSeoLayoutRestriction::find($screen_context_stack) !== null;
@@ -268,6 +273,11 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         $this->globalScreen()->layout()->meta()->addOpenGraphMetaDatum($meta_tags);
     }
 
+    /**
+     * @param int $ref_id
+     * @param int $secondary_id
+     * @return bool
+     */
     private function requestShowsPermalinkView(int $ref_id, int $secondary_id): bool
     {
         if (defined("IL_SEO_PERMALINK_REQUEST")) {
@@ -343,6 +353,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
 
     /**
      * Generate SEO metadata
+     *
      * @see ILIAS\Data\Meta\Html\OpenGraph\Factory::website
      * @param string $canonical_url
      * @param Image $image
@@ -353,6 +364,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
      *     hreflang_alternates: array<int, array{hreflang: string,
      *     href: string}>} $language_context
      * @param \ILIAS\Data\Meta\Html\Tag[] $additional_resources
+     * @param bool $with_base_tag
      * @return ilSeoTagCollection
      */
     protected function generateSeoMetadata(

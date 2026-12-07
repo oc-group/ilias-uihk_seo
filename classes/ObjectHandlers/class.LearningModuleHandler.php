@@ -38,7 +38,11 @@ class LearningModuleHandler extends AbstractHandler
         }
     }
 
-    /** Core's default "continue" resumes the user's last position: never rewrite it. */
+    /**
+     * Core's default "continue" resumes the user's last position: never rewrite it.
+     *
+     * @return string
+     */
     public function getDefaultViewCmd(): string
     {
         return "view";

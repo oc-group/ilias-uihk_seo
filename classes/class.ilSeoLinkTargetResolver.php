@@ -107,7 +107,14 @@ class ilSeoLinkTargetResolver
         return ["type" => $type, "ref_id" => $ref_id, "secondary_id" => 0];
     }
 
-    /** Both arguments are lower case. */
+    /**
+     * Both arguments are lower case.
+     *
+     * @param string $type
+     * @param string $cmd
+     * @param string $cmd_class
+     * @return bool
+     */
     private static function opensDefaultView(string $type, string $cmd, string $cmd_class): bool
     {
         $handler = HandlerFactory::forType($type);

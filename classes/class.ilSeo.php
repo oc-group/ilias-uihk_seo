@@ -401,9 +401,12 @@ class ilSeo
     }
 
     /**
-     * @api External contract: do not change the signature.
-     * @param string[] $object_level_types
-     * @param string[] $sub_page_types
+     * @api Signature is a contract for an outside consumer: do not
+     * change or remove it casually.
+     * @param string[] $object_level_types type values matched only at
+     *     secondary_id = 0
+     * @param string[] $sub_page_types type values matched only at secondary_id
+     *     <> 0
      * @return array<string,bool> "<ref_id>.<secondary_id>" => true
      */
     public function fetchCrawlableKeys(array $object_level_types, array $sub_page_types): array

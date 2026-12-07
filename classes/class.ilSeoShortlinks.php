@@ -12,63 +12,27 @@
 
 declare(strict_types=1);
 
-/**
- * Where the plugin's permalinks meet ILIAS core shortlinks (table
- * il_shortlinks, Administration > Shortlinks).
- *
- * A core shortlink is a one-segment address (/alias) global to the
- * installation. The web server hands every one-segment path to the plugin's
- * go.php first, so a permalink with the same single segment would shadow the
- * shortlink. The rule is that the shortlink wins: go.php delegates an active
- * alias to core before any permalink lookup, and no editing surface accepts a
- * new permalink equal to an alias, active or not. An inactive alias is not
- * delegated (core answers 404 for it), but it stays reserved so that
- * re-activating it later cannot collide.
- *
- * Aliases are compared case-insensitively here, whatever the collation of the
- * column: permalinks are always lowercase, aliases keep the case they were
- * typed in.
- *
- * The same rule applies to outgoing links: a permalink an active shortlink
- * shadows is never pointed at (see isShadowed()), so the object stays reachable
- * at its normal ILIAS address.
- *
- * Depends on ilDB only, so go.php can use it before ILIAS itself is
- * initialised.
- */
+/** Shortlinks win, case-insensitively; ilDB only, as go.php uses this before ILIAS init. */
 class ilSeoShortlinks
 {
-    /** @var string core's own table of shortlinks */
     public const TABLE = "il_shortlinks";
 
-    /** @var string the characters core allows in an alias */
+    /** Characters core allows in an alias. */
     private const ALIAS_REGEXP = "/^[a-zA-Z0-9_-]+$/";
 
-    /** @var bool|null whether the table exists, memoized per request */
     private static ?bool $table_exists = null;
 
-    /** @var array<string,true>|null active aliases, lowercase, per request */
+    /** @var array<string,true>|null */
     private static ?array $active_aliases = null;
 
-    /** @var ilDBInterface */
     private ilDBInterface $db;
 
-    /**
-     * @param ilDBInterface $db
-     * @return void
-     */
     public function __construct(ilDBInterface $db)
     {
         $this->db = $db;
     }
 
-    /**
-     * The one segment a path consists of, or null for any other path (empty,
-     * nested, or carrying characters no alias may hold). A leading and a
-     * trailing slash do not count: "about/" and "/about" are both "about".
-     * @param string $path a request path or a stored permalink
-     * @return string|null
-     */
+    /** null unless exactly one alias-like segment; outer slashes are ignored. */
     public static function singleSegment(string $path): ?string
     {
         $segment = trim($path, "/");
@@ -76,23 +40,12 @@ class ilSeoShortlinks
         return preg_match(self::ALIAS_REGEXP, $segment) === 1 ? $segment : null;
     }
 
-    /**
-     * The alias of the active shortlink a request segment addresses, as stored,
-     * so core receives the exact spelling it looks up.
-     * @param string $segment
-     * @return string|null null when no active shortlink carries it
-     */
+    /** Returned as stored: core looks up that exact spelling. */
     public function findActiveAlias(string $segment): ?string
     {
         return $this->lookup($segment, true);
     }
 
-    /**
-     * Whether a permalink collides with a shortlink alias, active or not. Only
-     * a single-segment permalink can.
-     * @param string $permalink a normalized permalink such as "about/"
-     * @return bool
-     */
     public function isReserved(string $permalink): bool
     {
         $segment = self::singleSegment($permalink);
@@ -100,15 +53,7 @@ class ilSeoShortlinks
         return $segment !== null && $this->lookup($segment, false) !== null;
     }
 
-    /**
-     * Whether an active shortlink shadows a permalink: a single-segment
-     * permalink equal to the alias of an active shortlink is never reached,
-     * because the shortlink answers that address first. The active aliases are
-     * read once per request, so testing every link of a page costs no further
-     * query.
-     * @param string $permalink a stored permalink such as "about/"
-     * @return bool
-     */
+    /** Active aliases are read once per request. */
     public function isShadowed(string $permalink): bool
     {
         $segment = self::singleSegment($permalink);
@@ -117,11 +62,8 @@ class ilSeoShortlinks
     }
 
     /**
-     * Which of the given permalinks collide with a shortlink alias, in one
-     * query however many there are.
-     * @param string[] $permalinks stored permalinks
-     * @return array<string,bool> permalink => whether the colliding shortlink
-     *     is active; permalinks without a collision are absent
+     * @param string[] $permalinks
+     * @return array<string,bool>
      */
     public function collisions(array $permalinks): array
     {
@@ -137,8 +79,7 @@ class ilSeoShortlinks
             return [];
         }
 
-        // The table holds one row per alias an administrator typed in, so it is
-        // read whole once instead of once per row.
+        // The table is small, so it is read whole once.
         $aliases = [];
         $res = $this->db->query("SELECT alias, active FROM " . self::TABLE);
         while ($row = $this->db->fetchAssoc($res)) {
@@ -156,12 +97,7 @@ class ilSeoShortlinks
         return $collisions;
     }
 
-    /**
-     * The shortlink a permalink collides with: its alias as stored and whether
-     * it is active.
-     * @param string $permalink
-     * @return array{alias: string, active: bool}|null null when none collides
-     */
+    /** @return array{alias: string, active: bool}|null */
     public function describe(string $permalink): ?array
     {
         $segment = self::singleSegment($permalink);
@@ -182,11 +118,6 @@ class ilSeoShortlinks
             : ["alias" => (string) $row["alias"], "active" => (int) $row["active"] === 1];
     }
 
-    /**
-     * @param string $segment
-     * @param bool $active_only
-     * @return string|null the stored alias
-     */
     private function lookup(string $segment, bool $active_only): ?string
     {
         if (preg_match(self::ALIAS_REGEXP, $segment) !== 1 || !$this->tableExists()) {
@@ -206,8 +137,8 @@ class ilSeoShortlinks
     }
 
     /**
-     * @return array<string,true> lowercase alias => true, empty when the table
-     *     is absent
+     * Lowercase alias => true; empty without the table.
+     * @return array<string,true>
      */
     private function activeAliases(): array
     {
@@ -226,11 +157,7 @@ class ilSeoShortlinks
         return self::$active_aliases = $aliases;
     }
 
-    /**
-     * Core creates the table with its own update steps; a database that has not
-     * run them has no shortlinks to honour.
-     * @return bool
-     */
+    /** Databases without core's update step have no table. */
     private function tableExists(): bool
     {
         return self::$table_exists ??= $this->db->tableExists(self::TABLE);

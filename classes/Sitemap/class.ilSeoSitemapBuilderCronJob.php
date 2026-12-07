@@ -16,30 +16,20 @@ use ILIAS\Cron\CronJob;
 use ILIAS\Cron\Job\JobResult;
 use ILIAS\Cron\Job\Schedule\JobScheduleType;
 
-/**
- * Cronjob that builds the sitemap in background.
- */
 class ilSeoSitemapBuilderCronJob extends CronJob
 {
-    /** @var string */
     public const CRON_JOB_ID = ilSeoPlugin::PLUGIN_ID . "_sitemap_builder";
 
-    /** @var string */
     public const SITEMAP_FILE_NAME = "sitemap.xml";
 
-    /** @var string */
     public const SITEMAP_INDEX_FILE_NAME = "sitemap-index.xml";
 
-    /** @var string */
     public const ROBOTS_FILE_NAME = "robots.txt";
 
-    /** @var ilSeoPlugin */
     protected ilSeoPlugin $plugin;
 
-    /** @var ilDBInterface */
     protected ilDBInterface $db;
 
-    /** @var ilSeo */
     protected ilSeo $seo;
 
     /**
@@ -50,91 +40,51 @@ class ilSeoSitemapBuilderCronJob extends CronJob
         $this->plugin = $plugin;
     }
 
-    /**
-     * Cron Job id.
-     * @return string
-     */
     public function getId(): string
     {
         return self::CRON_JOB_ID;
     }
 
-    /**
-     * Cron Job title.
-     * @return string
-     */
     public function getTitle(): string
     {
         return $this->plugin->txt("sitemap_builder");
     }
 
-    /**
-     * Cron Job description.
-     * @return string
-     */
     public function getDescription(): string
     {
         return $this->plugin->txt("sitemap_builder_info");
     }
 
-    /**
-     * Cron Job schedule type.
-     * @return JobScheduleType
-     */
     public function getDefaultScheduleType(): JobScheduleType
     {
         return JobScheduleType::IN_DAYS;
     }
 
-    /**
-     * Cron Job schedule value.
-     * @return int
-     */
     public function getDefaultScheduleValue(): ?int
     {
         return 1;
     }
 
-    /**
-     * Cron Job has auto activation.
-     * @return bool
-     */
     public function hasAutoActivation(): bool
     {
         return false;
     }
 
-    /**
-     * Cron Job has flexible schedule.
-     * @return bool
-     */
     public function hasFlexibleSchedule(): bool
     {
         return true;
     }
 
-    /**
-     * Cron Job has not custom settings.
-     * @return bool
-     */
     public function hasCustomSettings(): bool
     {
         return false;
     }
 
-    /**
-     * Allow manual execution.
-     * @return bool
-     */
     public function isManuallyExecutable(): bool
     {
         return true;
     }
 
-    /**
-     * Run the cron job
-     * @return JobResult
-     */
     public function run(): JobResult
     {
         global $DIC;
@@ -165,11 +115,7 @@ class ilSeoSitemapBuilderCronJob extends CronJob
     }
 
     /**
-     * Every SEO row that may be published, in permalink order, each carrying
-     * the resolved "last_change" and the ilSeoSitemapStatus verdict that
-     * admitted it. Both the <loc> entries and their hreflang alternates are
-     * built from this one set. The query enforces only the SQL-decidable gates;
-     * every other rule belongs to ilSeoSitemapStatus.
+     * The query applies only the SQL-decidable gates; ilSeoSitemapStatus decides the rest.
      * @return array<int, array<string, mixed>>
      */
     protected function fetchPublishablePages(): array
@@ -195,10 +141,7 @@ class ilSeoSitemapBuilderCronJob extends CronJob
                 continue;
             }
 
-            // An active shortlink answers a shadowed permalink's address, so
-            // listing it would publish the shortlink target under this page;
-            // a reserved permalink (stored before the reservation) is
-            // answered by core or the plugin's error page the same way.
+            // Shadowed or reserved addresses are answered by something else, so they are not listed.
             $row = $candidates[$index] ?? null;
             if ($row === null) {
                 continue;
@@ -216,11 +159,8 @@ class ilSeoSitemapBuilderCronJob extends CronJob
     }
 
     /**
-     * One line per run recording what the sitemap holds and what it left out;
-     * the skipped count is the only record of the rows the query above never
-     * returned at all.
+     * The only record of the rows the query never returned.
      * @param array<int, array<string, mixed>> $pages
-     * @return void
      */
     protected function logRunSummary(array $pages): void
     {
@@ -241,25 +181,12 @@ class ilSeoSitemapBuilderCronJob extends CronJob
         );
     }
 
-    /**
-     * Absolute filesystem path for the generated sitemap/robots files. Not
-     * under public/: the ILIAS 10 build step that runs on every composer du
-     * wipes that directory each time, so anything placed there directly is
-     * lost. This directory persists across that rebuild.
-     * @return string
-     */
+    /** Not under public/: composer du wipes it on every ILIAS 10 build. */
     protected static function storageDir(): string
     {
         return ilSeoPlugin::PLUGIN_FS_DIR . "/assets";
     }
 
-    /**
-     * Maps a go.php "page" request to the absolute path of the matching
-     * generated static file, or null if the page names something else (a normal
-     * permalink lookup, in that case).
-     * @param string $page
-     * @return string|null
-     */
     public static function resolveStaticFile(string $page): ?string
     {
         return match ($page) {
@@ -269,10 +196,7 @@ class ilSeoSitemapBuilderCronJob extends CronJob
         };
     }
 
-    /**
-     * @throws InvalidArgumentException if the save directory is not writable
-     * @return \Icamys\SitemapGenerator\SitemapGenerator
-     */
+    /** @throws InvalidArgumentException */
     protected function createGenerator(): \Icamys\SitemapGenerator\SitemapGenerator
     {
         $config = new \Icamys\SitemapGenerator\Config();
@@ -280,7 +204,7 @@ class ilSeoSitemapBuilderCronJob extends CronJob
         $config->setSaveDirectory(self::storageDir());
 
         $generator = new \Icamys\SitemapGenerator\SitemapGenerator($config);
-        $generator->setMaxURLsPerSitemap(50000); // Maximum allowed value (see http://www.sitemaps.org/protocol.html)
+        $generator->setMaxURLsPerSitemap(50000); // protocol maximum
         $generator->setSitemapFileName(self::SITEMAP_FILE_NAME);
         $generator->setSitemapIndexFileName(self::SITEMAP_INDEX_FILE_NAME);
         $generator->setSitemapStylesheet(ilSeoPlugin::PLUGIN_DIR . "/assets/sitemap.xsl");
@@ -288,29 +212,22 @@ class ilSeoSitemapBuilderCronJob extends CronJob
         return $generator;
     }
 
-    /**
-     * @param \Icamys\SitemapGenerator\SitemapGenerator $generator
-     * @param array<int, array<string, mixed>> $pages
-     * @return void
-     */
+    /** @param array<int, array<string, mixed>> $pages */
     protected function addUrls(\Icamys\SitemapGenerator\SitemapGenerator $generator, array $pages): void
     {
         $alternates = $this->groupAlternates($pages);
         $timezone = new DateTimeZone(ilTimeZone::_getDefaultTimeZone() ?: "UTC");
 
         foreach ($pages as $page) {
-            // One malformed row costs one URL, not the whole file: addURL()
-            // validates; run()'s catch handler would else abandon the sitemap.
+            // One malformed row costs one URL, not the whole sitemap.
             $permalink = (string) $page["permalink"];
-            // A row reaching here with permalink "" is the homepage by
-            // construction.
+            // Here an empty permalink is the homepage by construction.
             if (!ilSeoPermalink::isValid($permalink, $permalink === "")) {
                 $this->plugin->logger->warning("Sitemap: skipping malformed permalink '{$permalink}'.");
                 continue;
             }
 
-            // Omitted, not stamped "now": engines discard site-wide lastmod on
-            // a generation timestamp; a zero date also formats as year -1.
+            // Omitted, not "now": a zero date would format as year -1.
             $raw_last_change = (string) ($page["last_change"] ?? "");
             $last_change = ilSeoSitemapStatus::hasUsableDate($raw_last_change)
                 ? new DateTime($raw_last_change, $timezone)
@@ -327,7 +244,6 @@ class ilSeoSitemapBuilderCronJob extends CronJob
     }
 
     /**
-     * The hreflang alternates of every page, keyed by page.
      * @param array<int, array<string, mixed>> $pages
      * @return array<string, array<int, array{hreflang: string, href: string}>>
      */
@@ -344,8 +260,7 @@ class ilSeoSitemapBuilderCronJob extends CronJob
                 continue;
             }
 
-            // Default-language sentinel row: emit the real default language
-            // plus an x-default alternate (Google's convention).
+            // Default-language row: also emit x-default.
             $alternates[$key][] = ["hreflang" => ilSeoLanguage::getDefaultLang(), "href" => $href];
             $alternates[$key][] = ["hreflang" => "x-default", "href" => $href];
         }
@@ -353,21 +268,12 @@ class ilSeoSitemapBuilderCronJob extends CronJob
         return $alternates;
     }
 
-    /**
-     * The (ref_id, secondary_id) pair a row's language variants share.
-     * @param array<string, mixed> $page
-     * @return string
-     */
+    /** @param array<string, mixed> $page */
     protected static function pageKey(array $page): string
     {
         return $page["ref_id"] . "." . $page["secondary_id"];
     }
 
-    /**
-     * Remove the generated sitemap and stop announcing it in robots.txt. Having
-     * no publishable page is a legitimate configuration, not a failure.
-     * @return JobResult
-     */
     protected function deleteSitemap(): JobResult
     {
         $this->removeGeneratedFiles();
@@ -379,10 +285,8 @@ class ilSeoSitemapBuilderCronJob extends CronJob
     }
 
     /**
-     * Every sitemap file the generator may have written: the single file, the
-     * numbered parts (sitemap1.xml, sitemap2.xml, ...) a run above the
-     * per-file URL limit produces, and the index that lists them.
-     * @return string[] absolute paths of the files that exist
+     * Above the per-file URL limit there are numbered parts plus an index.
+     * @return string[]
      */
     public static function existingSitemapFiles(): array
     {
@@ -402,14 +306,7 @@ class ilSeoSitemapBuilderCronJob extends CronJob
         return $files;
     }
 
-    /**
-     * Remove every generated sitemap file and stop announcing the sitemap in
-     * robots.txt. Used when no page is publishable any more and on uninstall.
-     * The files are removed, not emptied: a zero-byte file at the well-known
-     * URL is invalid XML. A file that cannot be removed is logged and does not
-     * stop the others or the robots.txt cleanup.
-     * @return void
-     */
+    /** Removed, not emptied: an empty file is invalid XML. */
     public function removeGeneratedFiles(): void
     {
         foreach (self::existingSitemapFiles() as $path) {
@@ -421,11 +318,6 @@ class ilSeoSitemapBuilderCronJob extends CronJob
         $this->removeSitemapFromRobots();
     }
 
-    /**
-     * Drop the "Sitemap:" line the generator writes into robots.txt, so a
-     * sitemap that is no longer published is no longer advertised either.
-     * @return void
-     */
     protected function removeSitemapFromRobots(): void
     {
         $robots_path = self::storageDir() . "/" . self::ROBOTS_FILE_NAME;
@@ -448,11 +340,6 @@ class ilSeoSitemapBuilderCronJob extends CronJob
         }
     }
 
-    /**
-     * @param int $status
-     * @param string $message
-     * @return JobResult
-     */
     protected function result(int $status, string $message): JobResult
     {
         $result = new JobResult();

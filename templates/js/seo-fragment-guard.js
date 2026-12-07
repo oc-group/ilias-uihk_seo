@@ -8,15 +8,7 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-/**
- * A <base href> changes the resolution base for the whole document, not just
- * the asset paths it exists for. core's own "do nothing" idiom, <a href="#">,
- * and any <a href="#section">, stop resolving against the current page and
- * navigate to the site root instead. This delegated, capture-phase listener
- * intercepts the click before that navigation happens and restores the two
- * behaviours by hand. It only ever calls preventDefault(): other handlers
- * (core's own, other plugins') still see the click.
- */
+/** A <base href> sends "#" links to the site root; only preventDefault() here. */
 (function (document) {
     'use strict';
 
@@ -80,10 +72,7 @@
         }
 
         if (isComponentDriven(anchor)) {
-            // The href names this component's own target (a tab, a collapse
-            // panel, a dropdown), not a place to scroll to: only stop the
-            // browser's navigation and leave the component's own handler to
-            // do the rest, since we never stop propagation.
+            // A component target (tab, collapse, dropdown): only block navigation.
             event.preventDefault();
             return;
         }
@@ -98,16 +87,12 @@
         var fragment = href.substring(1);
         var target = findFragmentTarget(fragment);
         if (target === null) {
-            // Navigating to the site root is wrong in every case here, but
-            // there is nowhere in-page to send the user either.
+            // No in-page target, and the site root would be wrong.
             return;
         }
 
         target.scrollIntoView();
-        // Rewrites only the fragment of the URL already loaded; never
-        // re-resolves against <base> the way assigning a relative href would.
-        // pushState, not replaceState: native fragment navigation creates a
-        // history entry, so Back returns the user to where they were.
+        // Never resolves against <base>; pushState keeps Back working like native navigation.
         history.pushState(null, '', window.location.pathname + window.location.search + '#' + fragment);
     }, true);
 }(document));

@@ -12,87 +12,44 @@
 
 declare(strict_types=1);
 
-/**
- * The three inputs every SEO form carries (permalink, title, description), plus
- * the label its submit button gets and the script the permalink field binds to.
- * One builder per field, so no form can drift apart from another on a field's
- * rules, its byline or its wording.
- *
- * The metabar quick form takes these three on their own; ilSeoMetadataEditor
- * adds the index group and the follow checkbox on top for the two full editors.
- *
- * Deliberately not a GUI class and not reachable through ilCtrl: it constructs
- * Kitchen Sink components from values it is handed and touches neither the
- * request nor ilCtrl's parameter state, which is what keeps it usable from any
- * form regardless of the order in which the caller primed its links.
- */
+/** Not a GUI class: it must stay free of request and ilCtrl state to be usable from any form. */
 class ilSeoMetadataFields
 {
-    /** @var int bytes the permalink field accepts, the column's own width; public because ilSeoInitialValues fits its suggestion to it */
+    /** Column width, in bytes. */
     public const PERMALINK_MAX_LENGTH = 255;
 
-    /** @var int bytes the title field accepts, and the ceiling any preset title is cut to */
+    /** In bytes. */
     private const TITLE_MAX_LENGTH = 250;
 
-    /** @var int bytes the description field accepts; public because ilSeoInitialValues cuts its seed to it */
+    /** In bytes. */
     public const DESCRIPTION_MAX_LENGTH = 250;
 
-    /** @var string the permalink field's own dedicated name */
     public const PERMALINK_KEY = "permalink";
 
-    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
-    /** @var ilLanguage */
     private ilLanguage $lng;
 
-    /**
-     * @param ilSeoPlugin $plugin
-     * @param ilLanguage $lng
-     * @return void
-     */
     public function __construct(ilSeoPlugin $plugin, ilLanguage $lng)
     {
         $this->plugin = $plugin;
         $this->lng = $lng;
     }
 
-    /**
-     * Register the script backing permalinkInput()'s bind() call, handed
-     * ilSeoPermalink::clientRules() so client and server share one set of
-     * rules.
-     *
-     * Full-page render only: an async request's addJavaScript() is discarded. A
-     * screen whose permalink field appears only later, inside an async modal,
-     * therefore has to register the script while it is still rendering itself.
-     * @param ilGlobalTemplateInterface $tpl
-     * @return void
-     */
+    /** Full-page render only: addJavaScript() is discarded on async requests. */
     public static function injectPermalinkAssets(ilGlobalTemplateInterface $tpl): void
     {
         $tpl->addJavaScript(ilSeoPlugin::PLUGIN_DIR . "/templates/js/seo-permalink.js");
 
-        // Escaped \uXXXX, not raw UTF-8: the page later runs through
-        // DOMDocument mb_convert_encoding(HTML-ENTITIES), rewriting raw keys.
+        // Escaped \uXXXX: a later DOMDocument pass would rewrite raw UTF-8 keys.
         $json = json_encode(ilSeoPermalink::clientRules(), JSON_UNESCAPED_SLASHES) ?: "{}";
 
         $tpl->addOnLoadCode("il.SeoPermalink.init({$json});");
     }
 
     /**
-     * The permalink field, one builder for every form, so no two of them can
-     * drift apart on its rules. The limit is the column's width and must not be
-     * lowered: every stored row is displayed through here and withValue()
-     * throws above it, so a tighter cap would white-screen already-accepted
-     * rows; mb_strcut() cannot stand in for it here as it does in titleInput(),
-     * since a cut permalink is a different published URL. Enforced again after
-     * normalize(), because withMaxLength() runs before the transformation
-     * below, on a value that has not yet gained its trailing "/". Deliberately
-     * not required: an empty value now means "make this page the site's
-     * homepage", decided by the caller, never by this field's own constraint;
-     * see ilSeoGUI::routeToHomepageConfirmation().
+     * The limit must not drop below stored rows (withValue() throws); empty means homepage.
      * @param array{permalink: string, title: string, description: string, note: string} $values
-     * @return ILIAS\UI\Component\Input\Field\Text
      */
     public function permalinkInput(array $values): ILIAS\UI\Component\Input\Field\Text
     {
@@ -108,29 +65,25 @@ class ilSeoMetadataFields
         )
             ->withDedicatedName(self::PERMALINK_KEY)
             ->withMaxLength(self::PERMALINK_MAX_LENGTH)
-            // The renderer generates this field's id, so only it can name the
-            // element to bind. bind() tolerates running before init().
+            // Only the renderer knows the field id; bind() tolerates running before init().
             ->withAdditionalOnLoadCode(
                 static fn (string $id): string => "il.SeoPermalink.bind('{$id}');"
             )
             ->withAdditionalTransformation(
-                // Normalize first (e.g. "About Us" -> "about-us/") so this
-                // validates the final permalink, not what was typed.
+                // Normalize first, so the constraints see the final permalink.
                 $refinery->custom()->transformation(
                     static fn (string $value): string => ilSeoPermalink::normalize($value)
                 )
             )
             ->withAdditionalTransformation(
-                // strlen(), not mb_strlen(): the limit this reproduces is a
-                // byte count.
+                // strlen(), not mb_strlen(): the limit is a byte count.
                 $refinery->custom()->constraint(
                     static fn (string $value): bool => strlen($value) <= self::PERMALINK_MAX_LENGTH,
                     sprintf($this->plugin->txt("permalink_too_long"), self::PERMALINK_MAX_LENGTH)
                 )
             )
             ->withAdditionalTransformation(
-                // A shortlink owns its one-segment address; an unchanged
-                // stored value passes, so a shadowed row can still be edited.
+                // A shortlink owns its address; an unchanged stored value passes so shadowed rows stay editable.
                 $refinery->custom()->constraint(
                     static fn (string $value): bool => ($values["note"] === "" && $value === $values["permalink"])
                         || !$shortlinks->isReserved($value),
@@ -140,12 +93,7 @@ class ilSeoMetadataFields
             ->withValue($values["permalink"]);
     }
 
-    /**
-     * The title field, shared by every form. Mandatory: a saved row with no
-     * title publishes a page search engines have nothing to name.
-     * @param array{permalink: string, title: string, description: string, note: string} $values
-     * @return ILIAS\UI\Component\Input\Field\Text
-     */
+    /** @param array{permalink: string, title: string, description: string, note: string} $values */
     public function titleInput(array $values): ILIAS\UI\Component\Input\Field\Text
     {
         global $DIC;
@@ -157,23 +105,13 @@ class ilSeoMetadataFields
             ->withDedicatedName("title")
             ->withRequired(true, ilSeoFormValidation::mandatory($this->plugin))
             ->withMaxLength(self::TITLE_MAX_LENGTH)
-            // A stored value over the limit makes withValue() throw, taking the
-            // screen down: bytes, via mb_strcut(), not mb_substr().
+            // withValue() throws above the limit, which counts bytes: hence mb_strcut().
             ->withValue(mb_strcut($values["title"], 0, self::TITLE_MAX_LENGTH));
     }
 
     /**
-     * The description field, shared by every form. Never mandatory: a page may
-     * legitimately publish without one.
-     *
-     * No mb_strcut() on the value here, unlike titleInput(): withMaxLimit()
-     * attaches the same byte-counting hasMaxLength constraint, but
-     * Textarea::isClientSideValueOk() is only is_string(), so an over-long
-     * value is refused on save rather than taking the screen down while the
-     * form is built. ilSeoInitialValues cuts its seed to DESCRIPTION_MAX_LENGTH
-     * anyway.
+     * No mb_strcut() needed: Textarea refuses an over-long value on save, not at build time.
      * @param array{permalink: string, title: string, description: string, note: string} $values
-     * @return ILIAS\UI\Component\Input\Field\Textarea
      */
     public function descriptionInput(array $values): ILIAS\UI\Component\Input\Field\Textarea
     {
@@ -188,28 +126,15 @@ class ilSeoMetadataFields
             ->withValue($values["description"]);
     }
 
-    /**
-     * What a form's submit button says: Save while the target has no SEO row
-     * yet, Update once it has one.
-     * @param array<string,mixed>|null $seo_data row for the edited target, null
-     *     when unsaved
-     * @return string
-     */
+    /** @param array<string,mixed>|null $seo_data */
     public function submitLabel(?array $seo_data): string
     {
         return $seo_data === null ? $this->lng->txt("save") : $this->plugin->txt("update");
     }
 
     /**
-     * The permalink field's byline, with a note appended while the value on
-     * screen is a suggestion rather than something already saved. Without the
-     * note a prefilled field is indistinguishable from a configured one.
-     * ilSeoInitialValues picks which note.
-     * @param string $note lang key from ilSeoInitialValues::initialValues(), ""
-     *     for no note
-     * @param array{alias: string, active: bool}|null $shortlink the core
-     *     shortlink the value on screen collides with, null for none
-     * @return string
+     * Without the note a suggested value looks like a saved one.
+     * @param array{alias: string, active: bool}|null $shortlink
      */
     private function permalinkInfo(string $note, ?array $shortlink): string
     {

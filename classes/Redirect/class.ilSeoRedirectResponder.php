@@ -12,26 +12,10 @@
 
 declare(strict_types=1);
 
-/**
- * Answers a request from the redirect list, for go.php.
- *
- * Runs with the database only: ILIAS is not initialised, so a redirect or a
- * 410 costs one or two queries and no session.
- */
+/** Database only: ILIAS is not initialised. */
 final class ilSeoRedirectResponder
 {
-    /**
-     * Answer the request and end it when an active entry matches and the
-     * address is no live permalink; return silently otherwise. A failing
-     * lookup, such as a missing table before the plugin update ran, never
-     * takes the permalinks down with it.
-     * @param ilDBInterface $db
-     * @param string $page the requested path as go.php holds it
-     * @param string $query the visitor's query string, rewrite pair removed
-     * @param string $http_path the installation's base address
-     * @param string $ilias_root absolute path of the ILIAS root, for the 410 page
-     * @return void
-     */
+    /** A failing lookup (e.g. missing table before the update) must not take permalinks down. */
     public static function answer(
         ilDBInterface $db,
         string $page,
@@ -65,13 +49,7 @@ final class ilSeoRedirectResponder
         exit;
     }
 
-    /**
-     * Answer 410 through the ILIAS page, like a permalink whose object is gone.
-     * Only this path initialises ILIAS; should that fail, the request still
-     * ends with a plain 410 and no trace.
-     * @param string $ilias_root
-     * @return never
-     */
+    /** Falls back to a plain 410 if ILIAS cannot be initialised. */
     private static function respondGone(string $ilias_root): never
     {
         try {
@@ -87,13 +65,7 @@ final class ilSeoRedirectResponder
         exit;
     }
 
-    /**
-     * Whether the address is a live permalink or a special page: the page wins
-     * over any redirect, so routing carries on instead of answering the entry.
-     * @param ilDBInterface $db
-     * @param string $page the requested path as go.php holds it
-     * @return bool
-     */
+    /** The page wins over any redirect. */
     private static function isLivePermalink(ilDBInterface $db, string $page): bool
     {
         $slug = trim(mb_strtolower($page, "UTF-8"), "/");
@@ -115,13 +87,6 @@ final class ilSeoRedirectResponder
         return $db->fetchAssoc($res) !== null;
     }
 
-    /**
-     * The Location value of a destination: a local path is relative to the
-     * installation's base address, an absolute address is used as stored.
-     * @param string $destination
-     * @param string $http_path
-     * @return string
-     */
     public static function location(string $destination, string $http_path): string
     {
         $destination = preg_replace("/[\\x00-\\x1f\\x7f]/", "", $destination) ?? "";

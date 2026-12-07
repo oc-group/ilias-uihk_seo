@@ -14,38 +14,30 @@ declare(strict_types=1);
 
 use ilSeo\ObjectHandlers\HandlerFactory;
 
-/**
- * Pure permalink string rules: validation, normalization, and the
- * reserved-permalink check. No DB/DIC dependency; split out of ilSeo so that
- * class stays under the PHPMD TooManyPublicMethods ceiling.
- *
- * Transliteration is a hand-written table rather than Transliterator or
- * iconv("ASCII//TRANSLIT"): ILIAS 9 requires only ext-mbstring, neither
- * ext-intl nor ext-iconv, and iconv additionally emits ,, and " artifacts for
- * typographic quotes in every locale. Digraphs are expanded (ae/oe/ue/ss/aa/th)
- * the way ILIAS core's own ASCII filename handling expands them, so permalinks
- * read the way core's filenames do. Scripts the table does not cover (Greek,
- * Cyrillic, CJK) are not transliterated at all: normalize() turns them into a
- * separator, leaving the required field empty for the user to fill.
- */
+/** Hand-written transliteration table: ext-intl and ext-iconv are not required by ILIAS. */
 class ilSeoPermalink
 {
-    /** @var string shape of a valid permalink: one or more "/"-terminated segments, each starting with a letter or digit */
     public const PERMALINK_REGEXP = "/^([a-z0-9][a-z0-9-]*\/)+$/s";
 
-    /** @var string[] subtrees the web server hands to core */
+    /**
+     * Subtrees the web server hands to core.
+     * @var string[]
+     */
     public const RESERVED_FIRST_SEGMENTS = ["go", "data"];
 
-    /** @var string[] addresses of the plugin's own error pages (the web server template points its 404 handler at 404/; 410/ is kept for the same family): reserved exactly, not as a subtree, since only the page itself is the plugin's */
+    /**
+     * The plugin's own error pages, reserved exactly.
+     * @var string[]
+     */
     public const RESERVED_PERMALINKS = ["404/", "410/"];
 
-    /** @var string regexp character class a normalized permalink may contain; clientRules() ships it to the browser too */
+    /** Also shipped to the browser by clientRules(). */
     public const ALLOWED_CHARS = "a-z0-9/";
 
-    /** @var string what a run outside ALLOWED_CHARS collapses into; shared with the client side like ALLOWED_CHARS */
+    /** Also shipped to the browser by clientRules(). */
     public const SEPARATOR = "-";
 
-    /** @var array<string,string> diacritic and digraph Latin letters mapped to the plain ASCII a URL reader expects */
+    /** @var array<string,string> */
     private const TRANSLITERATIONS = [
         "À" => "A", "Á" => "A", "Â" => "A", "Ã" => "A", "Ā" => "A", "Ă" => "A", "Ą" => "A",
         "à" => "a", "á" => "a", "â" => "a", "ã" => "a", "ā" => "a", "ă" => "a", "ą" => "a",
@@ -79,16 +71,7 @@ class ilSeoPermalink
         "Þ" => "Th", "þ" => "th", "ß" => "ss", "ẞ" => "Ss",
     ];
 
-    /**
-     * Check whether a permalink has the shape a saved SEO row is allowed to
-     * have, i.e. it can be dispatched to without falling through to an
-     * empty/broken redirect. The homepage row is the sole exception: its own
-     * explicit toggle makes "" valid.
-     * @param string $permalink
-     * @param bool $is_homepage whether this permalink belongs to the row marked
-     *     as homepage
-     * @return bool
-     */
+    /** "" is valid only for the homepage row. */
     public static function isValid(string $permalink, bool $is_homepage = false): bool
     {
         if ($is_homepage) {
@@ -98,28 +81,14 @@ class ilSeoPermalink
         return $permalink !== "" && preg_match(self::PERMALINK_REGEXP, $permalink) === 1;
     }
 
-    /**
-     * Normalize a title or a user-typed permalink into the shape
-     * PERMALINK_REGEXP expects, so e.g. "About Us" becomes "about-us/" instead
-     * of being rejected outright. Server-side, so both save paths and the
-     * suggestion shown in both forms always agree. Disallowed characters become
-     * a separator instead of being deleted (deleting them would mash "Renamed
-     * Forum" into "renamedforum/", defeating the readable-URL purpose of the
-     * whole plugin); any run of them collapses into a single hyphen, and "/"
-     * survives as the path separator it is. Idempotent: an already-stored
-     * permalink re-normalizes to itself. Shape only: an empty result stays
-     * empty, non-emptiness is still setRequired()'s/isValid()'s job.
-     * @param string $raw
-     * @return string
-     */
+    /** Disallowed characters become separators, not removed, so words stay readable. Idempotent. */
     public static function normalize(string $raw): string
     {
         $permalink = strtr(trim($raw), self::TRANSLITERATIONS);
         $permalink = mb_strtolower($permalink, "UTF-8");
         $permalink = preg_replace("#[^" . self::ALLOWED_CHARS . "]+#", self::SEPARATOR, $permalink) ?? $permalink;
 
-        // Per segment, so "-x-/-y-/" cleans to "x/y/"; empty segments drop out,
-        // which also collapses "//" and strips leading/trailing slashes.
+        // Per segment; empty segments drop out, collapsing "//" and outer slashes.
         $segments = [];
         foreach (explode("/", $permalink) as $segment) {
             $segment = trim($segment, self::SEPARATOR);
@@ -141,17 +110,8 @@ class ilSeoPermalink
     }
 
     /**
-     * The permalink a row may be linked, redirected or published under, or null
-     * when it may not: no row, a stored permalink that is not valid, or one an
-     * active core shortlink shadows (the shortlink answers that address, so
-     * pointing at it would land on the shortlink target instead of this
-     * object), or one that is reserved (a row stored before the reservation
-     * existed, e.g. "go/x/": core or the plugin's error page answers that
-     * address, never this object). The stored row is untouched; only outgoing
-     * use is withheld.
-     * @param array<string,mixed>|null $row a data row, null when there is none
-     * @return string|null the permalink without a leading slash, "" for the
-     *     homepage
+     * null when invalid, reserved or shadowed by a shortlink: every emitter goes through here.
+     * @param array<string,mixed>|null $row
      */
     public static function outgoing(?array $row): ?string
     {
@@ -170,15 +130,8 @@ class ilSeoPermalink
     }
 
     /**
-     * The three things normalize() is made of (the transliteration table, the
-     * allowed character class, the separator), handed out as data, so
-     * templates/js/seo-permalink.js can sanitize the field as it is typed while
-     * holding no copy of any rule.
-     *
-     * The client is a typing affordance only: normalize() still runs on every
-     * save path and remains the authority.
-     * @return array{transliterations: array<string,string>, allowed: string,
-     *     separator: string}
+     * Rules shipped to seo-permalink.js so it holds no copy; normalize() stays the authority.
+     * @return array{transliterations: array<string,string>, allowed: string, separator: string}
      */
     public static function clientRules(): array
     {

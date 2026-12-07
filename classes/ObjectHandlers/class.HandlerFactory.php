@@ -14,22 +14,14 @@ declare(strict_types=1);
 
 namespace ilSeo\ObjectHandlers;
 
-/**
- * Resolves the object-type handler go.php and ilSeo::isPageIntendedForWeb()
- * delegate to.
- */
 class HandlerFactory
 {
-    /** @var class-string<AbstractSpecialPageHandler>[] every ref_id-less "special page" handler */
+    /** @var class-string<AbstractSpecialPageHandler>[] */
     private const SPECIAL_PAGES = [
         AccessibilityHandler::class,
         ImprintHandler::class,
     ];
 
-    /**
-     * @param string $obj_type
-     * @return AbstractHandler
-     */
     public static function forType(string $obj_type): AbstractHandler
     {
         return match ($obj_type) {
@@ -41,21 +33,11 @@ class HandlerFactory
             "impr" => new ImprintHandler($obj_type),
             "lm" => new LearningModuleHandler($obj_type),
             "wiki" => new WikiHandler($obj_type),
-            // Every other type uses the generic AbstractHandler
             default => new AbstractHandler($obj_type),
         };
     }
 
-    /**
-     * Resolve a special-page handler by its GUI baseClass, for call sites
-     * (ilSeoLayoutProvider) that only have the requested "baseClass" query
-     * parameter to check, not a parsed goto-target, or a link's baseClass and
-     * cmdClass. Safe to call before ilInitialisation::initILIAS() (no DIC/DB
-     * access).
-     * @param string $base_class
-     * @param string $cmd_class
-     * @return AbstractSpecialPageHandler|null
-     */
+    /** Safe before initILIAS(): no DIC or DB access. */
     public static function forBaseClass(string $base_class, string $cmd_class = ""): ?AbstractSpecialPageHandler
     {
         foreach (self::SPECIAL_PAGES as $class) {
@@ -68,13 +50,7 @@ class HandlerFactory
         return null;
     }
 
-    /**
-     * Resolve a special-page handler by its reserved permalink, e.g. go.php's
-     * early dispatch before ref_id/permalink resolution. Safe to call before
-     * ilInitialisation::initILIAS() (no DIC/DB access).
-     * @param string $page
-     * @return AbstractSpecialPageHandler|null
-     */
+    /** Safe before initILIAS(): no DIC or DB access. */
     public static function forPermalink(string $page): ?AbstractSpecialPageHandler
     {
         foreach (self::SPECIAL_PAGES as $class) {
@@ -87,12 +63,7 @@ class HandlerFactory
         return null;
     }
 
-    /**
-     * Every special page's reserved permalink, for
-     * ilSeoPermalink::isReserved(). Generalizes to any handler added to
-     * SPECIAL_PAGES with no further changes at that call site.
-     * @return string[]
-     */
+    /** @return string[] */
     public static function getReservedPermalinks(): array
     {
         $permalinks = [];

@@ -12,71 +12,38 @@
 
 declare(strict_types=1);
 
-/**
- * Whether an SEO row's title or description repeats, verbatim, on another row
- * in the same stored language. Permalink uniqueness is already enforced on
- * save; title and description are not, so two pages can carry an identical SEO
- * title indefinitely with nothing surfacing it. The Overview screen is where an
- * author edits these values, so the check is classified there rather than in
- * the Site Structure graph, which is about the link structure and not about the
- * metadata rows.
- *
- * Scoped per stored language rather than across all of them: a title that
- * happens to read the same in two different languages is not the
- * duplicate-content problem this check is for, and comparing across languages
- * would flag every installation that seeds a fallback title before translating
- * it.
- */
+/** Scoped per language: equal titles in two languages are not duplicate content. */
 class ilSeoOverviewDuplicates
 {
-    /** @var string neither the title nor the description repeats elsewhere in the same language */
     public const NONE = "";
 
-    /** @var string only the title repeats */
     public const TITLE = "title";
 
-    /** @var string only the description repeats */
     public const DESCRIPTION = "description";
 
-    /** @var string both the title and the description repeat */
     public const BOTH = "both";
 
-    /** @var ilDBInterface */
     private ilDBInterface $db;
 
-    /** @var array<string,bool>|null memoized "{lang}\0{title}" set, one row set per language */
+    /** @var array<string,bool>|null */
     private ?array $duplicate_titles = null;
 
-    /** @var array<string,bool>|null memoized "{lang}\0{description}" set, one row set per language */
+    /** @var array<string,bool>|null */
     private ?array $duplicate_descriptions = null;
 
-    /**
-     * @param ilDBInterface $db
-     * @return void
-     */
     public function __construct(ilDBInterface $db)
     {
         $this->db = $db;
     }
 
-    /**
-     * The lang key labelling a status; NONE renders nothing, so it has none.
-     * @param string $status one of self::TITLE/DESCRIPTION/BOTH
-     * @return string
-     */
     public static function langKey(string $status): string
     {
         return "duplicate_metadata_" . $status;
     }
 
     /**
-     * Classify a batch of SEO rows: which ones share their title or
-     * description, verbatim, with another row in the same stored language.
-     * Result keys mirror the input keys.
-     * @param array<int|string, array<string, mixed>> $rows each needs lang,
-     *     title, description
-     * @return array<int|string, string> one of
-     *     self::NONE/TITLE/DESCRIPTION/BOTH per input key
+     * @param array<int|string, array<string, mixed>> $rows
+     * @return array<int|string, string>
      */
     public function classify(array $rows): array
     {
@@ -100,20 +67,13 @@ class ilSeoOverviewDuplicates
         return $classified;
     }
 
-    /**
-     * @param string $lang
-     * @param string $value
-     * @return string
-     */
     private function pairKey(string $lang, string $value): string
     {
         return $lang . "\0" . $value;
     }
 
     /**
-     * Every "{lang}\0{title}" pair held by more than one row across the whole
-     * table, not just the current page: a duplicate on a page the reader is not
-     * looking at is still a duplicate.
+     * Across the whole table, not just the current page.
      * @return array<string,bool>
      */
     private function duplicateTitles(): array
@@ -138,8 +98,7 @@ class ilSeoOverviewDuplicates
     }
 
     /**
-     * Every "{lang}\0{description}" pair held by more than one row across the
-     * whole table.
+     * Across the whole table, not just the current page.
      * @return array<string,bool>
      */
     private function duplicateDescriptions(): array

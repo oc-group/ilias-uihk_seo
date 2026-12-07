@@ -38,18 +38,11 @@ use ILIAS\UI\Component\MainControls\Slate\Slate as UISlate;
 use ILIAS\UICore\PageContentProvider;
 use ilSeo\ObjectHandlers\HandlerFactory;
 
-/**
- * SEO Layout modifications provider class
- */
 class ilSeoLayoutProvider extends AbstractModificationPluginProvider
 {
-    /** @var string internal id of the language-switcher MetaBar item, set by core's StartUpMetaBarProvider */
+    /** Set by core's StartUpMetaBarProvider. */
     private const LANGUAGE_SELECTION_ITEM_ID = "language_selection";
 
-    /**
-     * This modification provider is interested in any context.
-     * @return ILIAS\GlobalScreen\ScreenContext\Stack\ContextCollection
-     */
     public function isInterestedInContexts(): ContextCollection
     {
         return $this->context_collection
@@ -59,29 +52,12 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             ->repository();
     }
 
-    /**
-     * True while core renders a restricted layout: test kiosk and test print,
-     * HTML exports, learning sequence kiosk, forced start-up step, LTI. Core
-     * hides or replaces the logo, the meta bar and the footer there with
-     * lower-priority modifications; a modification of this class would win over
-     * them, and the head tags, the canonical link and the URL rewrite make no
-     * sense on such a screen. Every modification of this class returns null
-     * then.
-     *
-     * @param CalledContexts $screen_context_stack
-     * @return bool
-     */
+    /** A modification of this class would override core's on a restricted layout. */
     private function isLayoutRestricted(CalledContexts $screen_context_stack): bool
     {
         return ilSeoLayoutRestriction::find($screen_context_stack) !== null;
     }
 
-    /**
-     * The secondary item id of the request (a blog posting, a wiki page, ...)
-     * for the object types that have one, 0 otherwise.
-     * @param ilObject $object
-     * @return int
-     */
     private function getRequestedSecondaryId(ilObject $object): int
     {
         $secondary_id_key = ilSeo::SECONDARY_ID_KEYS[$object->getType()] ?? null;
@@ -93,13 +69,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return $query->retrieve($secondary_id_key, $this->dic->refinery()->kindlyTo()->int());
     }
 
-    /**
-     * Modify the page content.
-     * @see ILIAS\Data\Meta\Html\OpenGraph\Factory::website
-     *
-     * @param CalledContexts $screen_context_stack
-     * @return ContentModification|null
-     */
     public function getContentModification(CalledContexts $screen_context_stack): ?ContentModification
     {
         if (!$this->plugin->isActive() || $this->isLayoutRestricted($screen_context_stack)) {
@@ -109,7 +78,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         $query = $this->dic->http()->wrapper()->query();
         $refinery = $this->dic->refinery();
 
-        // Check for a special page (e.g. imprint).
+        // Special pages (e.g. imprint) have no ref_id.
         if ($query->has("baseClass")) {
             $string = $refinery->kindlyTo()->string();
             $special_handler = HandlerFactory::forBaseClass(
@@ -117,7 +86,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
                 $query->retrieve("cmdClass", $refinery->byTrying([$string, $refinery->always("")]))
             );
             if ($special_handler !== null) {
-                // Special page has no ref id.
                 $canonical_url = $special_handler->getCanonicalUrlOverride();
                 $script = "history.replaceState({},'','{$canonical_url}');";
                 $this->dic->ui()->mainTemplate()->addJavaScript("data:application/javascript;base64," . base64_encode($script));
@@ -153,17 +121,9 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return null;
     }
 
-    /**
-     * Ensure that the context matches the repository.
-     * @see ILIAS\Repository\Provider\RepositoryOpenGraphExposer::ensureRepoContext
-     *
-     * @param CalledContexts $screen_context_stack
-     * @return ILIAS\GlobalScreen\ScreenContext\Stack\CalledContexts
-     */
     protected function ensureRepoContext(CalledContexts $screen_context_stack): CalledContexts
     {
-        // ContextCollection is @internal with no non-mutating "match" API, so a
-        // throwaway collection tests the match without touching the real stack.
+        // ContextCollection has no non-mutating "match", so a throwaway collection tests it.
         /** @psalm-suppress InternalClass */
         $collection = new ContextCollection(
             $this->dic->globalScreen()->tool()->context()->availableContexts()
@@ -176,13 +136,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return $screen_context_stack;
     }
 
-    /**
-     * Retrieve the object from the context.
-     * @see ILIAS\Repository\Provider\RepositoryOpenGraphExposer::getObjectOfContext
-     *
-     * @param ILIAS\GlobalScreen\ScreenContext\ScreenContext $context
-     * @return ilObject|null
-     */
     protected function getObjectOfContext(ScreenContext $context): ?ilObject
     {
         if (!$context->hasReferenceId()) {
@@ -196,16 +149,9 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         }
     }
 
-    /**
-     * Update the webpage metadata.
-     * @param int $ref_id
-     * @param ilObject $object
-     * @return void
-     */
     protected function updateSeoMetadata(int $ref_id, ilObject $object, int $secondary_id = 0): void
     {
-        // The default-language row is stored under the "-" sentinel, not its
-        // language code.
+        // The default-language row is stored under the "-" sentinel.
         $seo = new ilSeo();
         $lang = $this->dic->language()->getLangKey();
         $resolved_lang = $lang;
@@ -218,17 +164,14 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             $resolved_lang = ilSeoLanguage::getDefaultLang();
         }
 
-        // A permalink an active shortlink shadows is no address of this object:
-        // the page is treated as one without a row, so no canonical, og:url or
-        // history rewrite points at the shortlink target.
+        // A shadowed permalink is treated as no row, so nothing points at the shortlink target.
         if ($data == null || ilSeoPermalink::outgoing($data) === null) {
             $meta_tags = $this->generateNoFollowMetadata();
             $this->globalScreen()->layout()->meta()->addOpenGraphMetaDatum($meta_tags);
             return;
         }
 
-        // Fires only when $data is a real row (see the null check above);
-        // raise() is a no-op with no listener, so no consumer is active.
+        // Only for a real row.
         $this->dic->event()->raise(
             "Plugins/Seo",
             "pageResolved",
@@ -239,8 +182,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             ]
         );
 
-        // og:locale/hreflang must describe the language $data was actually
-        // fetched in, not the object's unrelated ilObjectTranslation default.
+        // hreflang must describe the language $data was fetched in, not the object's default.
         $languages = $this->getLanguages($seo, $ref_id, $secondary_id, $resolved_lang);
         $image = $this->getPresentationImage($object);
         $path = $data["permalink"];
@@ -256,16 +198,12 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             $languages["available"]
         );
 
-        // Remove footer permalink.
         PageContentProvider::setPermaLink("");
 
-        // Only on the view the permalink renders: on an editing or settings
-        // screen of the same object the browser resolves the screen's relative
-        // links against the address bar, so that keeps the screen's own URL.
+        // Other screens resolve their relative links against the address bar.
         $shows_permalink_view = $this->requestShowsPermalinkView($ref_id, $secondary_id);
         if ($shows_permalink_view) {
-            // Emitted as a JS string literal: a permalink is normalized to a path,
-            // but nothing here may rely on that to keep the script well-formed.
+            // json_encode(): the value goes into a JS string literal.
             $js_permalink = json_encode(
                 $permalink,
                 JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
@@ -294,17 +232,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         $this->globalScreen()->layout()->meta()->addOpenGraphMetaDatum($meta_tags);
     }
 
-    /**
-     * Whether the current request shows the view its permalink renders, so the
-     * address bar may show the permalink: always on a permalink request;
-     * otherwise only when the request's own URL is a link the link resolver
-     * rewrites to this object and page (the object's default view or a
-     * secondary page's view command). An editing or settings screen of the
-     * same object is no such link.
-     * @param int $ref_id
-     * @param int $secondary_id
-     * @return bool
-     */
+    /** Editing and settings screens of the object keep their own URL. */
     private function requestShowsPermalinkView(int $ref_id, int $secondary_id): bool
     {
         if (defined("IL_SEO_PERMALINK_REQUEST")) {
@@ -320,27 +248,17 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             && $target["secondary_id"] === $secondary_id;
     }
 
-    /**
-     * Resolve each installed language's permalink, falling back to "?lang="
-     * when none is configured.
-     *
-     * @param int $ref_id
-     * @param int $secondary_id
-     * @return array<string, string> language code => absolute URL
-     */
+    /** @return array<string, string> */
     protected function resolveLangPermalinks(int $ref_id, int $secondary_id): array
     {
         $seo = new ilSeo();
         $permalinks = [];
 
         foreach ($this->dic->language()->getInstalledLanguages() as $lang) {
-            // Map stays keyed by the literal ISO code (matched by
-            // extractLangFromAction()); only the DB lookup is normalized.
+            // Keyed by ISO code for extractLangFromAction(); only the DB lookup is normalized.
             $data = $seo->fetchById($ref_id, $secondary_id, ilSeoLanguage::toDbLang($lang));
             $permalink = ilSeoPermalink::outgoing($data);
-            // !empty() misreads a stored homepage row (permalink "") as "none
-            // configured", falling back to "?lang="; outgoing() knows better,
-            // and also withholds a permalink an active shortlink shadows.
+            // Not !empty(): the homepage permalink is "".
             $permalinks[$lang] = $permalink !== null
                 ? ILIAS_HTTP_PATH . "/" . $permalink
                 : ILIAS_HTTP_PATH . "/?lang=" . $lang;
@@ -349,11 +267,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return $permalinks;
     }
 
-    /**
-     * Extract the "lang" query parameter from a language-switcher action URL.
-     * @param string $action
-     * @return string|null
-     */
     private static function extractLangFromAction(string $action): ?string
     {
         $query = parse_url($action, PHP_URL_QUERY);
@@ -366,10 +279,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return (isset($params["lang"]) && is_string($params["lang"])) ? $params["lang"] : null;
     }
 
-    /**
-     * Generate no follow metadata tags.
-     * @return ilSeoTagCollection
-     */
     protected function generateNoFollowMetadata(): ilSeoTagCollection
     {
         $website_title = (new ilSeoSettings())->getWebTitle();
@@ -381,16 +290,9 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
     }
 
     /**
-     * Generate SEO metadata
-     * @see ILIAS\Data\Meta\Html\OpenGraph\Factory::website
-     * @param string $canonical_url
-     * @param Image $image
-     * @param array{title: string, description: string, robots: string,
-     *     is_publishable: bool} $row_values values read from this page's SEO
-     *     row; "is_publishable" is whether that row clears the sitemap gate
+     * @param array{title: string, description: string, robots: string, is_publishable: bool} $row_values
      * @param array{default_locale: string, alternative_locales: string[], hreflang_alternates: array<int, array{hreflang: string, href: string}>} $language_context
      * @param \ILIAS\Data\Meta\Html\Tag[] $additional_resources
-     * @return ilSeoTagCollection
      */
     protected function generateSeoMetadata(
         string $canonical_url,
@@ -412,8 +314,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             new ilSeoPropertyTag("og:title", $row_values["title"]),
             new ilSeoPropertyTag("og:url", $canonical_url),
             new ilSeoLinkTag("canonical", $canonical_url),
-            // Unlike the canonical, this is an hreflang target of itself, so it
-            // holds only for a row the sitemap publishes.
+            // Self hreflang, unlike the canonical, so only for rows the sitemap publishes.
             $row_values["is_publishable"] ? new ilSeoLinkTag("alternate", $canonical_url, $default_locale) : new NullTag(),
             $this->getHreflangAlternatesTag($language_context["hreflang_alternates"]),
             $image,
@@ -426,11 +327,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         );
     }
 
-    /**
-     * @see ILIAS\Data\Meta\Html\OpenGraph\Factory::getAlternativeLocalesTag
-     * @param string[] $locales
-     * @return NullTag|TagCollection
-     */
+    /** @param string[] $locales */
     protected function getAlternativeLocalesTag(array $locales): NullTag|TagCollection
     {
         if (empty($locales)) {
@@ -445,12 +342,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return new TagCollection(...$alternative_languages);
     }
 
-    /**
-     * Build the hreflang <link> tags for this page's other configured
-     * languages.
-     * @param array<int, array{hreflang: string, href: string}> $alternates
-     * @return NullTag|TagCollection
-     */
+    /** @param array<int, array{hreflang: string, href: string}> $alternates */
     protected function getHreflangAlternatesTag(array $alternates): NullTag|TagCollection
     {
         if (empty($alternates)) {
@@ -465,13 +357,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return new TagCollection(...$tags);
     }
 
-    /**
-     * Get the installation default image.
-     * @see
-     *     ILIAS\Repository\Provider\RepositoryOpenGraphExposer::getDefaultImage
-     *
-     * @return ILIAS\Data\Meta\Html\OpenGraph\Image
-     */
     protected function getDefaultImage(): Image
     {
         $image_path_resolver = new ilImagePathResolver();
@@ -489,13 +374,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         );
     }
 
-    /**
-     * Get the object presentation image.
-     * @see ILIAS\Repository\Provider\RepositoryOpenGraphExposer::getPresentationImage
-     *
-     * @param ilObject $object
-     * @return ILIAS\Data\Meta\Html\OpenGraph\Image
-     */
     protected function getPresentationImage(ilObject $object): Image
     {
         $image_factory = $this->dic->ui()->factory()->image();
@@ -513,22 +391,14 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
                 );
             }
         } catch (\Throwable $e) {
-            // Nothing to do.
+            // Keep the default image.
         }
 
         return $image;
     }
 
     /**
-     * The language this render used and the other languages this page has SEO
-     * data for, limited to those still active in "seo_langs":
-     * ilSeo::fetchLangsFor() reports every stored language and leaves that
-     * policy to its callers.
-     *
-     * @param ilSeo $seo
-     * @param int $ref_id
-     * @param int $secondary_id
-     * @param string $current_lang
+     * fetchLangsFor() reports every stored language, so inactive ones are filtered here.
      * @return array{current: string, available: string[]}
      */
     protected function getLanguages(ilSeo $seo, int $ref_id, int $secondary_id, string $current_lang): array
@@ -537,8 +407,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
 
         $available = array_values(array_filter(
             array_diff($seo->fetchLangsFor($ref_id, $secondary_id), [$current_lang]),
-            // fetchLangsFor() returns resolved codes, activeDbLangs() DB langs:
-            // map back, or the default language never matches the "-" sentinel.
+            // Map to DB codes, or the default language never matches "-".
             static fn (string $lang): bool => in_array(ilSeoLanguage::toDbLang($lang), $active_langs, true)
         ));
 
@@ -549,18 +418,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
     }
 
     /**
-     * Build the hreflang alternates for this page's other configured languages,
-     * gated on the same ilSeoSitemapStatus predicate the sitemap builder
-     * publishes through. Empty when the reference is not readable by a visitor
-     * or the addressed sub-page cannot be opened: neither varies by language,
-     * so either one withholds the whole cluster.
-     *
-     * @param ilSeo $seo
-     * @param int $ref_id
-     * @param string $type
-     * @param int $secondary_id
-     * @param string $current_lang
-     * @param string $canonical_url
+     * Readability does not vary by language, so it withholds the whole cluster.
      * @param string[] $available
      * @return array<int, array{hreflang: string, href: string}>
      */
@@ -583,8 +441,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         $default_lang = ilSeoLanguage::getDefaultLang();
 
         if ($current_lang === $default_lang) {
-            // x-default reuses this URL, but only while the sitemap publishes
-            // this row.
+            // x-default reuses this URL only while the sitemap publishes this row.
             $current_row = $seo->fetchById($ref_id, $secondary_id, ilSeoLanguage::toDbLang($current_lang));
             if (
                 $current_row !== null
@@ -617,11 +474,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return $alternates;
     }
 
-    /**
-     * Replace standard logo link with website link.
-     * @param CalledContexts $screen_context_stack
-     * @return ILIAS\GlobalScreen\Scope\Layout\Factory\LogoModification
-     */
     public function getLogoModification(CalledContexts $screen_context_stack): ?LogoModification
     {
         if ($this->isLayoutRestricted($screen_context_stack)) {
@@ -639,11 +491,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         )->withPriority(20);
     }
 
-    /**
-     * Replace mobile logo link with website link.
-     * @param CalledContexts $screen_context_stack
-     * @return ILIAS\GlobalScreen\Scope\Layout\Factory\LogoModification
-     */
     public function getResponsiveLogoModification(CalledContexts $screen_context_stack): ?LogoModification
     {
         return $this->getLogoModification($screen_context_stack);
@@ -657,15 +504,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return null;
     }
 
-    /**
-     * Replace core language-switcher MetaBar links with the resolved SEO
-     * permalink, so non-JS crawlers follow the clean URL instead of the
-     * internal "?lang=" one.
-     * @see ILIAS\Init\Provider\StartUpMetaBarProvider::getMetaBarItems
-     *
-     * @param CalledContexts $screen_context_stack
-     * @return ILIAS\GlobalScreen\Scope\Layout\Factory\MetaBarModification|null
-     */
+    /** So crawlers without JS follow the permalink, not "?lang=". */
     public function getMetaBarModification(CalledContexts $screen_context_stack): ?MetaBarModification
     {
         if (!$this->plugin->isActive() || $this->isLayoutRestricted($screen_context_stack)) {
@@ -700,8 +539,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
 
                 $language_slate = $metabar->getEntries()[self::LANGUAGE_SELECTION_ITEM_ID] ?? null;
                 if (!$language_slate instanceof CombinedSlate) {
-                    // Item not present (e.g. logged-in user, or only one
-                    // installed language) or not shaped as expected.
+                    // Item absent (logged in, or one language) or unexpected shape.
                     return $metabar;
                 }
 
@@ -734,24 +572,16 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
 
                     return $metabar->withAdditionalEntry(self::LANGUAGE_SELECTION_ITEM_ID, $rebuilt_slate);
                 } catch (\Throwable $e) {
-                    // Defensive: never break the page because of an
-                    // unexpected MetaBar shape.
+                    // Never break the page over an unexpected MetaBar shape.
                     return $metabar;
                 }
             }
         )->withPriority(20);
     }
 
-    /**
-     * Edit the breadcrumbs using SEO permalinks.
-     * @see ILIAS\GlobalScreen\Scope\Layout\Provider\PagePart\StandardPagePartProvider::getBreadCrumbs
-     *
-     * @param CalledContexts $screen_context_stack
-     * @return ILIAS\GlobalScreen\Scope\Layout\Factory\BreadCrumbsModification
-     */
     public function getBreadCrumbsModification(CalledContexts $screen_context_stack): ?BreadCrumbsModification
     {
-        // No need, since the permalinks are edited in the UIHook class.
+        // Permalinks are rewritten in the UIHook class.
         return null;
     }
 
@@ -763,11 +593,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return null;
     }
 
-    /**
-     * Edit the ILIAS main title.
-     * @param CalledContexts $screen_context_stack
-     * @return ILIAS\GlobalScreen\Scope\Layout\Factory\TitleModification|null
-     */
     public function getTitleModification(CalledContexts $screen_context_stack): ?TitleModification
     {
         return null;
@@ -781,11 +606,6 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         return null;
     }
 
-    /**
-     * Edit the first part of the ILIAS page title.
-     * @param CalledContexts $screen_context_stack
-     * @return ViewTitleModification|null
-     */
     public function getViewTitleModification(CalledContexts $screen_context_stack): ?ViewTitleModification
     {
         if (!$this->plugin->isActive()) {
@@ -809,8 +629,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
         }
         $secondary_id = $this->getRequestedSecondaryId($object);
 
-        // The default-language row is stored under the "-" sentinel, not its
-        // language code.
+        // The default-language row is stored under the "-" sentinel.
         $seo = new ilSeo();
         $lang = $this->dic->language()->getLangKey();
         $data = $seo->fetchById($ref_id, $secondary_id, ilSeoLanguage::toDbLang($lang));
@@ -823,8 +642,7 @@ class ilSeoLayoutProvider extends AbstractModificationPluginProvider
             return null;
         }
 
-        // <title> is RCDATA and core writes VIEW_TITLE raw, so escaping has to
-        // happen here.
+        // Core writes VIEW_TITLE raw, so escape here.
         $title = ilSeoEscape::html((string) $data["title"]);
         return $this->globalScreen()->layout()->factory()->view_title()
             ->withModification(

@@ -79,22 +79,18 @@
   <xsl:template name="format-date">
     <xsl:param name="iso"/>
 
-    <!-- Datetime -->
     <xsl:variable name="year" select="substring($iso, 1, 4)"/>
     <xsl:variable name="month" select="substring($iso, 6, 2)"/>
     <xsl:variable name="day" select="substring($iso, 9, 2)"/>
     <xsl:variable name="hour" select="substring($iso, 12, 2)"/>
     <xsl:variable name="min" select="substring($iso, 15, 2)"/>
 
-    <!-- Timezone -->
     <xsl:variable name="tzStart" select="string-length($iso) - 5"/>
     <xsl:variable name="tz" select="substring($iso, $tzStart)"/>
 
-    <!-- Month to name -->
     <xsl:variable name="monthNames" select="'JanFebMarAprMayJunJulAugSepOctNovDec'"/>
     <xsl:variable name="monthName" select="substring($monthNames, (number($month) - 1) * 3 + 1, 3)"/>
 
-    <!-- Formatted date -->
     <xsl:value-of select="concat($day, ' ', $monthName, ' ', $year)"/>
     <xsl:if test="$hour and $min">
       <xsl:value-of select="concat(', ', $hour, ':', $min)"/>

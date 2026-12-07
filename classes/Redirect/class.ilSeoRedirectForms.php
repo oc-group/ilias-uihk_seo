@@ -14,26 +14,14 @@ declare(strict_types=1);
 
 use ILIAS\UI\Component\Input\Container\Filter\FilterInput;
 
-/**
- * The forms and filter inputs of the Redirect screen: the entry form, the CSV
- * upload form and the list filter.
- */
 class ilSeoRedirectForms
 {
-    /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
-    /** @var ilLanguage */
     private ilLanguage $lng;
 
-    /** @var \ILIAS\UI\Factory */
     private \ILIAS\UI\Factory $factory;
 
-    /**
-     * @param ilSeoPlugin $plugin
-     * @param \ILIAS\UI\Factory $factory
-     * @return void
-     */
     public function __construct(ilSeoPlugin $plugin, \ILIAS\UI\Factory $factory)
     {
         global $DIC;
@@ -59,8 +47,7 @@ class ilSeoRedirectForms
     }
 
     /**
-     * The code options typed as the select expects: PHP turns the numeric keys
-     * into integers, the input compares them as strings.
+     * PHP casts numeric keys to int, but the input compares strings.
      * @param array<int|string,string> $options
      * @return array<string,string>
      */
@@ -74,11 +61,7 @@ class ilSeoRedirectForms
         return $typed;
     }
 
-    /**
-     * @param array<string,mixed> $values field values by field key
-     * @param string $action the form action URL
-     * @return \ILIAS\UI\Component\Input\Container\Form\Standard
-     */
+    /** @param array<string,mixed> $values */
     public function entryForm(array $values, string $action): \ILIAS\UI\Component\Input\Container\Form\Standard
     {
         $field = $this->factory->input()->field();
@@ -123,12 +106,6 @@ class ilSeoRedirectForms
         return $this->factory->input()->container()->form()->standard($action, $inputs);
     }
 
-    /**
-     * @param string $action the form action URL
-     * @param string $submit_cmd
-     * @param string $cancel_cmd
-     * @return ilPropertyFormGUI
-     */
     public function uploadForm(string $action, string $submit_cmd, string $cancel_cmd): ilPropertyFormGUI
     {
         $form = new ilPropertyFormGUI();

@@ -12,35 +12,20 @@
 
 declare(strict_types=1);
 
-/**
- * The only reader and writer of the redirect table.
- *
- * Depends on ilDB only, so go.php can resolve a request before ILIAS itself is
- * initialised.
- */
+/** ilDB only: go.php resolves requests before ILIAS is initialised. */
 class ilSeoRedirectRepository
 {
-    /** @var string */
     public const TABLE = "ui_uihk_seo_redirect";
 
-    /** @var ilDBInterface */
     private ilDBInterface $db;
 
-    /**
-     * @param ilDBInterface $db
-     * @return void
-     */
     public function __construct(ilDBInterface $db)
     {
         $this->db = $db;
     }
 
     /**
-     * The active entry that answers a request. An exact source wins over a
-     * prefix, one with the visitor's query string over one without, and the
-     * longest prefix over a shorter one.
-     * @param string $page the requested path as go.php holds it
-     * @param string $query the visitor's query string, rewrite pair removed
+     * Exact beats prefix, with query beats without, longest prefix wins.
      * @return array<string,mixed>|null
      */
     public function findForRequest(string $page, string $query): ?array
@@ -84,11 +69,7 @@ class ilSeoRedirectRepository
         return $best;
     }
 
-    /**
-     * The active exact entries of a path, without a query string.
-     * @param string $path a normalised path
-     * @return array<int,array<string,mixed>>
-     */
+    /** @return array<int,array<string,mixed>> */
     public function fetchActiveExact(string $path): array
     {
         $res = $this->db->queryF(
@@ -104,10 +85,7 @@ class ilSeoRedirectRepository
         return $rows;
     }
 
-    /**
-     * Every active prefix rule.
-     * @return array<int,array<string,mixed>>
-     */
+    /** @return array<int,array<string,mixed>> */
     public function fetchActivePrefixes(): array
     {
         $res = $this->db->queryF(
@@ -123,12 +101,6 @@ class ilSeoRedirectRepository
         return $rows;
     }
 
-    /**
-     * Deactivate one entry and replace its note.
-     * @param int $id
-     * @param string $note
-     * @return void
-     */
     public function deactivate(int $id, string $note): void
     {
         $this->db->update(
@@ -138,11 +110,6 @@ class ilSeoRedirectRepository
         );
     }
 
-    /**
-     * Count one answered request.
-     * @param int $id
-     * @return void
-     */
     public function recordHit(int $id): void
     {
         $this->db->manipulateF(
@@ -152,10 +119,7 @@ class ilSeoRedirectRepository
         );
     }
 
-    /**
-     * @param int $id
-     * @return array<string,mixed>|null
-     */
+    /** @return array<string,mixed>|null */
     public function fetch(int $id): ?array
     {
         $res = $this->db->queryF(
@@ -169,10 +133,7 @@ class ilSeoRedirectRepository
         return is_array($row) ? $row : null;
     }
 
-    /**
-     * @param string $source a normalised source
-     * @return array<string,mixed>|null
-     */
+    /** @return array<string,mixed>|null */
     public function fetchBySource(string $source): ?array
     {
         $res = $this->db->queryF(
@@ -187,9 +148,7 @@ class ilSeoRedirectRepository
     }
 
     /**
-     * @param array<string,mixed> $filter q, code, status, match; "" meaning all
-     * @param int $offset
-     * @param int $limit 0 for no limit
+     * @param array<string,mixed> $filter
      * @return array<int,array<string,mixed>>
      */
     public function fetchList(array $filter, int $offset = 0, int $limit = 0): array
@@ -208,10 +167,7 @@ class ilSeoRedirectRepository
         return $rows;
     }
 
-    /**
-     * @param array<string,mixed> $filter
-     * @return int
-     */
+    /** @param array<string,mixed> $filter */
     public function count(array $filter = []): int
     {
         $res = $this->db->query("SELECT COUNT(*) cnt FROM " . self::TABLE . $this->where($filter));
@@ -220,11 +176,7 @@ class ilSeoRedirectRepository
         return (int) ($row["cnt"] ?? 0);
     }
 
-    /**
-     * Add an entry.
-     * @param array<string,mixed> $entry the stored values by column key
-     * @return int the new id
-     */
+    /** @param array<string,mixed> $entry */
     public function insert(array $entry): int
     {
         $id = $this->db->nextId(self::TABLE);
@@ -244,12 +196,7 @@ class ilSeoRedirectRepository
         return $id;
     }
 
-    /**
-     * Change an entry; the hit counter stays.
-     * @param int $id
-     * @param array<string,mixed> $entry the stored values by column key
-     * @return void
-     */
+    /** @param array<string,mixed> $entry */
     public function update(int $id, array $entry): void
     {
         $this->db->update(
@@ -266,11 +213,7 @@ class ilSeoRedirectRepository
         );
     }
 
-    /**
-     * @param int[] $ids
-     * @param bool $active
-     * @return void
-     */
+    /** @param int[] $ids */
     public function setActive(array $ids, bool $active): void
     {
         if ($ids === []) {
@@ -283,10 +226,7 @@ class ilSeoRedirectRepository
         );
     }
 
-    /**
-     * @param int[] $ids
-     * @return void
-     */
+    /** @param int[] $ids */
     public function delete(array $ids): void
     {
         if ($ids === []) {
@@ -298,10 +238,7 @@ class ilSeoRedirectRepository
         );
     }
 
-    /**
-     * @param array<string,mixed> $filter
-     * @return string
-     */
+    /** @param array<string,mixed> $filter */
     private function where(array $filter): string
     {
         $where = [];

@@ -26,7 +26,7 @@ class AbstractHandler
     /** @var string */
     protected string $obj_type;
 
-    /** @var array<string,string> */
+    /** @var array<string,string> obj_type => default-view command, read once per request */
     private static array $default_view_cmds = [];
 
     /**
@@ -114,12 +114,19 @@ class AbstractHandler
         return \ilLink::_getStaticLink($ref_id, $this->obj_type);
     }
 
-    /** Only after initILIAS(): needs objDefinition. */
+    /**
+     * Only after initILIAS(): needs objDefinition.
+     *
+     * @return string
+     */
     public function getDefaultViewCmd(): string
     {
         return self::$default_view_cmds[$this->obj_type] ??= $this->readDefaultViewCmd();
     }
 
+    /**
+     * @return string
+     */
     protected function readDefaultViewCmd(): string
     {
         global $DIC;
@@ -138,7 +145,12 @@ class AbstractHandler
         return "";
     }
 
-    /** Only after initILIAS(): needs objDefinition. */
+    /**
+     * Only after initILIAS(): needs objDefinition.
+     *
+     * @param string $cmd_class
+     * @return bool
+     */
     public function isOwnGuiClass(string $cmd_class): bool
     {
         global $DIC;

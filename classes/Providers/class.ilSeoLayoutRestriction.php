@@ -16,8 +16,13 @@ use ILIAS\GlobalScreen\ScreenContext\Stack\CalledContexts;
 
 final class ilSeoLayoutRestriction
 {
+    /** @var string unique identifier of the LTI screen context */
     private const LTI_CONTEXT = "lti";
 
+    /**
+     * @param CalledContexts $screen_context_stack
+     * @return string|null the key or context that restricts the layout, null when none does
+     */
     public static function find(CalledContexts $screen_context_stack): ?string
     {
         $additional_data = $screen_context_stack->current()->getAdditionalData();

@@ -12,12 +12,7 @@
 
 declare(strict_types=1);
 
-/**
- * The only reader and writer of the redirect table.
- *
- * Depends on ilDB only, so go.php can resolve a request before ILIAS itself is
- * initialised.
- */
+/** ilDB only: go.php resolves requests before ILIAS is initialised. */
 class ilSeoRedirectRepository
 {
     /** @var string */
@@ -36,9 +31,8 @@ class ilSeoRedirectRepository
     }
 
     /**
-     * The active entry that answers a request. An exact source wins over a
-     * prefix, one with the visitor's query string over one without, and the
-     * longest prefix over a shorter one.
+     * Exact beats prefix, with query beats without, longest prefix wins.
+     *
      * @param string $page the requested path as go.php holds it
      * @param string $query the visitor's query string, rewrite pair removed
      * @return array<string,mixed>|null
@@ -85,7 +79,6 @@ class ilSeoRedirectRepository
     }
 
     /**
-     * The active exact entries of a path, without a query string.
      * @param string $path a normalised path
      * @return array<int,array<string,mixed>>
      */
@@ -104,10 +97,7 @@ class ilSeoRedirectRepository
         return $rows;
     }
 
-    /**
-     * Every active prefix rule.
-     * @return array<int,array<string,mixed>>
-     */
+    /** @return array<int,array<string,mixed>> */
     public function fetchActivePrefixes(): array
     {
         $res = $this->db->queryF(
@@ -124,7 +114,6 @@ class ilSeoRedirectRepository
     }
 
     /**
-     * Deactivate one entry and replace its note.
      * @param int $id
      * @param string $note
      * @return void
@@ -139,7 +128,6 @@ class ilSeoRedirectRepository
     }
 
     /**
-     * Count one answered request.
      * @param int $id
      * @return void
      */
@@ -221,7 +209,6 @@ class ilSeoRedirectRepository
     }
 
     /**
-     * Add an entry.
      * @param array<string,mixed> $entry the stored values by column key
      * @return int the new id
      */
@@ -245,7 +232,6 @@ class ilSeoRedirectRepository
     }
 
     /**
-     * Change an entry; the hit counter stays.
      * @param int $id
      * @param array<string,mixed> $entry the stored values by column key
      * @return void

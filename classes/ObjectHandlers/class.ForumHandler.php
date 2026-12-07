@@ -14,12 +14,6 @@ declare(strict_types=1);
 
 namespace ilSeo\ObjectHandlers;
 
-/**
- * Forum thread dispatch: a raw GET-superglobal write, no ilCtrl priming
- * (ilRepositoryGUI forwards internally based on cmd/thr_pk alone). Content
- * detection needs no override: forum thread content matches the
- * "forums_threads" scr value already covered by the parent's generic rule.
- */
 class ForumHandler extends AbstractHandler
 {
     /**
@@ -40,10 +34,8 @@ class ForumHandler extends AbstractHandler
     }
 
     /**
-     * Primes the ilCtrl chain via the cmdNode request key instead of the
-     * redirect that drops thr_pk (see class docblock). Needed for both the
-     * thread case and the forum-root case (secondary_id 0). Must run before
-     * ILIAS finishes initializing.
+     * cmdNode priming, because a redirect would drop thr_pk. Must run before ILIAS finishes initializing.
+     *
      * @param int $secondary_id
      * @return void
      */
@@ -62,22 +54,15 @@ class ForumHandler extends AbstractHandler
         $_GET["cmd"] = "viewThread";
     }
 
-    /**
-     * The same destination prepareGotoDispatch()/finalizeGotoDispatch()
-     * prime above, spelled as a link.
-     * @return array{0: class-string[], 1: string}
-     */
+    /** @return array{0: class-string[], 1: string} */
     protected function getPageTarget(): ?array
     {
         return [[\ilRepositoryGUI::class, \ilObjForumGUI::class], "viewThread"];
     }
 
     /**
-     * A thread's title is its subject, on its own "frm_threads" row: no lang
-     * column, so the language plays no part. The stored value has "<" and ">"
-     * entity-encoded, and this static lookup returns it raw where
-     * ilForumTopic::read() would have decoded it, so it is decoded here.
-     * Missing row -> "".
+     * The stored subject is entity-encoded and this lookup does not decode it.
+     *
      * @param int $secondary_id
      * @param string $lang
      * @return string
@@ -88,10 +73,8 @@ class ForumHandler extends AbstractHandler
     }
 
     /**
-     * A thread's own date is the newest date among its posts:
-     * "frm_threads.thr_update" stays NULL unless the thread's root post is
-     * edited. Posts still awaiting moderator activation are excluded, since an
-     * anonymous visitor is never served them.
+     * thr_update stays NULL, so the newest activated post dates the thread.
+     *
      * @param int[] $secondary_ids
      * @param string $lang
      * @return array<int, string>
@@ -112,8 +95,8 @@ class ForumHandler extends AbstractHandler
     }
 
     /**
-     * Core's own thread link, the legacy target frm_<ref_id>_<thread_id> that
-     * ilObjForumGUI::_goto() reads.
+     * Legacy target read by ilObjForumGUI::_goto(): frm_<ref_id>_<thread_id>.
+     *
      * @param int $ref_id
      * @param int $secondary_id
      * @return string
@@ -127,10 +110,7 @@ class ForumHandler extends AbstractHandler
         return \ilLink::_getStaticLink($ref_id, "frm", true, (string) $secondary_id);
     }
 
-    /**
-     * The thread's read-only view.
-     * @return string[]
-     */
+    /** @return string[] */
     public function getSecondaryViewCmds(): array
     {
         return ["viewThread"];

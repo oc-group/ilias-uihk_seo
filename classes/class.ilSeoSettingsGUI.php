@@ -13,17 +13,6 @@
 declare(strict_types=1);
 
 /**
- * Settings screen of the SEO administration area: one Kitchen Sink form, split
- * into a general-settings section and a per-language section. Forwarded to from
- * ilSeoConfigGUI, which owns the page header and the tabs.
- *
- * Reached only through ilSeoConfigGUI, the plugin's classic configuration GUI
- * class: core's plugin list builds a Configure action for it again, so reaching
- * this screen first requires "read" on the plugin-administration node, checked
- * by ilObjComponentSettingsGUI before it ever forwards here. The plugin-side
- * gate is unchanged and asks for "write" on the administration root, enforced
- * twice (in ilSeoConfigGUI and again below).
- *
  * @ilCtrl_isCalledBy ilSeoSettingsGUI: ilSeoConfigGUI
  */
 class ilSeoSettingsGUI implements ilCtrlSecurityInterface
@@ -89,7 +78,6 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     protected ilSeoRewriteRules $rules;
 
     /**
-     * Class constructor.
      * @return void
      */
     public function __construct()
@@ -110,12 +98,7 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Handles commands. The page header and tabs are set by the forwarding
-     * parent (ilSeoConfigGUI) before reaching here.
-     *
-     * Both commands require "write" on the administration root, the form render
-     * included: it shows the installation's whole SEO configuration. The switch
-     * is also the allowlist that makes $this->$cmd() safe.
+     * Both commands expose or change the whole configuration; the switch is the allowlist.
      *
      * @throws ilException if command is not known
      * @return void
@@ -143,11 +126,7 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * The GET commands ilCtrl must CSRF-protect: save() rewrites the general
-     * SEO settings, the language configuration and the rewrite rules. A GET
-     * carries no parsed body for the form to read, but that is the form's
-     * doing; the rtoken only exists for classes declaring this, and without the
-     * declaration a bare link would reach the command untouched.
+     * ilCtrl only issues an rtoken for classes that declare their unsafe commands.
      * @return string[]
      */
     public function getUnsafeGetCommands(): array
@@ -156,7 +135,7 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Nothing opts out of POST protection: the only POST command here writes.
+     * The only POST command writes.
      * @return string[]
      */
     public function getSafePostCommands(): array
@@ -165,7 +144,6 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Show the settings form.
      * @return void
      */
     public function show(): void
@@ -176,10 +154,8 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Save the settings: the two general ones and the language configuration,
-     * in one request. A rejected input is reported by re-rendering the form,
-     * which is the only way its inline errors survive; a redirect would drop
-     * them.
+     * Re-render, not redirect, or the inline errors are lost.
+     *
      * @return void
      */
     public function save(): void
@@ -202,8 +178,7 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
         );
 
         if (!$this->rules->apply()) {
-            // The three values above stay written: rules depend on the install
-            // URL alone, so an unwritable file must not block a settings edit.
+            // The settings stay saved: an unwritable rules file must not block them.
             $this->tpl->setOnScreenMessage("failure", $this->plugin->txt("err_redirection"), true);
             $this->ctrl->redirect($this, self::CMD_SHOW);
         }
@@ -213,8 +188,6 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * The whole screen as one form. Form\Standard has no title of its own, so
-     * each group of settings is a section and the sections carry the headings.
      * @return \ILIAS\UI\Component\Input\Container\Form\Standard
      */
     private function initSettingsForm(): \ILIAS\UI\Component\Input\Container\Form\Standard
@@ -229,11 +202,8 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * The permalink-routing panel: both generated configs, offered
-     * symmetrically regardless of which server is detected (detection can
-     * misreport behind a reverse proxy, see ilSeoRewriteRules). The caveat
-     * notes a file was generated, not confirmed applied; PHP has no way to know
-     * that.
+     * Both configs are shown: server detection can be wrong behind a proxy.
+     *
      * @return \ILIAS\UI\Component\Panel\Secondary\Legacy
      */
     private function rewriteStatusPanel(): \ILIAS\UI\Component\Panel\Secondary\Legacy
@@ -273,11 +243,6 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * One web server's entry in the panel: a button opening a Lightbox modal
-     * (KS's primitive for static, non-interactive content) with that server's
-     * instructions and config, or an inline "could not be written" message when
-     * there is nothing to show. One shared method per server so the two entries
-     * cannot drift apart.
      * @param string $heading_key
      * @param string $instructions_key
      * @param string $missing_key
@@ -340,19 +305,8 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * The general-settings section. withMaxLength() additionally validates
-     * server side the limit it advertises to the browser.
+     * withRequired()'s default accepts a blank-only title, which is then stored empty.
      *
-     * The website title is mandatory here, which the legacy form it replaces
-     * let stay empty. Clearing it does not restore the installation URL the
-     * getter names as its default: that default only answers for a key never
-     * written, and an empty title is written, so every page then publishes an
-     * empty og:site_name.
-     *
-     * The rule is the plugin's shared one rather than withRequired()'s
-     * single-argument form. That default asks the raw posted string for one
-     * byte, before any transformation runs, so a value of only spaces counts as
-     * filled and is then stored as the empty string it trims down to.
      * @return \ILIAS\UI\Component\Input\Field\Section
      */
     private function settingsSection(): \ILIAS\UI\Component\Input\Field\Section
@@ -366,8 +320,7 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
             ->withMaxLength(self::WEB_TITLE_MAX_LENGTH)
             ->withRequired(true, ilSeoFormValidation::mandatory($this->plugin))
             ->withDedicatedName(self::KEY_WEB_TITLE)
-            // A stored value over the limit makes withValue() throw, taking the
-            // screen down: bytes, via mb_strcut(), not mb_substr().
+            // withValue() throws above the limit, which counts bytes: hence mb_strcut().
             ->withValue(mb_strcut($this->settings->getWebTitle(), 0, self::WEB_TITLE_MAX_LENGTH));
 
         return $field->section(
@@ -379,17 +332,6 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * The per-language section: which installed language is the default, and
-     * which of them the plugin publishes metadata for. The default is a select
-     * rather than one radio per language, so the choice is exclusive by
-     * construction instead of by a correction applied to the posted values
-     * afterwards.
-     *
-     * Each checkbox carries that language's share of the configured pages as a
-     * byline. The figure is display-only text: a read-only diagnostic must not
-     * be rendered as a field the user appears able to edit, and a byline per
-     * option is what a checkbox each gives that a single multi-select field
-     * could not.
      * @return \ILIAS\UI\Component\Input\Field\Section
      */
     private function languagesSection(): \ILIAS\UI\Component\Input\Field\Section
@@ -406,8 +348,7 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
             $options[$lang_key] = $this->lng->txt("meta_l_" . $lang_key);
         }
 
-        // A select refuses a preset value outside its options, so an install
-        // whose site default is missing would take this screen down.
+        // A select refuses a preset value outside its options.
         $default = ilSeoLanguage::getDefaultLang();
         if (!isset($options[$default])) {
             $default = (string) array_key_first($options);
@@ -442,10 +383,6 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * How many of the configured pages already carry metadata in one language,
-     * and what share of the total that is. The default language's rows are
-     * stored under the data layer's own sentinel rather than under its code,
-     * which is what toDbLang() resolves here.
      * @param array<string,int> $counts pages per stored language code
      * @param int $total distinct configured pages across all languages
      * @param string $lang_key
@@ -460,16 +397,8 @@ class ilSeoSettingsGUI implements ilCtrlSecurityInterface
     }
 
     /**
-     * Folds the section's raw values into the pair
-     * ilSeoSettings::setLanguages() stores: the chosen default, and the active
-     * languages with that default removed.
+     * Enforces "the default language is always active" inside the form itself.
      *
-     * This is also where "the default language is always active" holds. It
-     * lives in the form rather than in the save path so that no reading of this
-     * form can observe the invariant broken, and so that switching the default
-     * onto a language whose own checkbox is clear stays an ordinary edit rather
-     * than a rejected one. A section applies its own operations only once every
-     * child has validated, so this never runs on partial values.
      * @return ILIAS\Refinery\Transformation
      */
     private function languageNormalisation(): ILIAS\Refinery\Transformation

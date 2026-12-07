@@ -16,8 +16,6 @@ use ilSeo\ObjectHandlers\AbstractSpecialPageHandler;
 use ilSeo\ObjectHandlers\HandlerFactory;
 
 /**
- * UI Hook class.
- *
  * @ilCtrl_Calls ilSeoUIHookGUI: ilRepositoryGUI
  */
 class ilSeoUIHookGUI extends ilUIHookPluginGUI
@@ -46,9 +44,6 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     /** @var ilSeoPlugin */
     protected ilSeoPlugin $plugin;
 
-    /**
-     * UI Hook class constructor.
-     */
     public function __construct()
     {
         global $DIC;
@@ -61,7 +56,6 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Check permalink and redirect to the target.
      * @return void
      */
     public function gotoHook(): void
@@ -70,8 +64,7 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
 
         $http = $DIC->http();
         $request_builder = $DIC["static_url.request_builder"];
-        // LegacyGotoHandler is @internal/@deprecated, the only handler parsing
-        // goto.php?target=xyz_123; no public replacement exists.
+        // The only handler parsing goto.php?target=; no public replacement exists.
         /** @psalm-suppress InternalClass */
         $request = $request_builder->buildRequest(
             $http,
@@ -90,38 +83,33 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
 
         $handler = HandlerFactory::forType($target_type);
         if ($handler instanceof AbstractSpecialPageHandler) {
-            // Special page (e.g. imprint) has no ref id.
+            // Special pages have no ref_id.
             ilSeoInitialisation::redirectPermanent($handler->getGotoRedirectTarget());
         }
 
         if (empty($target_id)) {
-            // Cannot be handled by SEO plugin.
+            // Cannot be handled by the SEO plugin.
             return;
         }
 
         $seo = new ilSeo();
         $lang = $this->lng->getLangKey();
         $secondary_id = !empty($additional) ? (int) $additional : 0;
-        // Normalize to the "-" sentinel for the default-language row
-        // (ilSeoLanguage::toDbLang()); a literal language code would miss it.
+        // "-" keys the default-language row.
         $data = $seo->fetchById((int) $target_id, $secondary_id, ilSeoLanguage::toDbLang($lang));
         if ($data == null) {
-            // This object is not handled by SEO plugin.
+            // This object is not handled by the SEO plugin.
             return;
         }
 
         if (ilSeoInitialisation::isHandedToCore($handler, (int) $target_id, $secondary_id)) {
-            // go.php sent this visitor to core's goto because the permalink
-            // cannot serve them (visible, no read); redirecting back to it here
-            // would be an endless loop.
+            // go.php sent this visitor to core's goto: redirecting back would loop.
             return;
         }
 
         $permalink = ilSeoPermalink::outgoing($data);
         if ($permalink === null) {
-            // Broken permalink stored for this row, or one an active shortlink
-            // shadows: fall through to native ILIAS goto dispatch instead of
-            // redirecting into a dead link or onto the shortlink target.
+            // Broken or shadowed permalink: let the native goto run.
             return;
         }
 
@@ -129,8 +117,6 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Do something whenever a template file is loaded/shown.
-     *
      * @param string $a_comp component name (e.g. Services/Utilities,
      *     Services/Dashboard, Services/MainMenu, Services/Container)
      * @param string $a_part template operation (template_load, template_get or
@@ -159,7 +145,6 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Check ctrl position by cmdnode.
      * @param string[] $classes names
      * @return bool true iff the current ctrl path is the given one
      */
@@ -179,7 +164,6 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Return true if the main page template is being used.
      * @param string $a_comp
      * @param string $a_part
      * @param array<string, mixed> $a_par
@@ -195,9 +179,8 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Return true if the template is the main menu, the breadcrumbs or the
-     * footer: the page regions whose links are rewritten on every page, not
-     * only on one served at a permalink.
+     * Their links are rewritten on every page, not only on permalink requests.
+     *
      * @param string $a_part
      * @param array<string, mixed> $a_par
      * @return bool
@@ -211,10 +194,7 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Rewrite the links of the main menu, the breadcrumbs or the footer to
-     * permalinks. On a page served at a permalink the whole-page pass rewrites
-     * the main menu and the breadcrumbs with the rest, so those are left to it;
-     * the footer is rewritten here on every page.
+     * On permalink requests the whole-page pass covers all but the footer.
      * @param array<string, mixed> $a_par
      * @return array{mode: string, html: string}
      */
@@ -235,8 +215,7 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
                 "html" => $this->rewriteAnchors((string) $a_par["html"], null),
             ];
         } catch (Throwable $e) {
-            // A rewriting failure must never take down the whole page: the
-            // region is served as core built it.
+            // A rewriting failure must never take down the page.
             $this->plugin->logger->error(
                 "Seo: link rewriting of a page region failed, serving the original HTML: " . $e->getMessage()
             );
@@ -247,7 +226,6 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Replace the page title tag in the html.
      * @param string $a_comp
      * @param string $a_part
      * @param array<string, mixed> $a_par
@@ -260,9 +238,7 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     ): array {
         $html = $a_par["html"];
 
-        // The rewrite only has meaning on a page served at a permalink slug;
-        // parsing every other page was wasted work and a source of silent
-        // corruption of inline scripts. Gate the whole round-trip on it.
+        // Only permalink pages: rewriting others risks corrupting inline scripts.
         if (!defined("IL_SEO_PERMALINK_REQUEST")) {
             return [
                 "mode" => ilUIHookPluginGUI::REPLACE,
@@ -273,8 +249,7 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         try {
             $html = $this->rewritePermalinks($html);
         } catch (Throwable $e) {
-            // A rewriting failure must never take down the whole page, so fall
-            // back to the original, unrewritten HTML.
+            // A rewriting failure must never take down the page.
             $this->plugin->logger->error(
                 "SEO permalink link rewriting failed, serving original HTML: " . $e->getMessage()
             );
@@ -297,13 +272,8 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     private const SCRIPT_OPEN_TAG_PATTERN = '/<script\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i';
 
     /**
-     * Rewrite internal links to SEO-managed objects to their clean permalink.
-     * String-based, not DOM-based: a full parse/re-serialize round-trip on a
-     * real page can corrupt inline <script> content it never needed to touch.
-     * The page is split into <script> regions and everything else; only the
-     * non-script regions are searched for <a href> to rewrite, and only the
-     * script regions are searched for the fragment-navigation idiom
-     * neutralizeHashNavigation() compensates for.
+     * String-based: a DOM round-trip can corrupt inline <script> content.
+     *
      * @param string $html
      * @return string
      */
@@ -315,10 +285,6 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Rewrite the <a href> of every non-script region of the html, after
-     * loading the SEO rows of all their targets in one query. Script regions
-     * are passed through the given filter, or left as they are when there is
-     * none.
      * @param string $html
      * @param callable|null $script_filter takes one script region, returns it
      * @return string
@@ -336,8 +302,7 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
             return $html;
         }
 
-        // Odd indices are the captured <script>...</script> delimiters; even
-        // indices are the non-script text between them.
+        // Odd indices are the captured <script> blocks.
         $hrefs = [];
         foreach ($segments as $index => $segment) {
             if ($index % 2 === 0) {
@@ -364,9 +329,8 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * The decoded href of every <a> in the html that has one. Reads only; the
-     * hrefs feed the prefetch, so a href this pattern misreads costs one
-     * lookup, never a wrong rewrite.
+     * Only feeds the prefetch, so a misread href costs a lookup, never a wrong rewrite.
+     *
      * @param string $html
      * @return string[]
      */
@@ -391,7 +355,6 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Rewrite every <a href> found in a non-script region.
      * @param string $html
      * @param ilSeo $seo
      * @param string $lang
@@ -409,11 +372,8 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Find the href attribute inside one <a ...> start tag and replace only
-     * its value, leaving the rest of the tag byte-identical. Attributes are
-     * matched left to right as name=value pairs, so a quoted value belonging
-     * to an earlier attribute (e.g. title="says href=x") consumes its own
-     * quotes as one token and can never be mistaken for the href attribute.
+     * Attributes are consumed left to right, so "href=" inside another value never matches.
+     *
      * @param string $tag
      * @param ilSeo $seo
      * @param string $lang
@@ -453,9 +413,7 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
                 return $tag;
             }
 
-            // An unquoted original value is re-quoted with double quotes: the
-            // rewritten value is always a "/"-led path, safe either way, and
-            // quoting removes any ambiguity about where the value ends.
+            // Unquoted values are re-quoted.
             $replacement_quote = $quote !== "" ? $quote : "\"";
             $new_raw_value = $replacement_quote
                 . htmlspecialchars($new_href, ENT_QUOTES | ENT_HTML5)
@@ -470,8 +428,6 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Resolve a decoded href to its rewritten target, or null to leave the
-     * original href untouched.
      * @param string $href
      * @param ilSeo $seo
      * @param string $lang
@@ -485,11 +441,8 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Neutralize core's "do nothing" idiom inside a script region. Under a
-     * <base href>, "window.location = '#';" no longer resolves against the
-     * current page and instead navigates to the site root. Only the
-     * assignment statement is replaced, by an empty statement, so the
-     * surrounding handler and its own return value are untouched.
+     * Under a <base href>, location = '#' would navigate to the site root.
+     *
      * @param string $script_segment
      * @return string
      */
@@ -505,16 +458,8 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Ensure the page has a <base href>, but only for a permalink request
-     * served via go.php. A normal ilias.php request must never get one
-     * injected.
+     * Permalink requests only; a <base> breaks "#" links, hence the fragment guard.
      *
-     * A <base> changes the resolution base for the whole document, not just
-     * the asset paths it is there for: core's own "do nothing" idiom,
-     * <a href="#">, and any <a href="#section">, stop resolving against the
-     * current page and navigate to the site root instead. injectFragmentGuard()
-     * compensates for that, and runs whenever a <base> ends up on the page
-     * here, whether this method inserted it or one was already present.
      * @param string $html
      * @return string
      */
@@ -547,9 +492,7 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
         }
 
         if ($insert_at === null) {
-            // No <base> ended up on the page (ILIAS_HTTP_PATH undefined and
-            // none pre-existing): nothing resolves differently, so there is
-            // nothing for the guard to compensate for.
+            // Without a <base> there is nothing to guard.
             return $html;
         }
 
@@ -559,16 +502,8 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Insert the static script that keeps "#" and "#fragment" links working
-     * once a <base> is on the page, at the given offset into $head_region
-     * (immediately after the <base> element itself), so the compensation
-     * cannot end up on the page without its cause, or vice versa. A no-op if
-     * the guard is already present anywhere in the head region, so running
-     * the whole rewrite twice over the same page never duplicates it.
+     * A file, not an inline script or data: URL, which a strict CSP can block.
      *
-     * Shipped as a real file, not an inline <script> or a data: URL: a
-     * strict Content-Security-Policy on an installation this plugin does not
-     * control can block both.
      * @param string $head_region
      * @param int $insert_at
      * @return string
@@ -585,8 +520,6 @@ class ilSeoUIHookGUI extends ilUIHookPluginGUI
     }
 
     /**
-     * Whether a <script src="...seo-fragment-guard.js"> is already present
-     * anywhere in the head region, regardless of who put it there.
      * @param string $head_region
      * @return bool
      */

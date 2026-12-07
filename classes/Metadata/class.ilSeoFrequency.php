@@ -12,17 +12,7 @@
 
 declare(strict_types=1);
 
-/**
- * The change-frequency vocabulary an SEO row may hold: the seven values
- * sitemaps.org defines for <changefreq>, which is also the only set the sitemap
- * generator accepts.
- *
- * Every screen that offers, labels or pre-selects a frequency reads it from
- * here. A KS Select throws an uncaught InvalidArgumentException when
- * withValue() gets a value outside its own options, so a screen offering a
- * narrower set than another screen can write does not merely look inconsistent:
- * it fails to render the rows the other screen created.
- */
+/** A KS Select throws on a value outside its options, so every screen must offer this same set. */
 class ilSeoFrequency
 {
     /** @var string value a row falls back to when it holds nothing usable */
@@ -32,9 +22,6 @@ class ilSeoFrequency
     public const VALUES = ["always", "hourly", "daily", "weekly", "monthly", "yearly", "never"];
 
     /**
-     * The stored value when it belongs to the vocabulary, DEFAULT_VALUE
-     * otherwise. Every withValue() and every label lookup reads through here,
-     * so no stored value can reach a Select that cannot hold it.
      * @param string $frequency stored frequency value
      * @return string
      */
@@ -46,8 +33,6 @@ class ilSeoFrequency
     }
 
     /**
-     * The lang key labelling a stored value. Every stored value maps to a key
-     * that exists, because normalize() always resolves to one of the seven.
      * @param string $frequency stored frequency value
      * @return string
      */
@@ -57,7 +42,6 @@ class ilSeoFrequency
     }
 
     /**
-     * The vocabulary as select options, value => translated label.
      * @param ilSeoPlugin $plugin
      * @return array<string,string>
      */

@@ -14,11 +14,7 @@ declare(strict_types=1);
 
 namespace ilSeo\ObjectHandlers;
 
-/**
- * Blog posting dispatch: a redirect-free ilCtrl forward into ilBlogPostingGUI,
- * needed because ilRepositoryGUI plus a bare cmd cannot reach that nested class
- * on its own.
- */
+/** ilRepositoryGUI plus a bare cmd cannot reach the nested posting GUI. */
 class BlogHandler extends AbstractHandler
 {
     /**
@@ -37,9 +33,8 @@ class BlogHandler extends AbstractHandler
     }
 
     /**
-     * Two direct parent-child ilCtrl hops (ilRepositoryGUI -> ilObjBlogGUI ->
-     * ilBlogPostingGUI) plus setCmd(), so the permalink resolves within the
-     * same request/response instead of a real HTTP redirect.
+     * ilCtrl priming avoids an HTTP redirect.
+     *
      * @param int $secondary_id
      * @return void
      */
@@ -51,8 +46,7 @@ class BlogHandler extends AbstractHandler
                 \ilObjBlogGUI::class,
             ]);
             $_GET["cmdClass"] = strtolower(\ilObjBlogGUI::class);
-            // ilObjBlogGUI dispatches an empty cmd literally instead of falling back to its
-            // default, so the blog's own view command is named here.
+            // ilObjBlogGUI dispatches an empty cmd literally, so the view command is named.
             $_GET["cmd"] = "render";
             return;
         }
@@ -66,11 +60,7 @@ class BlogHandler extends AbstractHandler
         $_GET["cmd"] = "previewFullscreen";
     }
 
-    /**
-     * The same destination finalizeGotoDispatch() primes above, spelled as a
-     * link.
-     * @return array{0: class-string[], 1: string}
-     */
+    /** @return array{0: class-string[], 1: string} */
     protected function getPageTarget(): ?array
     {
         return [
@@ -80,10 +70,8 @@ class BlogHandler extends AbstractHandler
     }
 
     /**
-     * A posting permalink only serves the posting when the posting is active:
-     * ilObjBlogGUI redirects "previewFullscreen" to the blog overview for an
-     * inactive (draft/withdrawn) posting unless the visitor may contribute,
-     * which an anonymous crawler never may.
+     * Inactive postings redirect to the blog overview for non-contributors.
+     *
      * @param int $secondary_id
      * @param int $user_id
      * @return bool
@@ -98,8 +86,8 @@ class BlogHandler extends AbstractHandler
     }
 
     /**
-     * A posting's own date lives on its COPage row; "il_blog_posting" keeps
-     * only "created".
+     * "il_blog_posting" only has "created"; the change date is on the COPage row.
+     *
      * @param int[] $secondary_ids
      * @param string $lang
      * @return array<int, string>
@@ -110,10 +98,6 @@ class BlogHandler extends AbstractHandler
     }
 
     /**
-     * A posting's title lives on its own "il_blog_posting" row, keyed by the
-     * posting id alone: the table has no lang column and Blog has no
-     * multilingual mode at all, so the language plays no part. Missing row ->
-     * "".
      * @param int $secondary_id
      * @param string $lang
      * @return string
@@ -128,14 +112,7 @@ class BlogHandler extends AbstractHandler
     }
 
     /**
-     * ilObjBlogGUI::renderFullScreen() calls ilTabsGUI::clearTargets() right
-     * after dispatching previewFullscreen(), resetting the help screen-id
-     * component to "" with no fallback, so a posting permalink's screen_id is
-     * always "", matching none of the parent's screen-id clauses.
-     * ilCtrl::getCmdClass()/getCmd() are untouched by clearTargets() (it only
-     * calls $DIC->help()->setScreenIdComponent("")) and stay set to exactly
-     * what finalizeGotoDispatch() primed, so they are used here as the fallback
-     * content-view signal instead.
+     * renderFullScreen() calls clearTargets(), leaving the screen-id empty.
      * @return array{0: class-string, 1: string}
      */
     protected function getContentViewSignature(): ?array
@@ -144,12 +121,8 @@ class BlogHandler extends AbstractHandler
     }
 
     /**
-     * Navigation state of the blog's default view, each key on its own: the
-     * month the side navigation expands (bmn, on the breadcrumb) or the preview
-     * mode (prvm, which the preview sets on its own links, such as the way back
-     * from a posting). Both together are a month link of the side navigation
-     * shown with a posting, which selects that month's postings: not the
-     * default view.
+     * bmn or prvm alone is navigation state; both together select a month's postings.
+     *
      * @param string[] $extra_keys
      * @return bool
      */
@@ -160,9 +133,8 @@ class BlogHandler extends AbstractHandler
     }
 
     /**
-     * The side navigation links every posting with the edit command. A user
-     * without write permission is answered with the posting's public view; a
-     * user with write permission edits, so that link stays.
+     * The side navigation links postings with the edit command; readers get the public view.
+     *
      * @param string $cmd_class
      * @param string $cmd
      * @param int $ref_id
@@ -178,8 +150,6 @@ class BlogHandler extends AbstractHandler
     }
 
     /**
-     * Core's own posting permalink, handled by core's blog static-URL handler:
-     * blog/<ref_id>/<posting_id>.
      * @param int $ref_id
      * @param int $secondary_id
      * @return string
@@ -193,10 +163,7 @@ class BlogHandler extends AbstractHandler
         return \ilLink::_getStaticLink($ref_id, "blog", true, (string) $secondary_id);
     }
 
-    /**
-     * The posting's read-only views.
-     * @return string[]
-     */
+    /** @return string[] */
     public function getSecondaryViewCmds(): array
     {
         return ["preview", "previewFullscreen"];

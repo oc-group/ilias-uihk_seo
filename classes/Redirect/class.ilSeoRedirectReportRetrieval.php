@@ -17,10 +17,6 @@ use ILIAS\Data\Range;
 use ILIAS\UI\Component\Table\DataRetrieval;
 use ILIAS\UI\Component\Table\DataRowBuilder;
 
-/**
- * KS DataRetrieval of the CSV import report: one row per file line, from the
- * lines ilSeoRedirectCsv::plan() produced.
- */
 class ilSeoRedirectReportRetrieval implements DataRetrieval
 {
     /** @var array<int,array<string,mixed>> */
@@ -92,7 +88,6 @@ class ilSeoRedirectReportRetrieval implements DataRetrieval
     }
 
     /**
-     * A validator message in words.
      * @param ilSeoPlugin $plugin
      * @param array<int,string> $message language key and optional value
      * @return string

@@ -12,10 +12,6 @@
 
 declare(strict_types=1);
 
-/**
- * Secondary component key/value pair resolved from the current request
- * (see ilSeo::SECONDARY_ID_KEYS and ilSeo::getSecondaryComponentFromRequest()).
- */
 final class ilSeoSecondaryComponent
 {
     public function __construct(

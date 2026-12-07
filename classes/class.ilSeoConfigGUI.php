@@ -13,19 +13,6 @@
 declare(strict_types=1);
 
 /**
- * Plugin configuration GUI: the classic ilCtrl container for the plugin's three
- * administration screens, reached the way a plugin with no promoted
- * Administration menu entry is reached (Administration > Plugins > Seo >
- * Configure, via core's ilObjComponentSettingsGUI forwarding).
- *
- * Registers three tabs, Overview, Configuration and Redirect, and forwards
- * next_class to whichever screen the tab links to. The bare "configure"
- * command, reached with no next_class at all (what core's own Configure action
- * in the plugin list builds), defaults to Overview, the plugin's primary
- * screen. No screen sets its own page header: this class owns it. This plugin
- * has no Administration menu group of its own; a companion plugin's own group
- * links into the Overview and Configuration screens through this same route.
- *
  * @ilCtrl_isCalledBy ilSeoConfigGUI: ilObjComponentSettingsGUI
  * @ilCtrl_Calls ilSeoConfigGUI: ilSeoOverviewGUI, ilSeoSettingsGUI, ilSeoRedirectGUI
  */
@@ -70,11 +57,6 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
     }
 
     /**
-     * Forwards to whichever screen the URL names as next class, defaulting to
-     * Overview when none is named. Both screens require "write" on the
-     * administration root, enforced here before the forward and again inside
-     * each screen's own executeCommand().
-     *
      * @param string $cmd
      * @throws ilException if the command is not known
      * @return void
@@ -109,8 +91,6 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
     }
 
     /**
-     * Forward to the Overview screen: page header, tabs, then the gate and the
-     * forward itself.
      * @return void
      */
     private function forwardToOverview(): void
@@ -121,8 +101,6 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
     }
 
     /**
-     * Forward to the Configuration screen: page header, tabs, then the gate and
-     * the forward itself.
      * @return void
      */
     private function forwardToSettings(): void
@@ -131,8 +109,7 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
             self::TAB_CONFIGURATION,
             "screen_config_title",
             "screen_config_desc",
-            // The core administration icon, resolved through the skin rather
-            // than copied into the plugin, so a skin overriding it is honoured.
+            // Resolved through the skin, so an override is honoured.
             ilUtil::getImagePath("standard/icon_adm.svg")
         );
         ilSeoAccess::requireAdminWrite();
@@ -140,8 +117,6 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
     }
 
     /**
-     * Forward to the Redirect screen: page header, tabs, then the gate and the
-     * forward itself.
      * @return void
      */
     private function forwardToRedirect(): void
@@ -157,11 +132,8 @@ class ilSeoConfigGUI extends ilPluginConfigGUI
     }
 
     /**
-     * Register the tabs, activate the one being shown, and restate the page
-     * header: ilPluginConfigGUI::executeCommand() has already set a generic
-     * "Plugin: Seo" title and an empty description before reaching here, so
-     * both are replaced with the screen's own strings, plus a title icon
-     * neither screen sets for itself.
+     * ilPluginConfigGUI already set a generic title and description, so both are replaced.
+     *
      * @param string $active_tab one of the TAB_* constants
      * @param string $title_key
      * @param string $desc_key

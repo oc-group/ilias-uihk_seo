@@ -17,10 +17,6 @@ use ILIAS\Data\Range;
 use ILIAS\UI\Component\Table\DataRetrieval;
 use ILIAS\UI\Component\Table\DataRowBuilder;
 
-/**
- * KS DataRetrieval for ilSeoOverviewTableGUI: the filtered query behind the
- * Overview table and the column shape its rows are built from.
- */
 class ilSeoOverviewDataRetrieval implements DataRetrieval
 {
     /** @var ilDBInterface */
@@ -88,19 +84,17 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
             $rows[] = $row;
         }
 
-        // Classifying costs an RBAC check and a reachability lookup per row, so
-        // it is skipped entirely while the column is hidden.
+        // Per-row RBAC and reachability checks: skipped while the column is hidden.
         $verdicts = in_array(ilSeoOverviewTableGUI::COL_SITEMAP_STATUS, $visible_column_ids, true)
             ? (new ilSeoSitemapStatus())->classify($rows)
             : [];
 
-        // Duplicate sets span the whole table, not just this page: hiding the
-        // column only skips the two GROUP BY queries, not their scan.
+        // Duplicate sets span the whole table; hiding the column skips the queries.
         $duplicates = in_array(ilSeoOverviewTableGUI::COL_DUPLICATE, $visible_column_ids, true)
             ? (new ilSeoOverviewDuplicates($this->db))->classify($rows)
             : [];
 
-        // One read of the shortlink table per page, never one per row.
+        // One shortlink read per page, never one per row.
         $shortlinks = in_array(ilSeoOverviewTableGUI::COL_SHORTLINK, $visible_column_ids, true)
             ? (new ilSeoShortlinks($this->db))->collisions(array_map(
                 static fn (array $row): string => (string) $row["permalink"],
@@ -123,8 +117,8 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
     }
 
     /**
-     * Encode a row's full key (ref_id, secondary_id, lang) so mass actions
-     * target one exact row instead of every row sharing just the ref_id.
+     * Full row key, so mass actions hit one row, not every row of a ref_id.
+     *
      * @param int $ref_id
      * @param int $secondary_id
      * @param string $lang
@@ -136,7 +130,6 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
     }
 
     /**
-     * Decode a row key produced by encodeRowId() back into its parts.
      * @param string $id
      * @return array{ref_id: int, secondary_id: int, lang: string}
      */
@@ -174,8 +167,8 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
     }
 
     /**
-     * Map one DB row to a display record; Text columns render raw, so
-     * user-controlled fields are escaped here.
+     * Text columns render raw, so user-controlled fields are escaped here.
+     *
      * @param array<string,mixed> $row
      * @param ?string $status ilSeoSitemapStatus verdict, null while the column
      *     is hidden
@@ -188,8 +181,7 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
     private function toRecord(array $row, ?string $status, string $duplicate, ?bool $shortlink): array
     {
         $freq = (string) ($row["frequency"] ?? "");
-        // "-" is the DB-only default-language sentinel; resolve to the real
-        // code before building "meta_l_*", or txt() finds nothing to match.
+        // Resolve the "-" sentinel first, or txt() finds no "meta_l_*" key.
         $lang = (string) $row["lang"];
         $lang = $lang === "-" ? ilSeoLanguage::getDefaultLang() : $lang;
 
@@ -226,8 +218,7 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
 
         if (!empty($this->filter["lang"])) {
             $selected_lang = (string) $this->filter["lang"];
-            // A default-language row may sit under the ISO code or the "-"
-            // sentinel; match both only when the selected code is the default.
+            // Default-language rows may sit under the ISO code or "-".
             $lang_values = $selected_lang === ilSeoLanguage::getDefaultLang()
                 ? [$selected_lang, "-"]
                 : [$selected_lang];
@@ -249,8 +240,7 @@ class ilSeoOverviewDataRetrieval implements DataRetrieval
             $params[] = $this->filter["frequency"];
         }
 
-        // Only the SQL-decidable exclusions are offered (SQL_FILTERABLE); each
-        // fragment is correlated on "s", so COUNT needs no join either.
+        // Only SQL_FILTERABLE statuses; each fragment correlates on "s", so COUNT needs no join.
         $status = (string) ($this->filter[ilSeoOverviewTableGUI::COL_SITEMAP_STATUS] ?? "");
         if (in_array($status, ilSeoSitemapStatus::SQL_FILTERABLE, true)) {
             $where[] = ilSeoSitemapStatus::sqlExclusion($this->db, $status, "s");

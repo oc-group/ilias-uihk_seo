@@ -8,22 +8,7 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-/**
- * Permalink-field typing affordance, shared by the metabar quick form and the
- * advanced modal: the field is kept in the shape ilSeoPermalink::normalize()
- * would give it while it is being typed.
- *
- * This file owns the algorithm and nothing else. The transliteration table, the
- * allowed character class and the separator arrive from PHP in
- * cfg.transliterations / cfg.allowed / cfg.separator
- * (ilSeoPermalink::clientRules()), and field ids the same way, so no rule and
- * no postvar selector is duplicated here to drift out of sync.
- *
- * Two strengths, deliberately: a keystroke gets the character-level rules only,
- * while the segment-level ones wait for blur. Applying those per keystroke
- * would cut the hyphen off "corso-" before "1" can be typed. The server stays
- * the authority either way.
- */
+/** Segment rules wait for blur, or "corso-" would lose its hyphen while typing. */
 
 var il = il || {};
 
@@ -34,11 +19,7 @@ var il = il || {};
     var disallowed = null;
     var pending = [];
 
-    /**
-     * Mirror of normalize()'s strtr() step. Every table key is a single UTF-16
-     * code unit (Latin-1 Supplement and Latin Extended-A only), so a
-     * per-character walk matches PHP's byte-sequence replacement exactly.
-     */
+    /** Per character matches PHP's strtr(): every table key is one UTF-16 code unit. */
     function transliterate(value) {
         var out = '';
         for (var i = 0; i < value.length; i++) {
@@ -50,10 +31,6 @@ var il = il || {};
         return out;
     }
 
-    /**
-     * The character-level half of normalize(): transliterate, lower-case,
-     * collapse runs.
-     */
     function characterRules(value) {
         return transliterate(value).toLowerCase().replace(disallowed, cfg.separator);
     }
@@ -68,12 +45,7 @@ var il = il || {};
         return segment;
     }
 
-    /**
-     * What runs on every keystroke: the character rules, plus only the segment
-     * rules that cannot get in the way of what is still being typed. A trailing
-     * separator and a trailing empty segment survive (they are what the user is
-     * in the middle of writing).
-     */
+    /** Trailing separator and empty segment survive: the user is still typing them. */
     function sanitizeTyping(value) {
         var parts = characterRules(value).split('/');
         var kept = [];
@@ -89,10 +61,7 @@ var il = il || {};
         return kept.join('/');
     }
 
-    /**
-     * Mirror of ilSeoPermalink::normalize() in full, closing "/" included. Blur
-     * and beyond.
-     */
+    /** Mirror of ilSeoPermalink::normalize(). */
     function normalize(value) {
         var parts = characterRules(value).split('/');
         var segments = [];
@@ -107,8 +76,7 @@ var il = il || {};
 
     function onInput(event) {
         if (event.isComposing) {
-            // Mid-IME-composition the value is not final; sanitizing it now
-            // would rewrite characters the input method is still assembling.
+            // Rewriting mid IME composition would corrupt the input.
             return;
         }
 
@@ -122,22 +90,13 @@ var il = il || {};
         var caret = input.selectionStart;
         input.value = after;
         if (typeof caret === 'number' && input.setSelectionRange) {
-            // Transforming just the text before the caret yields its new index
-            // directly, so a collapsed run cannot drag it to the end.
+            // Transforming only the text before the caret gives its new position.
             var moved = sanitizeTyping(before.substring(0, caret)).length;
             input.setSelectionRange(moved, moved);
         }
     }
 
-    /**
-     * Hold a normalized value inside the field's own maxlength. The closing "/"
-     * can push it one character past, and maxlength does not stop that: it
-     * constrains typing, not an assignment. Over the limit the save is a 500
-     * and not a validation message, since withInput() hands the raw post to
-     * withValue() before any operation runs. The cut mirrors
-     * ilSeoInitialValues::fit(), in the code units maxlength counts, not bytes;
-     * a normalized permalink is ASCII, so the two agree.
-     */
+    /** The closing "/" can exceed maxlength, and an over-long post is a 500 on save. */
     function fit(value, max) {
         if (max <= 0 || value.length <= max) {
             return value;
@@ -154,11 +113,7 @@ var il = il || {};
         }
     }
 
-    /**
-     * Attach to one permalink field by its id. Idempotent, and safe to call
-     * before init(): the advanced modal renders asynchronously and could in
-     * principle arrive first.
-     */
+    /** Idempotent and safe before init(): the modal renders asynchronously. */
     function bind(id) {
         if (cfg === null) {
             pending.push(id);

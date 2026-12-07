@@ -14,12 +14,7 @@ declare(strict_types=1);
 
 use ilSeo\ObjectHandlers\HandlerFactory;
 
-/**
- * The single definition of whether an SEO row reaches sitemap.xml and, when it
- * does, where its "lastmod" came from. Both the sitemap builder cron job and
- * the admin Pages table classify through here, so the column an administrator
- * reads can never disagree with the file that is actually written.
- */
+/** Shared by the cron job and the Pages table, so the column never disagrees with the file. */
 class ilSeoSitemapStatus
 {
     /** @var string in the sitemap; lastmod is the addressed sub-page's own date */
@@ -76,11 +71,8 @@ class ilSeoSitemapStatus
     }
 
     /**
-     * The object-level date of every live reference, plus a "has_object" marker
-     * telling a trashed or object-less reference apart from one whose date is
-     * merely NULL. INNER-JOIN it to publish live references only (the sitemap
-     * builder), LEFT-JOIN it to keep the dead ones visible and labelled (the
-     * Pages table).
+     * INNER JOIN publishes live references only; LEFT JOIN keeps dead ones visible.
+     *
      * @param ilDBInterface $db
      * @return string
      */
@@ -103,12 +95,7 @@ class ilSeoSitemapStatus
             ON p.parent_id = r.obj_id";
     }
 
-    /**
-     * The "lang" values a row may carry and still be published: the "-" default
-     * sentinel plus every code currently active in "seo_langs". Rows left
-     * behind by a language that was later deactivated are dropped here.
-     * @return string[]
-     */
+    /** @return string[] */
     public static function activeDbLangs(): array
     {
         if (self::$active_langs !== null) {
@@ -124,12 +111,8 @@ class ilSeoSitemapStatus
     }
 
     /**
-     * A WHERE fragment selecting exactly the rows one SQL-decidable exclusion
-     * reason applies to, correlated on the given alias of the SEO data table.
-     * OUT_NOT_PUBLIC and OUT_UNREACHABLE are per-row PHP and cannot be pushed
-     * down here at all; OUT_NOINDEX stays out because deciding it in SQL means
-     * substring-matching the "robots" token list, the exact reading ilSeoRobots
-     * exists to forbid.
+     * Not noindex: deciding it in SQL would substring-match the robots tokens.
+     *
      * @param ilDBInterface $db
      * @param string $status one of SQL_FILTERABLE
      * @param string $alias table alias the fragment correlates on
@@ -140,8 +123,7 @@ class ilSeoSitemapStatus
     {
         return match ($status) {
             self::OUT_LANG_INACTIVE => $db->in("{$alias}.lang", self::activeDbLangs(), true, "text"),
-            // Negation of objectDateSubquery()'s own inner join: trashed,
-            // absent, or no object_data row.
+            // Negates objectDateSubquery()'s inner join.
             self::OUT_NO_OBJECT => "NOT EXISTS (
                 SELECT 1 FROM object_reference r INNER JOIN object_data o ON o.obj_id = r.obj_id
                 WHERE r.ref_id = {$alias}.ref_id AND r.deleted IS NULL
@@ -151,7 +133,6 @@ class ilSeoSitemapStatus
     }
 
     /**
-     * Whether a status means the row is written to sitemap.xml.
      * @param string $status
      * @return bool
      */
@@ -161,10 +142,6 @@ class ilSeoSitemapStatus
     }
 
     /**
-     * Whether a row clears every gate decidable from its own SEO columns: a
-     * language still active in "seo_langs" and no "noindex" token. Public
-     * access and page reachability are properties of the reference, not of the
-     * row, and are decided once per page by each caller.
      * @param array<string, mixed> $row
      * @return bool
      */
@@ -174,9 +151,8 @@ class ilSeoSitemapStatus
     }
 
     /**
-     * Whether a stored date can be published as "lastmod" at all. A zero date
-     * reaches DateTime without throwing and formats as year -1, so it is
-     * rejected here rather than shipped.
+     * A zero date does not throw, it formats as year -1.
+     *
      * @param string $last_change
      * @return bool
      */
@@ -186,7 +162,6 @@ class ilSeoSitemapStatus
     }
 
     /**
-     * The lang key labelling a status.
      * @param string $status
      * @return string
      */
@@ -196,10 +171,7 @@ class ilSeoSitemapStatus
     }
 
     /**
-     * Classify a batch of SEO rows: one page of the admin table, or the
-     * builder's whole candidate set. Every row needs ref_id, secondary_id,
-     * lang, type, permalink and robots, plus has_object and last_change from
-     * objectDateSubquery(). Result keys mirror the input keys.
+     * Rows also need has_object and last_change from objectDateSubquery().
      * @param array<int|string, array<string, mixed>> $rows
      * @return array<int|string, array{status: string, last_change: string}>
      */
@@ -222,8 +194,6 @@ class ilSeoSitemapStatus
     }
 
     /**
-     * The verdict for one row: the SQL-decidable exclusions first, then the
-     * per-row PHP ones, then the provenance of whatever date survived.
      * @param array<string, mixed> $row
      * @param bool $has_own_date whether a handler supplied the addressed
      *     sub-page's own date
@@ -232,8 +202,7 @@ class ilSeoSitemapStatus
      */
     private function statusOf(array $row, bool $has_own_date, string $last_change): string
     {
-        // A trashed or object-less reference outranks the row's own columns;
-        // only this classification path has the joined marker to decide it.
+        // A trashed or object-less reference outranks the row's own columns.
         if ((int) ($row["has_object"] ?? 0) !== 1) {
             return self::OUT_NO_OBJECT;
         }
@@ -247,8 +216,7 @@ class ilSeoSitemapStatus
             return self::OUT_NOT_PUBLIC;
         }
 
-        // Object-level "read" is not page reachability: a permalink can address
-        // a sub-page no visitor can open, e.g. an inactive blog post.
+        // "read" on the object is not enough: the addressed sub-page may be inactive.
         $reachable = HandlerFactory::forType((string) ($row["type"] ?? ""))
             ->isPageReachable((int) $row["secondary_id"], ANONYMOUS_USER_ID);
         if (!$reachable) {
@@ -263,10 +231,8 @@ class ilSeoSitemapStatus
     }
 
     /**
-     * The exclusion reason decidable from the row's own SEO columns, or null
-     * when none applies. An empty permalink is no longer excluded here: it is
-     * the homepage row, published like any other, since addUrls() already emits
-     * "/" . "" as the correct "/" href.
+     * An empty permalink is the homepage row and is published.
+     *
      * @param array<string, mixed> $row
      * @return string|null
      */
@@ -284,9 +250,6 @@ class ilSeoSitemapStatus
     }
 
     /**
-     * The addressed sub-page's own date for each row that has one, keyed like
-     * $rows. Rows whose type keeps no date per sub-page are absent, and fall
-     * back to the object-level date.
      * @param array<int|string, array<string, mixed>> $rows
      * @return array<int|string, string>
      */

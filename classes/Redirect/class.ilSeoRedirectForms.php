@@ -14,10 +14,6 @@ declare(strict_types=1);
 
 use ILIAS\UI\Component\Input\Container\Filter\FilterInput;
 
-/**
- * The forms and filter inputs of the Redirect screen: the entry form, the CSV
- * upload form and the list filter.
- */
 class ilSeoRedirectForms
 {
     /** @var ilSeoPlugin */
@@ -59,8 +55,7 @@ class ilSeoRedirectForms
     }
 
     /**
-     * The code options typed as the select expects: PHP turns the numeric keys
-     * into integers, the input compares them as strings.
+     * PHP casts numeric keys to int, but the input compares strings.
      * @param array<int|string,string> $options
      * @return array<string,string>
      */

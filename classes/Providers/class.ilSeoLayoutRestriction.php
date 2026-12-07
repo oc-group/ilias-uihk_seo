@@ -14,21 +14,13 @@ declare(strict_types=1);
 
 use ILIAS\GlobalScreen\ScreenContext\Stack\CalledContexts;
 
-/**
- * Detects the screens on which core restricts the layout (test kiosk and
- * print, HTML exports, learning sequence kiosk, forced start-up step, LTI).
- * Core hides or replaces the logo, the meta bar and the footer there with
- * lower-priority modifications, so the layout modifications of this plugin
- * must not apply.
- */
+/** Core's lower-priority modifications must win on restricted screens. */
 final class ilSeoLayoutRestriction
 {
     /** @var string unique identifier of the LTI screen context */
     private const LTI_CONTEXT = "lti";
 
     /**
-     * Reads in-memory screen context data only; a hit is logged at debug level.
-     *
      * @param CalledContexts $screen_context_stack
      * @return string|null the additional-data key or context that restricts the layout, null when none does
      */

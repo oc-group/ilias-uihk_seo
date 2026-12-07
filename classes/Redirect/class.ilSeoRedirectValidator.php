@@ -14,14 +14,15 @@ declare(strict_types=1);
 
 use ilSeo\ObjectHandlers\HandlerFactory;
 
-/**
- * Decides whether a redirect entry may be stored, and what to warn about.
- *
- * A message is a pair of a language key and an optional value for its "%s".
- * Errors refuse the entry, warnings do not.
- */
+/** A message is [lang key, optional "%s" value]; warnings do not refuse the entry. */
 class ilSeoRedirectValidator
 {
+    /** @var string[] legacy core link paths the web server leaves to core, as in the rewrite template */
+    private const CORE_PASS_THROUGH = [
+        "~^/?goto_.*_(wiki_wpage.*|usr_[a-z]+|[a-z]+_[0-9]+.*)\.html$~",
+        "~^/?[^/]*_user_~",
+    ];
+
     /** @var ilDBInterface */
     private ilDBInterface $db;
 
@@ -116,7 +117,6 @@ class ilSeoRedirectValidator
     }
 
     /**
-     * The errors of the values themselves, before anything is looked up.
      * @param string $source
      * @param string $match
      * @param int $code
@@ -148,11 +148,8 @@ class ilSeoRedirectValidator
     }
 
     /**
-     * A first segment core owns ("go": the web server hands the whole subtree to
-     * core, so go.php never sees it) cannot be a redirect source, with a query
-     * string or as a prefix rule either. The plugin's own error pages
-     * (ilSeoPermalink::RESERVED_PERMALINKS, "/404", "/410") are refused as an
-     * exact source.
+     * The web server never hands these sources to the plugin.
+     *
      * @param string $source normalised
      * @return array<int,array<int,string>>
      */
@@ -165,8 +162,13 @@ class ilSeoRedirectValidator
             return [["redirect_err_reserved", "/" . $first]];
         }
 
-        // The plugin's own error pages: exact address only, a query string is
-        // left alone like in sourceConflicts().
+        foreach (self::CORE_PASS_THROUGH as $pattern) {
+            if (preg_match($pattern, ilSeoRedirectPath::pathOf($source)) === 1) {
+                return [["redirect_err_reserved", ilSeoRedirectPath::pathOf($source)]];
+            }
+        }
+
+        // Exact address only: a query string is left alone, as in sourceConflicts().
         return $source === ilSeoRedirectPath::pathOf($source) && in_array($slug . "/", ilSeoPermalink::RESERVED_PERMALINKS, true)
             ? [["redirect_err_own_page", "/" . $slug]]
             : [];
@@ -187,8 +189,6 @@ class ilSeoRedirectValidator
     }
 
     /**
-     * What the destination does to the source: a loop is an error, a chain a
-     * warning.
      * @param string $source
      * @param string $match
      * @param string $destination
@@ -223,8 +223,8 @@ class ilSeoRedirectValidator
     }
 
     /**
-     * Whether another active entry answers the destination, so the visitor
-     * would need a second hop that is never followed.
+     * A second hop is never followed.
+     *
      * @param string $target a source key
      * @param int|null $own_id
      * @return bool
@@ -238,8 +238,6 @@ class ilSeoRedirectValidator
     }
 
     /**
-     * What a source would shadow if it were stored: a live permalink, a
-     * special page, a generated file, the start page or a core shortlink.
      * @param string $source normalised
      * @param string $match
      * @return array<int,array<int,string>>

@@ -12,12 +12,6 @@
 
 declare(strict_types=1);
 
-/**
- * Resolves an incoming permalink to its stored SEO row, and falls back to
- * permalink history when the row moved (the pair go.php calls in sequence).
- * Depends on ilDB only; split out of ilSeo so that class stays under the PHPMD
- * TooManyPublicMethods ceiling.
- */
 class ilSeoPermalinkResolver
 {
     /** @var ilDBInterface */
@@ -32,7 +26,6 @@ class ilSeoPermalinkResolver
     }
 
     /**
-     * Fetch object web metadata from a permalink.
      * @param string $permalink
      * @return array<string, mixed>|null
      */
@@ -47,7 +40,6 @@ class ilSeoPermalinkResolver
     }
 
     /**
-     * Fetch object new metadata from old permalink.
      * @param string $permalink
      * @return string|null
      */

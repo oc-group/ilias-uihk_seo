@@ -12,14 +12,7 @@
 
 declare(strict_types=1);
 
-/**
- * What a newly saved permalink does to the redirect list: the page wins.
- *
- * An active exact entry with the same address is deactivated and its note
- * records why; an active prefix rule stays and only reports that the page is
- * excluded from it (go.php skips a redirect for a live permalink). The editor
- * is told through an info message, never an error.
- */
+/** The page wins over a redirect: exact entries are deactivated, prefix rules only reported. */
 final class ilSeoRedirectConflicts
 {
     /** @var string notice kind: an exact entry was deactivated */
@@ -29,7 +22,6 @@ final class ilSeoRedirectConflicts
     public const PREFIX = "prefix";
 
     /**
-     * Resolve the conflicts of a saved permalink.
      * @param ilDBInterface $db
      * @param string $permalink the saved permalink, such as "courses/"
      * @param string $label what owns it, for the note of a deactivated entry
@@ -59,7 +51,6 @@ final class ilSeoRedirectConflicts
     }
 
     /**
-     * Show the notices to the editor as info messages kept for the next page.
      * @param array<int,array<string,mixed>> $notices
      * @param string $permalink
      * @return void
@@ -101,8 +92,8 @@ final class ilSeoRedirectConflicts
     }
 
     /**
-     * Add the marker to a note, keeping the stored length limit: the old note
-     * gives way, the marker never does.
+     * The old note gives way to the length limit, the marker never does.
+     *
      * @param string $note
      * @param string $marker
      * @return string

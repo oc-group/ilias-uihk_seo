@@ -12,17 +12,7 @@
 
 declare(strict_types=1);
 
-/**
- * The string rules of the redirect list: how a source address is normalised,
- * which keys a request is looked up under, when a prefix covers a path and what
- * a destination may look like.
- *
- * No DB and no DIC, so go.php can call it before ILIAS is initialised.
- *
- * A source is a path starting with "/", lowercase, without a trailing slash
- * ("/" alone is the root), optionally followed by "?" and a query string.
- * A source ending in "*" is a prefix rule and is stored without the star.
- */
+/** No DB or DIC: go.php calls this before ILIAS is initialised. */
 final class ilSeoRedirectPath
 {
     /** @var string match type: the path equals the source */
@@ -44,7 +34,6 @@ final class ilSeoRedirectPath
     public const MAX_NOTE_LENGTH = 255;
 
     /**
-     * A source as the list stores it.
      * @param string $raw what the administrator typed or the CSV holds
      * @return array{source: string, match: string}|null null when it is not a
      *     usable source
@@ -77,8 +66,8 @@ final class ilSeoRedirectPath
     }
 
     /**
-     * A path in the shape sources are stored in. A request path arrives already
-     * decoded and is passed here as it is.
+     * Request paths arrive already decoded.
+     *
      * @param string $path
      * @return string|null null for invalid UTF-8 and for dot segments
      */
@@ -100,8 +89,6 @@ final class ilSeoRedirectPath
     }
 
     /**
-     * A query string in the shape sources are stored in: decoded, lowercase,
-     * without empty pairs, "key=" read as "key".
      * @param string $query
      * @return string
      */
@@ -119,8 +106,8 @@ final class ilSeoRedirectPath
     }
 
     /**
-     * The exact-match keys of a request, most specific first: the path with
-     * the visitor's query string, then the path alone.
+     * Most specific first.
+     *
      * @param string $page the requested path as go.php holds it
      * @param string $query the visitor's query string, rewrite pair removed
      * @return string[] empty when the path cannot be a source
@@ -138,7 +125,6 @@ final class ilSeoRedirectPath
     }
 
     /**
-     * The path part of a stored source.
      * @param string $source
      * @return string
      */
@@ -148,9 +134,8 @@ final class ilSeoRedirectPath
     }
 
     /**
-     * Whether a prefix rule answers a path: the path is the prefix itself or
-     * lies below it, never just a longer last segment ("/page" does not cover
-     * "/pages").
+     * "/page" does not cover "/pages".
+     *
      * @param string $prefix a stored prefix, without trailing slash
      * @param string $path a normalised path
      * @return bool
@@ -161,8 +146,6 @@ final class ilSeoRedirectPath
     }
 
     /**
-     * Whether a destination is a local path or an absolute http(s) address
-     * without credentials.
      * @param string $destination
      * @return bool
      */
@@ -194,8 +177,6 @@ final class ilSeoRedirectPath
     }
 
     /**
-     * The source key a destination would be looked up under, when it points
-     * into this installation; null for another host.
      * @param string $destination a valid destination
      * @param string $http_path the installation's base address
      * @return string|null

@@ -193,12 +193,13 @@ class ilSeoSitemapBuilderCronJob extends ilCronJob
                 continue;
             }
 
+            $row = $candidates[$index] ?? null;
             // A reserved permalink is not an address of this object.
-            if (ilSeoPermalink::isReserved((string) $candidates[$index]["permalink"])) {
+            if ($row === null || ilSeoPermalink::isReserved((string) $row["permalink"])) {
                 continue;
             }
 
-            $pages[] = array_merge($candidates[$index], $verdict);
+            $pages[] = array_merge($row, $verdict);
         }
 
         return $pages;

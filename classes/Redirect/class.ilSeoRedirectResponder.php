@@ -69,6 +69,7 @@ final class ilSeoRedirectResponder
         try {
             // Core resolves some asset paths relative to cwd.
             chdir($ilias_root . "/public");
+            ilSeoInitialisation::dropVisitorQuery();
             ilInitialisation::initILIAS();
             ilSeoInitialisation::respondGone();
         } catch (Throwable $e) {

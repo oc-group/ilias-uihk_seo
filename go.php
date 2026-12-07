@@ -95,6 +95,7 @@ ilSeoRedirectResponder::answer($DIC->database(), $page, $visitor_query, $http_pa
 
 // No address here has a dot: it is a missing file, so 404 without a trailing-slash redirect.
 if (str_contains($page, ".")) {
+    ilSeoInitialisation::dropVisitorQuery();
     ilInitialisation::initILIAS();
     ilSeoInitialisation::respondNotFound();
     exit;
@@ -106,6 +107,7 @@ if (!empty($page) && !preg_match("/\/$/", $page)) {
 }
 
 if (!empty($page) && !preg_match("/^([a-z0-9][a-z0-9-]*\/)*$/s", $page)) {
+    ilSeoInitialisation::dropVisitorQuery();
     ilInitialisation::initILIAS();
     ilSeoInitialisation::respondNotFound();
     exit;
@@ -134,6 +136,10 @@ if ($data == null) {
         exit;
     }
 
+    // The starting page keeps the query, only the 404 loses it.
+    if (!empty($page)) {
+        ilSeoInitialisation::dropVisitorQuery();
+    }
     ilInitialisation::initILIAS();
 
     if (empty($page)) {

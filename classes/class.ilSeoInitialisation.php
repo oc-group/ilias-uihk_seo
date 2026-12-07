@@ -142,6 +142,19 @@ class ilSeoInitialisation extends ilInitialisation
     }
 
     /**
+     * ILIAS rejects some query values while initialising, which would replace an error page.
+     *
+     * @return void
+     */
+    public static function dropVisitorQuery(): void
+    {
+        $lang = $_GET["lang"] ?? null;
+        $_GET = is_string($lang) && preg_match("/^[a-z]{2}$/D", $lang) === 1 ? ["lang" => $lang] : [];
+        $_REQUEST = $_POST + $_GET;
+        $_SERVER["QUERY_STRING"] = http_build_query($_GET);
+    }
+
+    /**
      * No bootstrap, and a missing file gets a bare 404.
      *
      * @param string $path absolute filesystem path

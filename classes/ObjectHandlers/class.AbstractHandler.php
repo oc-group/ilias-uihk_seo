@@ -26,6 +26,9 @@ class AbstractHandler
     /** @var string */
     protected string $obj_type;
 
+    /** @var array<string,string> */
+    private static array $default_view_cmds = [];
+
     /**
      * @param string $obj_type
      * @return void
@@ -109,6 +112,39 @@ class AbstractHandler
     public function coreGotoUrl(int $ref_id, int $secondary_id): string
     {
         return \ilLink::_getStaticLink($ref_id, $this->obj_type);
+    }
+
+    /** Only after initILIAS(): needs objDefinition. */
+    public function getDefaultViewCmd(): string
+    {
+        return self::$default_view_cmds[$this->obj_type] ??= $this->readDefaultViewCmd();
+    }
+
+    protected function readDefaultViewCmd(): string
+    {
+        global $DIC;
+
+        $class = "ilObj" . $DIC["objDefinition"]->getClassName($this->obj_type) . "Access";
+        if (!class_exists($class)) {
+            return "";
+        }
+
+        foreach ($class::_getCommands() as $command) {
+            if (!empty($command["default"])) {
+                return strtolower((string) ($command["cmd"] ?? ""));
+            }
+        }
+
+        return "";
+    }
+
+    /** Only after initILIAS(): needs objDefinition. */
+    public function isOwnGuiClass(string $cmd_class): bool
+    {
+        global $DIC;
+
+        $class_name = $DIC["objDefinition"]->getClassName($this->obj_type);
+        return $class_name !== "" && strcasecmp("ilObj" . $class_name . "GUI", $cmd_class) === 0;
     }
 
     /**

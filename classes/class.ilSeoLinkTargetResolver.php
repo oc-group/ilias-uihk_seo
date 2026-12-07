@@ -12,6 +12,8 @@
 
 declare(strict_types=1);
 
+use ilSeo\ObjectHandlers\HandlerFactory;
+
 /**
  * Resolves an anchor href to a SEO-relevant object target. Shared by
  * ilSeoUIHookGUI::rewritePermalinks() (rewrites the anchor) and the graph
@@ -26,29 +28,6 @@ class ilSeoLinkTargetResolver
         "frm" => ["viewThread"],
         "lm" => ["resume"],
         "wiki" => ["viewPage"],
-    ];
-
-    /**
-     * obj_type => the one non-empty command a listing row uses to open that
-     * type's default view on ILIAS 9 (the "default" entry of
-     * ilObj<Type>Access::_getCommands()). The command alone is ambiguous: a
-     * "render" opens a data collection but is the Edit action of a blog. An
-     * empty command opens any type's default view and needs no entry. A type
-     * missing here is rewritten only for an empty command.
-     * @var array<string,string>
-     */
-    private const LISTING_VIEW_CMD = [
-        "blog" => "preview",
-        "cat" => "render",
-        "dcl" => "render",
-        "fold" => "view",
-        "glo" => "view",
-        "htlm" => "view",
-        "lm" => "view",
-        "poll" => "preview",
-        "root" => "render",
-        "sahs" => "view",
-        "wiki" => "view",
     ];
 
     /**
@@ -84,8 +63,8 @@ class ilSeoLinkTargetResolver
      *    ilwikihandlergui;
      *  - the query holds only baseClass, cmdClass, cmdNode, ref_id and cmd;
      *  - ref_id is one positive integer;
-     *  - cmd is empty or the type's own default-view command in
-     *    LISTING_VIEW_CMD (case-insensitive).
+     *  - cmdClass is absent or the type's own GUI class;
+     *  - cmd is empty or the type's own default-view command.
      * The secondary id is always 0: the row names the object itself.
      * @param string $href
      * @return array{type: string, ref_id: int, secondary_id: int}|null
@@ -121,12 +100,22 @@ class ilSeoLinkTargetResolver
 
         $ref_id = (int) $query["ref_id"];
         $type = (string) ilObject::_lookupType($ref_id, true);
-        $cmd = strtolower($query["cmd"] ?? "");
-        if ($cmd !== "" && $cmd !== (self::LISTING_VIEW_CMD[$type] ?? null)) {
+        if (!self::opensDefaultView($type, strtolower($query["cmd"] ?? ""), strtolower($query["cmdclass"] ?? ""))) {
             return null;
         }
 
         return ["type" => $type, "ref_id" => $ref_id, "secondary_id" => 0];
+    }
+
+    /** Both arguments are lower case. */
+    private static function opensDefaultView(string $type, string $cmd, string $cmd_class): bool
+    {
+        $handler = HandlerFactory::forType($type);
+        if ($cmd !== "" && $cmd !== $handler->getDefaultViewCmd()) {
+            return false;
+        }
+
+        return $cmd_class === "" || $handler->isOwnGuiClass($cmd_class);
     }
 
     /**

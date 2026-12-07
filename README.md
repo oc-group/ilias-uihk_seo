@@ -160,11 +160,10 @@ Without it no `sitemap.xml` is ever produced.
 
 ## Public API
 
-This is the funded, open-source base plugin. A separate, closed companion plugin (Site Structure
-crawling and analytics) is built against it and consumes a small, deliberate part of this
-plugin's code. That integration surface is thirteen methods across four classes, each marked
-with an `@api` PHPDoc tag on the method itself: their signatures are not changed casually, because
-a closed downstream consumer depends on them. Every method but one only reads; `deleteForPage()`
+This is the funded, open-source base plugin. Other plugins can build against it. That integration
+surface is thirteen methods across four classes, each marked with an `@api` PHPDoc tag on the
+method itself: their signatures are not changed casually, because outside consumers depend on
+them. Every method but one only reads; `deleteForPage()`
 is the sole write, and it is the plugin's single writer of SEO metadata, so the contract adds no
 write path of its own.
 

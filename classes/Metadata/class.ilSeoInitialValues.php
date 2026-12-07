@@ -163,10 +163,14 @@ class ilSeoInitialValues
             $note = "permalink_suggested_numbered";
         }
 
-        return [
-            "permalink" => self::fit($prefix === "" ? $leaf : ilSeoPermalink::normalize($prefix . $leaf)),
-            "note" => $note,
-        ];
+        $permalink = self::fit($prefix === "" ? $leaf : ilSeoPermalink::normalize($prefix . $leaf));
+
+        // Saving a reserved value is refused.
+        if (ilSeoPermalink::isReserved($permalink)) {
+            return ["permalink" => "", "note" => ""];
+        }
+
+        return ["permalink" => $permalink, "note" => $note];
     }
 
     /**

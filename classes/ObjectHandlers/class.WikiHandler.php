@@ -30,11 +30,11 @@ class WikiHandler extends AbstractHandler
     public function prepareGotoDispatch(int $secondary_id): void
     {
         $_GET["baseClass"] = \ilRepositoryGUI::class;
-        $_GET["cmd"] = "view";
+        // Not "view": core redirects it to goto.php, which loops back here.
+        $_GET["cmd"] = "viewPage";
 
         $param = $this->getSecondaryIdParam();
         if ($param !== null && $secondary_id !== 0) {
-            $_GET["cmd"] = "viewPage";
             $_GET[$param] = $secondary_id;
         }
     }

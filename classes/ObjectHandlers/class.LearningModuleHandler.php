@@ -38,6 +38,12 @@ class LearningModuleHandler extends AbstractHandler
         }
     }
 
+    /** Core's default "continue" resumes the user's last position: never rewrite it. */
+    public function getDefaultViewCmd(): string
+    {
+        return "view";
+    }
+
     /**
      * The same destination prepareGotoDispatch() primes above, spelled as a
      * link: the LM presentation is its own baseClass, so the chain is that

@@ -91,6 +91,7 @@ redirect_code_410#:#410 Eliminado
 redirect_confirm_activate#:#¿Activar %s entrada(s)?
 redirect_confirm_deactivate#:#¿Desactivar %s entrada(s)?
 redirect_confirm_delete#:#¿Eliminar %s entrada(s)? Esta acción no se puede deshacer.
+redirect_created#:#Creada el
 redirect_csv_apply#:#Aplicar importación
 redirect_csv_counts#:#%s añadidas, %s actualizadas, %s omitidas.
 redirect_csv_details#:#Detalles
@@ -118,6 +119,7 @@ redirect_done_deactivate#:#Las entradas se han desactivado.
 redirect_done_delete#:#Las entradas se han eliminado.
 redirect_edit#:#Editar entrada
 redirect_err_active#:#La columna active contiene un valor desconocido: %s.
+redirect_err_automatic#:#Las entradas automáticas proceden del historial de slugs y no se pueden modificar aquí. Añada una entrada propia con el mismo origen para sustituirlas.
 redirect_err_code#:#El código debe ser 301, 302 o 410.
 redirect_err_destination_invalid#:#El destino debe ser una ruta que empiece por / o una dirección absoluta http o https sin espacios ni credenciales.
 redirect_err_destination_required#:#Un 301 o 302 necesita un destino.
@@ -139,7 +141,7 @@ redirect_filter_search#:#Buscar
 redirect_hits#:#Accesos
 redirect_import#:#Importar CSV
 redirect_inactive#:#Inactiva
-redirect_intro#:#Una dirección se compara sin distinguir mayúsculas ni la barra final. Un origen que termina en * cubre todas las direcciones inferiores; una entrada exacta prevalece sobre un prefijo y gana el prefijo más largo. Solo se sigue un salto. Las redirecciones de host y protocolo (http a https, www) corresponden al servidor web.
+redirect_intro#:#Una dirección se compara sin distinguir mayúsculas ni la barra final. Un origen que termina en * cubre todas las direcciones inferiores; una entrada exacta prevalece sobre un prefijo y gana el prefijo más largo. Solo se sigue un salto. Las redirecciones de host y protocolo (http a https, www) corresponden al servidor web. Las entradas de procedencia Automática (historial de slugs) son las respuestas 301 de los enlaces permanentes renombrados; son de solo lectura y una entrada propia con el mismo origen las sustituye.
 redirect_last_hit#:#Último acceso
 redirect_list_title#:#Entradas de redirección
 redirect_match#:#Coincidencia
@@ -149,6 +151,9 @@ redirect_match_prefix#:#Prefijo
 redirect_not_found#:#La entrada no existe.
 redirect_note#:#Nota
 redirect_notice#:#Aviso
+redirect_origin#:#Procedencia
+redirect_origin_history#:#Automática (historial de slugs)
+redirect_origin_manual#:#Manual
 redirect_page_wins_exact#:#La dirección %1$s estaba en la lista de redirecciones (%3$s): la redirección se ha desactivado y ahora la dirección abre esta página.
 redirect_page_wins_prefix#:#La dirección %1$s entra en la regla de redirección activa %2$s (%3$s): la regla sigue activa para las demás direcciones, esta página queda excluida y sigue abriéndose en su dirección.
 redirect_result_added#:#Añadida
@@ -157,6 +162,7 @@ redirect_result_updated#:#Actualizada
 redirect_saved#:#La entrada se ha guardado.
 redirect_skip_exists#:#El origen ya existe.
 redirect_skip_unchanged#:#La entrada no ha cambiado.
+redirect_skipped_automatic#:#Las entradas automáticas y las filas desconocidas no se han modificado.
 redirect_source#:#Origen
 redirect_source_info#:#La dirección antigua como ruta que empieza por /, por ejemplo /pagina-antigua/ o /?et_blog. Un * final la convierte en regla de prefijo. Se guarda en minúsculas y sin barra final.
 redirect_status#:#Estado

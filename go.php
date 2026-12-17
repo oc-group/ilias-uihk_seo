@@ -145,8 +145,8 @@ $permalink_resolver = new ilSeoPermalinkResolver($DIC->database());
 $data = $permalink_resolver->fetchByPermalink($page);
 if ($data == null) {
     $new_permalink = $permalink_resolver->getPermalinkFromHistory($page);
-    // Never redirect to a reserved permalink.
-    if ($new_permalink != null && !ilSeoPermalink::isReserved($new_permalink)) {
+    // Never redirect to a reserved permalink; the Redirects list applies the same rule.
+    if (ilSeoPermalinkResolver::isRedirectTarget($new_permalink)) {
         header("Location: {$http_path}/{$new_permalink}{$visitor_query}", true, 301);
         exit;
     }

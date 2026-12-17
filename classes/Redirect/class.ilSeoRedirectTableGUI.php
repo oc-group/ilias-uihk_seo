@@ -61,6 +61,20 @@ class ilSeoRedirectTableGUI
     }
 
     /**
+     * @return string[] every action id a row of this table can carry
+     */
+    public static function actionIds(): array
+    {
+        $ids = [self::ACTION_EDIT];
+        foreach ([self::ACTION_ACTIVATE, self::ACTION_DEACTIVATE, self::ACTION_DELETE] as $id) {
+            $ids[] = $id;
+            $ids[] = $id . "_multi";
+        }
+
+        return $ids;
+    }
+
+    /**
      * @return string
      */
     public static function rowParam(): string
@@ -87,8 +101,10 @@ class ilSeoRedirectTableGUI
             "code" => $col->text($this->plugin->txt("redirect_code"))->withIsSortable(false),
             "destination" => $col->text($this->plugin->txt("redirect_destination"))->withIsSortable(false),
             "note" => $col->text($this->plugin->txt("redirect_note"))->withIsSortable(false),
+            "origin" => $col->text($this->plugin->txt("redirect_origin"))->withIsSortable(false),
+            "created" => $col->text($this->plugin->txt("redirect_created"))->withIsSortable(false),
             "status" => $col->text($this->plugin->txt("redirect_status"))->withIsSortable(false),
-            "hits" => $col->number($this->plugin->txt("redirect_hits"))->withIsSortable(false),
+            "hits" => $col->text($this->plugin->txt("redirect_hits"))->withIsSortable(false),
             "last_hit" => $col->text($this->plugin->txt("redirect_last_hit"))->withIsSortable(false),
             "notice" => $col->text($this->plugin->txt("redirect_notice"))->withIsSortable(false),
         ];

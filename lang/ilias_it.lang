@@ -91,6 +91,7 @@ redirect_code_410#:#410 Eliminato
 redirect_confirm_activate#:#Attivare %s voce/i?
 redirect_confirm_deactivate#:#Disattivare %s voce/i?
 redirect_confirm_delete#:#Eliminare %s voce/i? Questa azione non può essere annullata.
+redirect_created#:#Creata il
 redirect_csv_apply#:#Applica importazione
 redirect_csv_counts#:#%s aggiunte, %s aggiornate, %s saltate.
 redirect_csv_details#:#Dettagli
@@ -118,6 +119,7 @@ redirect_done_deactivate#:#Le voci sono state disattivate.
 redirect_done_delete#:#Le voci sono state eliminate.
 redirect_edit#:#Modifica voce
 redirect_err_active#:#La colonna active contiene un valore sconosciuto: %s.
+redirect_err_automatic#:#Le voci automatiche derivano dalla cronologia degli slug e non si possono modificare qui. Aggiungi una voce propria con la stessa sorgente per sostituirle.
 redirect_err_code#:#Il codice deve essere 301, 302 o 410.
 redirect_err_destination_invalid#:#La destinazione deve essere un percorso che inizia con / o un indirizzo assoluto http o https senza spazi né credenziali.
 redirect_err_destination_required#:#Un 301 o 302 richiede una destinazione.
@@ -139,7 +141,7 @@ redirect_filter_search#:#Cerca
 redirect_hits#:#Accessi
 redirect_import#:#Importa CSV
 redirect_inactive#:#Non attiva
-redirect_intro#:#Un indirizzo viene confrontato senza distinguere maiuscole e barra finale. Una sorgente che termina con * copre tutti gli indirizzi sottostanti; una voce esatta prevale su un prefisso e vince il prefisso più lungo. Viene seguito un solo passaggio. I reindirizzamenti di host e protocollo (http verso https, www) spettano al web server.
+redirect_intro#:#Un indirizzo viene confrontato senza distinguere maiuscole e barra finale. Una sorgente che termina con * copre tutti gli indirizzi sottostanti; una voce esatta prevale su un prefisso e vince il prefisso più lungo. Viene seguito un solo passaggio. I reindirizzamenti di host e protocollo (http verso https, www) spettano al web server. Le voci di origine Automatica (cronologia degli slug) sono le risposte 301 dei permalink rinominati; sono in sola lettura e una voce propria con la stessa sorgente le sostituisce.
 redirect_last_hit#:#Ultimo accesso
 redirect_list_title#:#Voci di reindirizzamento
 redirect_match#:#Corrispondenza
@@ -149,6 +151,9 @@ redirect_match_prefix#:#Prefisso
 redirect_not_found#:#La voce non esiste.
 redirect_note#:#Nota
 redirect_notice#:#Avviso
+redirect_origin#:#Origine
+redirect_origin_history#:#Automatica (cronologia degli slug)
+redirect_origin_manual#:#Manuale
 redirect_page_wins_exact#:#L'indirizzo %1$s era nella lista dei redirect (%3$s): il redirect è stato disattivato e ora l'indirizzo apre questa pagina.
 redirect_page_wins_prefix#:#L'indirizzo %1$s rientra nella regola di redirect %2$s (%3$s): la regola resta attiva per gli altri indirizzi, questa pagina ne è esclusa e continua ad aprirsi al suo indirizzo.
 redirect_result_added#:#Aggiunta
@@ -157,6 +162,7 @@ redirect_result_updated#:#Aggiornata
 redirect_saved#:#La voce è stata salvata.
 redirect_skip_exists#:#La sorgente esiste già.
 redirect_skip_unchanged#:#La voce non è cambiata.
+redirect_skipped_automatic#:#Le voci automatiche e le righe sconosciute non sono state modificate.
 redirect_source#:#Sorgente
 redirect_source_info#:#Il vecchio indirizzo come percorso che inizia con /, per esempio /vecchia-pagina/ o /?et_blog. Un * finale ne fa una regola di prefisso. Viene salvato in minuscolo e senza barra finale.
 redirect_status#:#Stato

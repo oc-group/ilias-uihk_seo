@@ -20,8 +20,8 @@ use ILIAS\UI\Component\Table\DataRowBuilder;
 /** Text columns render raw, so stored values are escaped here. */
 class ilSeoRedirectDataRetrieval implements DataRetrieval
 {
-    /** @var ilSeoRedirectRepository */
-    private ilSeoRedirectRepository $repository;
+    /** @var ilSeoRedirectCombinedList */
+    private ilSeoRedirectCombinedList $list;
 
     /** @var ilSeoRedirectValidator */
     private ilSeoRedirectValidator $validator;
@@ -29,7 +29,7 @@ class ilSeoRedirectDataRetrieval implements DataRetrieval
     /** @var ilSeoPlugin */
     private ilSeoPlugin $plugin;
 
-    /** @var array<string,mixed> q, code, status, match; "" meaning all */
+    /** @var array<string,mixed> q, code, status, match, origin; "" meaning all */
     private array $filter;
 
     /**
@@ -40,7 +40,7 @@ class ilSeoRedirectDataRetrieval implements DataRetrieval
      */
     public function __construct(ilDBInterface $db, ilSeoPlugin $plugin, array $filter)
     {
-        $this->repository = new ilSeoRedirectRepository($db);
+        $this->list = new ilSeoRedirectCombinedList($db);
         $this->validator = new ilSeoRedirectValidator($db, ILIAS_HTTP_PATH);
         $this->plugin = $plugin;
         $this->filter = $filter;
@@ -65,8 +65,15 @@ class ilSeoRedirectDataRetrieval implements DataRetrieval
         mixed $filter_data,
         mixed $additional_parameters
     ): \Generator {
-        foreach ($this->repository->fetchList($this->filter, $range->getStart(), $range->getLength()) as $row) {
-            yield $row_builder->buildDataRow((string) $row["redirect_id"], $this->toRecord($row));
+        foreach ($this->list->fetch($this->filter, $range->getStart(), $range->getLength()) as $row) {
+            $data_row = $row_builder->buildDataRow((string) $row["row_id"], $this->toRecord($row));
+            if ($row["origin"] === ilSeoRedirectHistory::ORIGIN_HISTORY) {
+                // Derived from the slug history: read only.
+                foreach (ilSeoRedirectTableGUI::actionIds() as $action_id) {
+                    $data_row = $data_row->withDisabledAction($action_id);
+                }
+            }
+            yield $data_row;
         }
     }
 
@@ -81,7 +88,20 @@ class ilSeoRedirectDataRetrieval implements DataRetrieval
         mixed $filter_data,
         mixed $additional_parameters
     ): int {
-        return $this->repository->count($this->filter);
+        return $this->list->count($this->filter);
+    }
+
+    /**
+     * The user's own date format and time zone; nothing for no time.
+     *
+     * @param int|null $time
+     * @return string
+     */
+    private function date(?int $time): string
+    {
+        return $time !== null && $time > 0
+            ? ilDatePresentation::formatDate(new ilDateTime($time, IL_CAL_UNIX))
+            : "";
     }
 
     /**
@@ -90,24 +110,25 @@ class ilSeoRedirectDataRetrieval implements DataRetrieval
      */
     private function toRecord(array $row): array
     {
-        $prefix = $row["match_type"] === ilSeoRedirectPath::MATCH_PREFIX;
+        $automatic = $row["origin"] === ilSeoRedirectHistory::ORIGIN_HISTORY;
         $notice = "";
-        if ((int) $row["http_code"] !== 410) {
+        if (!$automatic && (int) $row["http_code"] !== 410) {
             $target = ilSeoRedirectPath::destinationKey((string) $row["destination"], ILIAS_HTTP_PATH);
             if ($target !== null && $this->validator->isChain($target, (int) $row["redirect_id"])) {
                 $notice = ilSeoEscape::html(sprintf($this->plugin->txt("redirect_warn_chain"), $target));
             }
         }
-        $last_hit = (int) ($row["last_hit"] ?? 0);
 
         return [
-            "source" => ilSeoEscape::html((string) $row["source_path"] . ($prefix ? "*" : "")),
+            "source" => ilSeoEscape::html((string) $row["source"]),
             "code" => (string) (int) $row["http_code"],
             "destination" => ilSeoEscape::html((string) $row["destination"]),
             "note" => ilSeoEscape::html((string) $row["note"]),
+            "origin" => $this->plugin->txt($automatic ? "redirect_origin_history" : "redirect_origin_manual"),
             "status" => $this->plugin->txt((int) $row["is_active"] === 1 ? "redirect_active" : "redirect_inactive"),
-            "hits" => (int) $row["hits"],
-            "last_hit" => $last_hit > 0 ? ilDatePresentation::formatDate(new ilDateTime($last_hit, IL_CAL_UNIX)) : "",
+            "hits" => $automatic ? "" : (string) (int) $row["hits"],
+            "created" => $this->date(ilSeoRedirectHistory::plausibleTime($row["created_at"] ?? null)),
+            "last_hit" => $this->date((int) ($row["last_hit"] ?? 0)),
             "notice" => $notice,
         ];
     }

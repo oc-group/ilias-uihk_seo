@@ -114,6 +114,22 @@ class ilSeoRedirectRepository
     }
 
     /**
+     * What findForRequest() can answer with, without the rest of the row.
+     *
+     * @return array<int,array{source_path: string, match_type: string}>
+     */
+    public function fetchActiveSources(): array
+    {
+        $res = $this->db->query("SELECT source_path, match_type FROM " . self::TABLE . " WHERE is_active = 1");
+        $rows = [];
+        while ($row = $this->db->fetchAssoc($res)) {
+            $rows[] = ["source_path" => (string) $row["source_path"], "match_type" => (string) $row["match_type"]];
+        }
+
+        return $rows;
+    }
+
+    /**
      * @param int $id
      * @param string $note
      * @return void

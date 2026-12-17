@@ -91,6 +91,7 @@ redirect_code_410#:#410 Gone
 redirect_confirm_activate#:#Activate %s entry(ies)?
 redirect_confirm_deactivate#:#Deactivate %s entry(ies)?
 redirect_confirm_delete#:#Delete %s entry(ies)? This action cannot be undone.
+redirect_created#:#Created
 redirect_csv_apply#:#Apply import
 redirect_csv_counts#:#%s added, %s updated, %s skipped.
 redirect_csv_details#:#Details
@@ -118,6 +119,7 @@ redirect_done_deactivate#:#The entries have been deactivated.
 redirect_done_delete#:#The entries have been deleted.
 redirect_edit#:#Edit entry
 redirect_err_active#:#The active column holds an unknown value: %s.
+redirect_err_automatic#:#Automatic entries come from the slug history and cannot be changed here. Add an entry of your own for the same source to override one.
 redirect_err_code#:#The code must be 301, 302 or 410.
 redirect_err_destination_invalid#:#The destination must be a path starting with / or an absolute http or https address without spaces or credentials.
 redirect_err_destination_required#:#A 301 or 302 needs a destination.
@@ -139,7 +141,7 @@ redirect_filter_search#:#Search
 redirect_hits#:#Hits
 redirect_import#:#Import CSV
 redirect_inactive#:#Inactive
-redirect_intro#:#An address is matched ignoring case and a trailing slash. A source ending in * covers every address below it; an exact entry wins over a prefix and the longest prefix wins. Only one hop is followed. Host and protocol redirects (http to https, www) belong to the web server.
+redirect_intro#:#An address is matched ignoring case and a trailing slash. A source ending in * covers every address below it; an exact entry wins over a prefix and the longest prefix wins. Only one hop is followed. Host and protocol redirects (http to https, www) belong to the web server. Entries with the origin Automatic (slug history) are the 301 answers for renamed permalinks; they are read only, and an entry of your own for the same source overrides them.
 redirect_last_hit#:#Last hit
 redirect_list_title#:#Redirect entries
 redirect_match#:#Match
@@ -149,6 +151,9 @@ redirect_match_prefix#:#Prefix
 redirect_not_found#:#The entry does not exist.
 redirect_note#:#Note
 redirect_notice#:#Notice
+redirect_origin#:#Origin
+redirect_origin_history#:#Automatic (slug history)
+redirect_origin_manual#:#Manual
 redirect_page_wins_exact#:#The address %1$s was in the redirect list (%3$s). The redirect has been deactivated and the address now opens this page.
 redirect_page_wins_prefix#:#The address %1$s falls under the active redirect rule %2$s (%3$s). The rule stays active for the other addresses; this page is excluded from it and keeps opening at its address.
 redirect_result_added#:#Added
@@ -157,6 +162,7 @@ redirect_result_updated#:#Updated
 redirect_saved#:#The entry has been saved.
 redirect_skip_exists#:#The source already exists.
 redirect_skip_unchanged#:#The entry is unchanged.
+redirect_skipped_automatic#:#Automatic entries and unknown rows were left unchanged.
 redirect_source#:#Source
 redirect_source_info#:#The old address as a path starting with /, for example /old-page/ or /?et_blog. A trailing * makes it a prefix rule. It is stored lowercase and without a trailing slash.
 redirect_status#:#Status

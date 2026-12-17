@@ -208,7 +208,7 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
             self::FILTER_ID,
             $this->ctrl->getLinkTarget($this, self::CMD_SHOW),
             $this->forms->filterInputs(),
-            ["q" => true, "code" => true, "status" => true, "match" => true],
+            ["q" => true, "code" => true, "status" => true, "match" => true, "origin" => true],
             true,
             true
         );
@@ -263,7 +263,7 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
      */
     public function edit(): void
     {
-        $ids = $this->rowIds();
+        $ids = ilSeoRedirectSelection::manualIds($this->requestedRowIds());
         $row = count($ids) === 1 ? $this->repository->fetch($ids[0]) : null;
         if ($row === null) {
             $this->tpl->setOnScreenMessage("failure", $this->plugin->txt("redirect_not_found"), true);
@@ -337,12 +337,22 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
     public function confirmAction(): void
     {
         $action = $this->requestedAction();
-        $ids = $this->rowIds();
+        $requested = $this->requestedRowIds();
+        $ids = ilSeoRedirectSelection::manualIds($requested);
         if ($action === null || $ids === []) {
-            $this->tpl->setOnScreenMessage("failure", $this->lng->txt("select_at_least_one_object"), true);
+            $this->tpl->setOnScreenMessage(
+                "failure",
+                ilSeoRedirectSelection::hasAutomatic($requested)
+                    ? $this->plugin->txt("redirect_err_automatic")
+                    : $this->lng->txt("select_at_least_one_object"),
+                true
+            );
             $this->ctrl->redirect($this, self::CMD_SHOW);
         }
 
+        if (count($ids) < count($requested)) {
+            $this->tpl->setOnScreenMessage("info", $this->plugin->txt("redirect_skipped_automatic"));
+        }
         $this->tpl->setOnScreenMessage(
             "question",
             sprintf($this->plugin->txt("redirect_confirm_" . $action), count($ids))
@@ -378,12 +388,19 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         $action = $post->has(self::PARAM_ACTION)
             ? $post->retrieve(self::PARAM_ACTION, $this->refinery->kindlyTo()->string())
             : "";
-        $ids = $post->has("ids")
-            ? $post->retrieve("ids", $this->refinery->kindlyTo()->listOf($this->refinery->kindlyTo()->int()))
+        $requested = $post->has("ids")
+            ? $post->retrieve("ids", ilSeoRedirectSelection::stringList($this->refinery))
             : [];
+        $ids = ilSeoRedirectSelection::manualIds($requested);
 
         if ($ids === [] || !in_array($action, $this->actions(), true)) {
-            $this->tpl->setOnScreenMessage("failure", $this->lng->txt("select_at_least_one_object"), true);
+            $this->tpl->setOnScreenMessage(
+                "failure",
+                ilSeoRedirectSelection::hasAutomatic($requested)
+                    ? $this->plugin->txt("redirect_err_automatic")
+                    : $this->lng->txt("select_at_least_one_object"),
+                true
+            );
             $this->ctrl->redirect($this, self::CMD_SHOW);
         }
 
@@ -394,6 +411,9 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         };
 
         $this->tpl->setOnScreenMessage("success", $this->plugin->txt("redirect_done_" . $action), true);
+        if (count($ids) < count($requested)) {
+            $this->tpl->setOnScreenMessage("info", $this->plugin->txt("redirect_skipped_automatic"), true);
+        }
         $this->ctrl->redirect($this, self::CMD_SHOW);
     }
 
@@ -545,8 +565,12 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
         return in_array($action, $this->actions(), true) ? $action : null;
     }
 
-    /** @return int[] */
-    private function rowIds(): array
+    /**
+     * Everything the table sent, automatic rows and "ALL_OBJECTS" included.
+     *
+     * @return string[]
+     */
+    private function requestedRowIds(): array
     {
         $query = $this->http->wrapper()->query();
         $name = ilSeoRedirectTableGUI::rowParam();
@@ -554,11 +578,7 @@ class ilSeoRedirectGUI implements ilCtrlSecurityInterface
             return [];
         }
 
-        $raw = $query->retrieve($name, $this->refinery->custom()->transformation(
-            static fn (mixed $value): array => is_array($value) ? array_map("strval", $value) : [(string) $value]
-        ));
-
-        return array_values(array_filter(array_map("intval", $raw), static fn (int $id): bool => $id > 0));
+        return $query->retrieve($name, ilSeoRedirectSelection::stringList($this->refinery));
     }
 
     /**

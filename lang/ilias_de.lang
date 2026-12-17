@@ -88,6 +88,7 @@ redirect_code_410#:#410 Entfernt
 redirect_confirm_activate#:#%s Eintrag/Einträge aktivieren?
 redirect_confirm_deactivate#:#%s Eintrag/Einträge deaktivieren?
 redirect_confirm_delete#:#%s Eintrag/Einträge löschen? Diese Aktion kann nicht rückgängig gemacht werden.
+redirect_created#:#Erstellt am
 redirect_csv_apply#:#Import durchführen
 redirect_csv_counts#:#%s hinzugefügt, %s aktualisiert, %s übersprungen.
 redirect_csv_details#:#Details
@@ -115,6 +116,7 @@ redirect_done_deactivate#:#Die Einträge wurden deaktiviert.
 redirect_done_delete#:#Die Einträge wurden gelöscht.
 redirect_edit#:#Eintrag bearbeiten
 redirect_err_active#:#Die Spalte active enthält einen unbekannten Wert: %s.
+redirect_err_automatic#:#Automatische Einträge stammen aus dem Verlauf der Slugs und können hier nicht geändert werden. Mit einem eigenen Eintrag für dieselbe Quelle lassen sie sich überschreiben.
 redirect_err_code#:#Der Code muss 301, 302 oder 410 sein.
 redirect_err_destination_invalid#:#Das Ziel muss ein Pfad mit / am Anfang oder eine absolute http- oder https-Adresse ohne Leerzeichen und Zugangsdaten sein.
 redirect_err_destination_required#:#Ein 301 oder 302 braucht ein Ziel.
@@ -135,7 +137,7 @@ redirect_filter_search#:#Suchen
 redirect_hits#:#Aufrufe
 redirect_import#:#CSV importieren
 redirect_inactive#:#Inaktiv
-redirect_intro#:#Eine Adresse wird ohne Beachtung von Gross- und Kleinschreibung und eines abschliessenden Schrägstrichs verglichen. Eine Quelle mit * am Ende deckt alle darunterliegenden Adressen ab; ein exakter Eintrag hat Vorrang vor einem Präfix, und das längste Präfix gewinnt. Es wird nur ein Schritt verfolgt. Weiterleitungen von Host und Protokoll (http auf https, www) gehören zum Webserver.
+redirect_intro#:#Eine Adresse wird ohne Beachtung von Gross- und Kleinschreibung und eines abschliessenden Schrägstrichs verglichen. Eine Quelle mit * am Ende deckt alle darunterliegenden Adressen ab; ein exakter Eintrag hat Vorrang vor einem Präfix, und das längste Präfix gewinnt. Es wird nur ein Schritt verfolgt. Weiterleitungen von Host und Protokoll (http auf https, www) gehören zum Webserver. Einträge mit der Herkunft Automatisch (Verlauf der Slugs) sind die 301 Antworten für umbenannte Permalinks; sie sind schreibgeschützt, und ein eigener Eintrag für dieselbe Quelle überschreibt sie.
 redirect_last_hit#:#Letzter Aufruf
 redirect_list_title#:#Weiterleitungseinträge
 redirect_match#:#Übereinstimmung
@@ -145,6 +147,9 @@ redirect_match_prefix#:#Präfix
 redirect_not_found#:#Der Eintrag existiert nicht.
 redirect_note#:#Notiz
 redirect_notice#:#Hinweis
+redirect_origin#:#Herkunft
+redirect_origin_history#:#Automatisch (Verlauf der Slugs)
+redirect_origin_manual#:#Manuell
 redirect_page_wins_exact#:#Die Adresse %1$s stand in der Weiterleitungsliste (%3$s). Die Weiterleitung wurde deaktiviert, die Adresse öffnet jetzt diese Seite.
 redirect_page_wins_prefix#:#Die Adresse %1$s fällt unter die aktive Weiterleitungsregel %2$s (%3$s). Die Regel bleibt für die anderen Adressen aktiv; diese Seite ist davon ausgenommen und öffnet sich weiter unter ihrer Adresse.
 redirect_result_added#:#Hinzugefügt
@@ -153,6 +158,7 @@ redirect_result_updated#:#Aktualisiert
 redirect_saved#:#Der Eintrag wurde gespeichert.
 redirect_skip_exists#:#Die Quelle existiert bereits.
 redirect_skip_unchanged#:#Der Eintrag ist unverändert.
+redirect_skipped_automatic#:#Automatische Einträge und unbekannte Zeilen wurden nicht verändert.
 redirect_source#:#Quelle
 redirect_source_info#:#Die alte Adresse als Pfad mit / am Anfang, zum Beispiel /alte-seite/ oder /?et_blog. Ein * am Ende macht daraus eine Präfixregel. Sie wird in Kleinbuchstaben und ohne abschliessenden Schrägstrich gespeichert.
 redirect_status#:#Status

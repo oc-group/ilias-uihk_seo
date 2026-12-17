@@ -168,6 +168,10 @@ class ilSeoRedirectForms
                 ilSeoRedirectPath::MATCH_EXACT => $this->plugin->txt("redirect_match_exact"),
                 ilSeoRedirectPath::MATCH_PREFIX => $this->plugin->txt("redirect_match_prefix"),
             ]),
+            "origin" => $field->select($this->plugin->txt("redirect_origin"), [
+                ilSeoRedirectHistory::ORIGIN_MANUAL => $this->plugin->txt("redirect_origin_manual"),
+                ilSeoRedirectHistory::ORIGIN_HISTORY => $this->plugin->txt("redirect_origin_history"),
+            ]),
         ];
     }
 }
